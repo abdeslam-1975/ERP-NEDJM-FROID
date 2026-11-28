@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { workspaceHasRole } from "@/lib/auth/require-roles";
+import { resolveBanqueLineActions, isBanqueActionWindowUnit } from "@/lib/banque/action-policy";
 import {
   formatDateIso,
   sumCautionCredits,
@@ -10,6 +11,8 @@ import {
 } from "@/lib/banque/ledger";
 import type {
   BanqueAccount,
+  BanqueActionPolicy,
+  BanqueActionWindowUnit,
   BanqueDashboard,
   BanqueDeletedLine,
   BanqueLine,
@@ -71,22 +74,30 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
   if (!workspace) return fail("Session requise.");
   const supabase = await createClient();
 
-  const [accountsRes, listsRes, canCreate, canUpdate, canDelete] = await Promise.all([
-    supabase
-      .from("fin_accounts")
-      .select("id, code, name, active, opening_balance, opening_date, bank_name, account_number, rib")
-      .eq("account_type", "BANK")
-      .order("code"),
-    supabase
-      .from("fin_bank_lists")
-      .select("list_key, label, sort_order")
-      .eq("active", true)
-      .order("sort_order")
-      .order("label"),
-    can("create"),
-    can("update"),
-    can("delete"),
-  ]);
+  const [accountsRes, listsRes, canCreate, canUpdate, canDelete, isActionAdminRes, myPolicyRes] =
+    await Promise.all([
+      supabase
+        .from("fin_accounts")
+        .select("id, code, name, active, opening_balance, opening_date, bank_name, account_number, rib")
+        .eq("account_type", "BANK")
+        .order("code"),
+      supabase
+        .from("fin_bank_lists")
+        .select("list_key, label, sort_order")
+        .eq("active", true)
+        .order("sort_order")
+        .order("label"),
+      can("create"),
+      can("update"),
+      can("delete"),
+      supabase.rpc("fin_bank_is_action_admin"),
+      supabase
+        .from("fin_bank_action_policies")
+        .select("user_id, can_edit, can_delete, window_value, window_unit, active")
+        .eq("user_id", workspace.id)
+        .eq("active", true)
+        .maybeSingle(),
+    ]);
 
   if (accountsRes.error) return fail(accountsRes.error);
   if (listsRes.error) return fail(listsRes.error);
@@ -126,7 +137,7 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
     const linesRes = await supabase
       .from("fin_bank_lines")
       .select(
-        "id, account_id, display_no, op_date, value_date, affectation, bc_label, bc_url, mode_label, mode_url, fac_label, fac_url, libelle, debit, credit, frais, reconciled, line_kind, transfer_group_id",
+        "id, account_id, display_no, op_date, value_date, affectation, bc_label, bc_url, mode_label, mode_url, fac_label, fac_url, libelle, debit, credit, frais, reconciled, line_kind, transfer_group_id, created_at",
       )
       .eq("account_id", selected.id)
       .is("deleted_at", null)
@@ -135,32 +146,52 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
       .order("created_at", { ascending: true });
     if (linesRes.error) return fail(linesRes.error);
 
-    const asc = (linesRes.data ?? []).map((row) => ({
-      id: row.id as string,
-      account_id: row.account_id as string,
-      display_no: Number(row.display_no) || 0,
-      op_date: String(row.op_date),
-      value_date: String(row.value_date),
-      affectation: String(row.affectation ?? ""),
-      bc_label: String(row.bc_label ?? ""),
-      bc_url: (row.bc_url as string | null) ?? null,
-      mode_label: String(row.mode_label ?? ""),
-      mode_url: (row.mode_url as string | null) ?? null,
-      fac_label: String(row.fac_label ?? ""),
-      fac_url: (row.fac_url as string | null) ?? null,
-      libelle: String(row.libelle),
-      debit: Number(row.debit),
-      credit: Number(row.credit),
-      frais: Number(row.frais),
-      reconciled: !!row.reconciled,
-      line_kind: row.line_kind as BanqueLine["line_kind"],
-      transfer_group_id: (row.transfer_group_id as string | null) ?? null,
-    }));
+    const isActionAdmin = !!isActionAdminRes.data && !isActionAdminRes.error;
+    const myActionPolicy = myPolicyRes.error ? null : mapActionPolicy(myPolicyRes.data);
+
+    const asc = (linesRes.data ?? []).map((row) => {
+      const created_at = row.created_at ? String(row.created_at) : null;
+      const actions = resolveBanqueLineActions({
+        isActionAdmin,
+        canUpdate,
+        canDelete,
+        policy: myActionPolicy,
+        createdAt: created_at,
+        reconciled: !!row.reconciled,
+      });
+      return {
+        id: row.id as string,
+        account_id: row.account_id as string,
+        display_no: Number(row.display_no) || 0,
+        op_date: String(row.op_date),
+        value_date: String(row.value_date),
+        affectation: String(row.affectation ?? ""),
+        bc_label: String(row.bc_label ?? ""),
+        bc_url: (row.bc_url as string | null) ?? null,
+        mode_label: String(row.mode_label ?? ""),
+        mode_url: (row.mode_url as string | null) ?? null,
+        fac_label: String(row.fac_label ?? ""),
+        fac_url: (row.fac_url as string | null) ?? null,
+        libelle: String(row.libelle),
+        debit: Number(row.debit),
+        credit: Number(row.credit),
+        frais: Number(row.frais),
+        reconciled: !!row.reconciled,
+        line_kind: row.line_kind as BanqueLine["line_kind"],
+        transfer_group_id: (row.transfer_group_id as string | null) ?? null,
+        created_at,
+        can_edit_action: actions.can_edit_action,
+        can_delete_action: actions.can_delete_action,
+      };
+    });
 
     // Archive N° is authoritative for running balance (same-day order).
     const withSolde = withRunningBalances(selected.opening_balance, asc);
     lines = [...withSolde].reverse();
   }
+
+  const isActionAdmin = !!isActionAdminRes.data && !isActionAdminRes.error;
+  const myActionPolicy = myPolicyRes.error ? null : mapActionPolicy(myPolicyRes.data);
 
   for (const account of activeBanks) {
     const cautionRes = await supabase
@@ -201,9 +232,26 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
       canUpdate,
       canDelete,
       canRestore: canDelete,
+      isActionAdmin,
+      myActionPolicy,
       today: algiersToday(),
       selectedAccountId: selected?.id ?? null,
     },
+  };
+}
+
+function mapActionPolicy(row: unknown): BanqueActionPolicy | null {
+  if (!row || typeof row !== "object") return null;
+  const r = row as Record<string, unknown>;
+  const unit = String(r.window_unit ?? "");
+  if (!isBanqueActionWindowUnit(unit)) return null;
+  return {
+    user_id: String(r.user_id),
+    can_edit: !!r.can_edit,
+    can_delete: !!r.can_delete,
+    window_value: Number(r.window_value) || 0,
+    window_unit: unit,
+    active: r.active !== false,
   };
 }
 
@@ -491,18 +539,30 @@ export type BanqueAdminUser = {
   name: string;
   role: string;
   status: string;
+  actionPolicy: BanqueActionPolicy | null;
 };
 
 /** Users with finance rights — visual equivalent of Apps Script Users sheet. */
 export async function listBanqueAdminUsers(): Promise<ActionResult<BanqueAdminUser[]>> {
   if (!(await can("update"))) return fail("Accès refusé par les droits financiers (RBAC).");
   const supabase = await createClient();
-  const [usersRes, linksRes] = await Promise.all([
+  const [usersRes, linksRes, policiesRes] = await Promise.all([
     supabase.from("sys_users").select("id, email, full_name, status").eq("status", "ACTIVE").order("full_name"),
     supabase.from("sys_user_site_roles").select("user_id, role:sys_roles ( code )"),
+    supabase
+      .from("fin_bank_action_policies")
+      .select("user_id, can_edit, can_delete, window_value, window_unit, active"),
   ]);
   if (usersRes.error) return fail(usersRes.error);
   if (linksRes.error) return fail(linksRes.error);
+  // Table may be absent before migration — treat as empty.
+  const policiesByUser = new Map<string, BanqueActionPolicy>();
+  if (!policiesRes.error) {
+    for (const row of policiesRes.data ?? []) {
+      const mapped = mapActionPolicy(row);
+      if (mapped) policiesByUser.set(mapped.user_id, mapped);
+    }
+  }
 
   const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
   const rolesByUser = new Map<string, Set<string>>();
@@ -528,9 +588,53 @@ export async function listBanqueAdminUsers(): Promise<ActionResult<BanqueAdminUs
       role:
         finance.includes("SUPER_ADMIN") || finance.includes("ADMIN_FINANCE") ? "admin" : "user",
       status: String(u.status ?? "ACTIVE"),
+      actionPolicy: policiesByUser.get(u.id) ?? null,
     });
   }
   return { ok: true, data: rows };
+}
+
+export async function upsertBanqueActionPolicy(input: {
+  user_id: string;
+  can_edit: boolean;
+  can_delete: boolean;
+  window_value: number;
+  window_unit: BanqueActionWindowUnit;
+  active?: boolean;
+}): Promise<ActionResult<BanqueActionPolicy>> {
+  const gate = await requireBanqueUserAdmin();
+  if (!gate.ok) return gate;
+  if (!/^[0-9a-f-]{36}$/i.test(input.user_id)) return fail("Utilisateur invalide.");
+  if (!Number.isFinite(input.window_value) || input.window_value < 1) {
+    return fail("Durée invalide.");
+  }
+  if (!isBanqueActionWindowUnit(input.window_unit)) return fail("Unité invalide.");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_bank_upsert_action_policy", {
+    p_user_id: input.user_id,
+    p_can_edit: input.can_edit,
+    p_can_delete: input.can_delete,
+    p_window_value: Math.floor(input.window_value),
+    p_window_unit: input.window_unit,
+    p_active: input.active !== false,
+  });
+  if (error) return fail(error);
+  const mapped = mapActionPolicy(data);
+  if (!mapped) return fail("Politique invalide.");
+  refresh();
+  return { ok: true, data: mapped };
+}
+
+export async function clearBanqueActionPolicy(userId: string): Promise<ActionResult> {
+  const gate = await requireBanqueUserAdmin();
+  if (!gate.ok) return gate;
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) return fail("Utilisateur invalide.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("fin_bank_action_policies").delete().eq("user_id", userId);
+  if (error) return fail(error);
+  refresh();
+  return { ok: true, data: undefined };
 }
 
 async function requireBanqueUserAdmin(): Promise<

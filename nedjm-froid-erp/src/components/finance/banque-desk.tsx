@@ -6,6 +6,7 @@ import ExcelJS from "exceljs";
 import { logoutAction } from "@/lib/actions/auth";
 import {
   addBanqueListItem,
+  clearBanqueActionPolicy,
   createBanqueAccount,
   createBanqueAdminUser,
   deleteBanqueAdminUser,
@@ -20,8 +21,11 @@ import {
   setBanqueRapprochement,
   syncBanqueArchiveLists,
   toggleBanqueAccountActive,
+  upsertBanqueActionPolicy,
   type BanqueAdminUser,
 } from "@/lib/actions/banque";
+import { BANQUE_ACTION_UNIT_OPTIONS } from "@/lib/banque/action-policy";
+import type { BanqueActionWindowUnit } from "@/lib/banque/types";
 import {
   archiveSheetToRpcRows,
   parseArchiveWorkbookFromExcelJs,
@@ -148,6 +152,18 @@ export function BanqueDesk({
     name: "",
     role: "user" as "admin" | "user",
   });
+  const [actionDrafts, setActionDrafts] = useState<
+    Record<
+      string,
+      {
+        can_edit: boolean;
+        can_delete: boolean;
+        window_value: number;
+        window_unit: BanqueActionWindowUnit;
+        active: boolean;
+      }
+    >
+  >({});
   const [modeFile, setModeFile] = useState<File | null>(null);
   const [bcFile, setBcFile] = useState<File | null>(null);
   const [facFile, setFacFile] = useState<File | null>(null);
@@ -171,6 +187,17 @@ export function BanqueDesk({
         return;
       }
       setAdminUsers(res.data);
+      const drafts: typeof actionDrafts = {};
+      for (const u of res.data) {
+        drafts[u.id] = {
+          can_edit: u.actionPolicy?.can_edit ?? true,
+          can_delete: u.actionPolicy?.can_delete ?? true,
+          window_value: u.actionPolicy?.window_value ?? 48,
+          window_unit: u.actionPolicy?.window_unit ?? "hour",
+          active: u.actionPolicy?.active ?? true,
+        };
+      }
+      setActionDrafts(drafts);
     });
     return () => {
       cancelled = true;
@@ -229,6 +256,50 @@ export function BanqueDesk({
 
   function refreshAdminUsers() {
     setAdminUsersTick((n) => n + 1);
+  }
+
+  function saveUserActionPolicy(user: BanqueAdminUser) {
+    const draft = actionDrafts[user.id];
+    if (!draft) return;
+    if (!Number.isFinite(draft.window_value) || draft.window_value < 1) {
+      setError("Durée ACTION invalide.");
+      return;
+    }
+    setError(null);
+    setMessage(null);
+    startTransition(async () => {
+      const result = await upsertBanqueActionPolicy({
+        user_id: user.id,
+        can_edit: draft.can_edit,
+        can_delete: draft.can_delete,
+        window_value: draft.window_value,
+        window_unit: draft.window_unit,
+        active: draft.active,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setMessage(`Fenêtre ACTION enregistrée pour ${user.name || user.email}.`);
+      refreshAdminUsers();
+      reload(accountId);
+    });
+  }
+
+  function clearUserActionPolicy(user: BanqueAdminUser) {
+    if (!window.confirm(`Retirer la limite ACTION de ${user.name || user.email} ?`)) return;
+    setError(null);
+    setMessage(null);
+    startTransition(async () => {
+      const result = await clearBanqueActionPolicy(user.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setMessage("Limite ACTION retirée.");
+      refreshAdminUsers();
+      reload(accountId);
+    });
   }
 
   function saveAdminUser() {
@@ -784,33 +855,33 @@ export function BanqueDesk({
                         ) : null}
                       </td>
                       <td className="actions-cell">
-                        {data.canUpdate ? (
-                          line.reconciled ? (
-                            <>
-                              <button
-                                type="button"
-                                className="act-btn act-unlock"
-                                title="Annuler le rapprochement"
-                                onClick={() =>
-                                  run(
-                                    () =>
-                                      setBanqueRapprochement({
-                                        line_id: line.id,
-                                        reconciled: false,
-                                      }),
-                                    "Rapprochement annulé.",
-                                    false,
-                                  )
-                                }
-                              >
-                                <span className="act-ico" aria-hidden>
-                                  🔓
-                                </span>
-                              </button>
-                              <span className="locked-badge">Verrouillé</span>
-                            </>
-                          ) : (
-                            <>
+                        {line.reconciled && data.canUpdate ? (
+                          <>
+                            <button
+                              type="button"
+                              className="act-btn act-unlock"
+                              title="Annuler le rapprochement"
+                              onClick={() =>
+                                run(
+                                  () =>
+                                    setBanqueRapprochement({
+                                      line_id: line.id,
+                                      reconciled: false,
+                                    }),
+                                  "Rapprochement annulé.",
+                                  false,
+                                )
+                              }
+                            >
+                              <span className="act-ico" aria-hidden>
+                                🔓
+                              </span>
+                            </button>
+                            <span className="locked-badge">Verrouillé</span>
+                          </>
+                        ) : line.can_edit_action || line.can_delete_action ? (
+                          <>
+                            {line.can_edit_action ? (
                               <button
                                 type="button"
                                 className="act-btn act-edit"
@@ -821,35 +892,37 @@ export function BanqueDesk({
                                   ✎
                                 </span>
                               </button>
-                              {data.canDelete && (
-                                <button
-                                  type="button"
-                                  className="act-btn act-del"
-                                  title="Supprimer"
-                                  onClick={() => {
-                                    if (
-                                      !window.confirm(
-                                        `Supprimer l'opération N° ${line.display_no} ?`,
-                                      )
-                                    ) {
-                                      return;
-                                    }
-                                    run(
-                                      () => deleteBanqueLine(line.id),
-                                      "Opération supprimée.",
-                                      false,
-                                    );
-                                  }}
-                                >
-                                  <span className="act-ico" aria-hidden>
-                                    🗑
-                                  </span>
-                                </button>
-                              )}
-                            </>
-                          )
+                            ) : null}
+                            {line.can_delete_action ? (
+                              <button
+                                type="button"
+                                className="act-btn act-del"
+                                title="Supprimer"
+                                onClick={() => {
+                                  if (
+                                    !window.confirm(
+                                      `Supprimer l'opération N° ${line.display_no} ?`,
+                                    )
+                                  ) {
+                                    return;
+                                  }
+                                  run(
+                                    () => deleteBanqueLine(line.id),
+                                    "Opération supprimée.",
+                                    false,
+                                  );
+                                }}
+                              >
+                                <span className="act-ico" aria-hidden>
+                                  🗑
+                                </span>
+                              </button>
+                            ) : null}
+                          </>
                         ) : (
-                          <span className="actions-none">—</span>
+                          <span className="actions-none" title="Délai d'action écoulé ou non autorisé">
+                            —
+                          </span>
                         )}
                       </td>
                     </tr>
@@ -1335,51 +1408,168 @@ export function BanqueDesk({
                       </button>
                     </div>
                     <div className="admin-card" style={{ padding: 0, overflow: "hidden" }}>
+                      <div style={{ padding: "10px 12px", fontSize: 12, color: "#64748b", borderBottom: "1px solid #e5e7eb" }}>
+                        ACTION : pour chaque utilisateur, choisissez Modifier / Supprimer et la durée
+                        autorisée après création de l&apos;opération (ex. 48 heures, 1 semaine).
+                        Les administrateurs ne sont pas limités.
+                      </div>
                       <table className="admin-table" style={{ textAlign: "center" }}>
                         <thead>
                           <tr>
                             <th>Nom</th>
-                            <th>Email</th>
                             <th>Rôle</th>
-                            <th style={{ width: 70 }}>Action</th>
+                            <th>Modifier</th>
+                            <th>Supprimer</th>
+                            <th>Durée</th>
+                            <th>Unité</th>
+                            <th style={{ width: 120 }}>ACTION</th>
                           </tr>
                         </thead>
                         <tbody>
                           {adminUsersLoading ? (
                             <tr>
-                              <td colSpan={4} style={{ color: "#94a3b8", padding: 16 }}>
+                              <td colSpan={7} style={{ color: "#94a3b8", padding: 16 }}>
                                 Chargement...
                               </td>
                             </tr>
                           ) : adminUsers.length === 0 ? (
                             <tr>
-                              <td colSpan={4} style={{ color: "#94a3b8", padding: 16 }}>
+                              <td colSpan={7} style={{ color: "#94a3b8", padding: 16 }}>
                                 Aucun utilisateur
                               </td>
                             </tr>
                           ) : (
-                            adminUsers.map((u) => (
-                              <tr key={u.id}>
-                                <td style={{ fontWeight: 700 }}>{u.name || "—"}</td>
-                                <td style={{ color: "#64748b", fontSize: 12 }}>{u.email}</td>
-                                <td>
-                                  <span className={u.role === "admin" ? "badge-admin" : "badge-user"}>
-                                    {u.role}
-                                  </span>
-                                </td>
-                                <td>
-                                  <button
-                                    type="button"
-                                    className="btn-light"
-                                    title="Supprimer"
-                                    disabled={pending}
-                                    onClick={() => removeAdminUser(u)}
-                                  >
-                                    🗑
-                                  </button>
-                                </td>
-                              </tr>
-                            ))
+                            adminUsers.map((u) => {
+                              const draft = actionDrafts[u.id] ?? {
+                                can_edit: true,
+                                can_delete: true,
+                                window_value: 48,
+                                window_unit: "hour" as BanqueActionWindowUnit,
+                                active: true,
+                              };
+                              const isAdminRole = u.role === "admin";
+                              return (
+                                <tr key={u.id}>
+                                  <td style={{ fontWeight: 700, textAlign: "left" }}>
+                                    <div>{u.name || "—"}</div>
+                                    <div style={{ color: "#64748b", fontSize: 11 }}>{u.email}</div>
+                                    {u.actionPolicy ? (
+                                      <div style={{ color: "#15803d", fontSize: 11 }}>
+                                        Limite active : {u.actionPolicy.window_value}{" "}
+                                        {u.actionPolicy.window_unit}
+                                      </div>
+                                    ) : (
+                                      <div style={{ color: "#94a3b8", fontSize: 11 }}>
+                                        {isAdminRole ? "Illimité (admin)" : "Sans limite personnelle"}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td>
+                                    <span className={isAdminRole ? "badge-admin" : "badge-user"}>
+                                      {u.role}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="checkbox"
+                                      checked={draft.can_edit}
+                                      disabled={pending || isAdminRole}
+                                      onChange={(e) =>
+                                        setActionDrafts((d) => ({
+                                          ...d,
+                                          [u.id]: { ...draft, can_edit: e.target.checked },
+                                        }))
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="checkbox"
+                                      checked={draft.can_delete}
+                                      disabled={pending || isAdminRole}
+                                      onChange={(e) =>
+                                        setActionDrafts((d) => ({
+                                          ...d,
+                                          [u.id]: { ...draft, can_delete: e.target.checked },
+                                        }))
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      value={draft.window_value}
+                                      disabled={pending || isAdminRole}
+                                      style={{ width: 70 }}
+                                      onChange={(e) =>
+                                        setActionDrafts((d) => ({
+                                          ...d,
+                                          [u.id]: {
+                                            ...draft,
+                                            window_value: Number(e.target.value) || 1,
+                                          },
+                                        }))
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <select
+                                      value={draft.window_unit}
+                                      disabled={pending || isAdminRole}
+                                      onChange={(e) =>
+                                        setActionDrafts((d) => ({
+                                          ...d,
+                                          [u.id]: {
+                                            ...draft,
+                                            window_unit: e.target.value as BanqueActionWindowUnit,
+                                          },
+                                        }))
+                                      }
+                                    >
+                                      {BANQUE_ACTION_UNIT_OPTIONS.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                          {opt.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </td>
+                                  <td style={{ whiteSpace: "nowrap" }}>
+                                    {!isAdminRole ? (
+                                      <>
+                                        <button
+                                          type="button"
+                                          className="btn-light"
+                                          disabled={pending}
+                                          title="Enregistrer la fenêtre ACTION"
+                                          onClick={() => saveUserActionPolicy(u)}
+                                        >
+                                          💾
+                                        </button>{" "}
+                                        <button
+                                          type="button"
+                                          className="btn-light"
+                                          disabled={pending || !u.actionPolicy}
+                                          title="Retirer la limite"
+                                          onClick={() => clearUserActionPolicy(u)}
+                                        >
+                                          ⌀
+                                        </button>{" "}
+                                      </>
+                                    ) : null}
+                                    <button
+                                      type="button"
+                                      className="btn-light"
+                                      title="Supprimer l'utilisateur"
+                                      disabled={pending}
+                                      onClick={() => removeAdminUser(u)}
+                                    >
+                                      🗑
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })
                           )}
                         </tbody>
                       </table>

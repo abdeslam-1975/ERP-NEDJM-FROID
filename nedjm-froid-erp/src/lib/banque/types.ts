@@ -11,6 +11,17 @@ export type BanqueAccount = {
   balance: number;
 };
 
+export type BanqueActionWindowUnit = "hour" | "day" | "week" | "month" | "year";
+
+export type BanqueActionPolicy = {
+  user_id: string;
+  can_edit: boolean;
+  can_delete: boolean;
+  window_value: number;
+  window_unit: BanqueActionWindowUnit;
+  active: boolean;
+};
+
 export type BanqueLine = {
   id: string;
   account_id: string;
@@ -32,6 +43,9 @@ export type BanqueLine = {
   reconciled: boolean;
   line_kind: "MANUAL" | "CAUTION" | "VIREMENT" | "IMPORT";
   transfer_group_id: string | null;
+  created_at: string | null;
+  can_edit_action: boolean;
+  can_delete_action: boolean;
 };
 
 export type BanqueLists = {
@@ -52,6 +66,10 @@ export type BanqueDashboard = {
   canDelete: boolean;
   /** Soft-deleted lines can be restored (Banque corbeille — not Caisse). */
   canRestore: boolean;
+  /** Admin bypasses ACTION time windows. */
+  isActionAdmin: boolean;
+  /** Current user's personal ACTION window (if any). */
+  myActionPolicy: BanqueActionPolicy | null;
   today: string;
   selectedAccountId: string | null;
 };
