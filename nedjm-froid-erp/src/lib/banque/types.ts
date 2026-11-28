@@ -20,6 +20,9 @@ export type BanqueActionPolicy = {
   window_value: number;
   window_unit: BanqueActionWindowUnit;
   active: boolean;
+  /** Max age of op_date when creating (null = no create-date limit). */
+  create_backdate_value: number | null;
+  create_backdate_unit: BanqueActionWindowUnit | null;
 };
 
 export type BanqueLine = {
