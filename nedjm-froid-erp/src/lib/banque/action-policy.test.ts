@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { banqueActionStillOpen, resolveBanqueLineActions } from "./action-policy";
+import {
+  banqueActionStillOpen,
+  isOpDateAllowedForCreate,
+  resolveBanqueLineActions,
+} from "./action-policy";
 
 describe("banque action time policy", () => {
   const policy = {
@@ -9,6 +13,8 @@ describe("banque action time policy", () => {
     window_value: 48,
     window_unit: "hour" as const,
     active: true,
+    create_backdate_value: 48,
+    create_backdate_unit: "hour" as const,
   };
 
   it("keeps action open inside the window", () => {
@@ -45,5 +51,18 @@ describe("banque action time policy", () => {
       reconciled: true,
     });
     expect(actions).toEqual({ can_edit_action: false, can_delete_action: false });
+  });
+
+  it("rejects create op_date older than backdate window", () => {
+    const now = new Date("2026-11-29T12:00:00.000Z").getTime();
+    expect(
+      isOpDateAllowedForCreate("2026-11-29", policy, false, "2026-11-29", now),
+    ).toBe(true);
+    expect(
+      isOpDateAllowedForCreate("2026-11-20", policy, false, "2026-11-29", now),
+    ).toBe(false);
+    expect(
+      isOpDateAllowedForCreate("2026-11-20", policy, true, "2026-11-29", now),
+    ).toBe(true);
   });
 });

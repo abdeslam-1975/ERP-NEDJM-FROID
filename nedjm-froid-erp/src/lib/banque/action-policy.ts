@@ -28,6 +28,39 @@ export function banqueActionStillOpen(
   return nowMs <= created + banqueActionWindowMs(policy.window_value, policy.window_unit);
 }
 
+/** Earliest allowed op_date (YYYY-MM-DD, Africa/Algiers calendar) or null if unlimited. */
+export function earliestAllowedOpDateIso(
+  policy: BanqueActionPolicy | null | undefined,
+  todayIso: string,
+  nowMs = Date.now(),
+): string | null {
+  if (!policy || !policy.active) return null;
+  if (policy.create_backdate_value == null || !policy.create_backdate_unit) return null;
+  const minMs = nowMs - banqueActionWindowMs(policy.create_backdate_value, policy.create_backdate_unit);
+  const minIso = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Algiers",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(minMs));
+  // Clamp to not exceed today.
+  return minIso <= todayIso ? minIso : todayIso;
+}
+
+export function isOpDateAllowedForCreate(
+  opDateIso: string,
+  policy: BanqueActionPolicy | null | undefined,
+  isActionAdmin: boolean,
+  todayIso: string,
+  nowMs = Date.now(),
+): boolean {
+  if (isActionAdmin) return true;
+  const min = earliestAllowedOpDateIso(policy, todayIso, nowMs);
+  if (!min) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(opDateIso)) return false;
+  return opDateIso >= min && opDateIso <= todayIso;
+}
+
 export function resolveBanqueLineActions(params: {
   isActionAdmin: boolean;
   canUpdate: boolean;

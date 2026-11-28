@@ -93,7 +93,9 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
       supabase.rpc("fin_bank_is_action_admin"),
       supabase
         .from("fin_bank_action_policies")
-        .select("user_id, can_edit, can_delete, window_value, window_unit, active")
+        .select(
+          "user_id, can_edit, can_delete, window_value, window_unit, active, create_backdate_value, create_backdate_unit",
+        )
         .eq("user_id", workspace.id)
         .eq("active", true)
         .maybeSingle(),
@@ -245,6 +247,17 @@ function mapActionPolicy(row: unknown): BanqueActionPolicy | null {
   const r = row as Record<string, unknown>;
   const unit = String(r.window_unit ?? "");
   if (!isBanqueActionWindowUnit(unit)) return null;
+  const createUnitRaw = r.create_backdate_unit == null ? null : String(r.create_backdate_unit);
+  const createUnit =
+    createUnitRaw && isBanqueActionWindowUnit(createUnitRaw) ? createUnitRaw : null;
+  const createValueRaw =
+    r.create_backdate_value == null || r.create_backdate_value === ""
+      ? null
+      : Number(r.create_backdate_value);
+  const createValue =
+    createValueRaw != null && Number.isFinite(createValueRaw) && createValueRaw > 0
+      ? createValueRaw
+      : null;
   return {
     user_id: String(r.user_id),
     can_edit: !!r.can_edit,
@@ -252,6 +265,8 @@ function mapActionPolicy(row: unknown): BanqueActionPolicy | null {
     window_value: Number(r.window_value) || 0,
     window_unit: unit,
     active: r.active !== false,
+    create_backdate_value: createUnit ? createValue : null,
+    create_backdate_unit: createValue ? createUnit : null,
   };
 }
 
@@ -551,7 +566,9 @@ export async function listBanqueAdminUsers(): Promise<ActionResult<BanqueAdminUs
     supabase.from("sys_user_site_roles").select("user_id, role:sys_roles ( code )"),
     supabase
       .from("fin_bank_action_policies")
-      .select("user_id, can_edit, can_delete, window_value, window_unit, active"),
+      .select(
+        "user_id, can_edit, can_delete, window_value, window_unit, active, create_backdate_value, create_backdate_unit",
+      ),
   ]);
   if (usersRes.error) return fail(usersRes.error);
   if (linksRes.error) return fail(linksRes.error);
@@ -617,14 +634,29 @@ export async function upsertBanqueActionPolicy(input: {
   window_value: number;
   window_unit: BanqueActionWindowUnit;
   active?: boolean;
+  create_backdate_value?: number | null;
+  create_backdate_unit?: BanqueActionWindowUnit | null;
 }): Promise<ActionResult<BanqueActionPolicy>> {
   const gate = await requireBanqueUserAdmin();
   if (!gate.ok) return gate;
   if (!/^[0-9a-f-]{36}$/i.test(input.user_id)) return fail("Utilisateur invalide.");
   if (!Number.isFinite(input.window_value) || input.window_value < 1) {
-    return fail("Durée invalide.");
+    return fail("Durée ACTION invalide.");
   }
-  if (!isBanqueActionWindowUnit(input.window_unit)) return fail("Unité invalide.");
+  if (!isBanqueActionWindowUnit(input.window_unit)) return fail("Unité ACTION invalide.");
+
+  const createValue =
+    input.create_backdate_value == null || input.create_backdate_value === undefined
+      ? null
+      : Math.floor(Number(input.create_backdate_value));
+  const createUnit = input.create_backdate_unit ?? null;
+  if ((createValue == null) !== (createUnit == null)) {
+    return fail("Fenêtre date de saisie incomplete (valeur + unité).");
+  }
+  if (createValue != null && createValue < 1) return fail("Durée date de saisie invalide.");
+  if (createUnit != null && !isBanqueActionWindowUnit(createUnit)) {
+    return fail("Unité date de saisie invalide.");
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("fin_bank_upsert_action_policy", {
@@ -634,6 +666,8 @@ export async function upsertBanqueActionPolicy(input: {
     p_window_value: Math.floor(input.window_value),
     p_window_unit: input.window_unit,
     p_active: input.active !== false,
+    p_create_backdate_value: createValue,
+    p_create_backdate_unit: createUnit,
   });
   if (error) return fail(error);
   const mapped = mapActionPolicy(data);

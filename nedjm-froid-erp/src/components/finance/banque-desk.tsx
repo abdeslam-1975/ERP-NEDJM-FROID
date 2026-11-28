@@ -24,7 +24,11 @@ import {
   upsertBanqueActionPolicy,
   type BanqueAdminUser,
 } from "@/lib/actions/banque";
-import { BANQUE_ACTION_UNIT_OPTIONS } from "@/lib/banque/action-policy";
+import {
+  BANQUE_ACTION_UNIT_OPTIONS,
+  earliestAllowedOpDateIso,
+  isOpDateAllowedForCreate,
+} from "@/lib/banque/action-policy";
 import type { BanqueActionWindowUnit } from "@/lib/banque/types";
 import {
   archiveSheetToRpcRows,
@@ -161,6 +165,8 @@ export function BanqueDesk({
         window_value: number;
         window_unit: BanqueActionWindowUnit;
         active: boolean;
+        create_backdate_value: number | "";
+        create_backdate_unit: BanqueActionWindowUnit | "";
       }
     >
   >({});
@@ -172,6 +178,13 @@ export function BanqueDesk({
   const alerts = useMemo(
     () => cautionAlertsFromLibelles(data.lines, data.today),
     [data.lines, data.today],
+  );
+  const minCreateOpDate = useMemo(
+    () =>
+      data.isActionAdmin
+        ? null
+        : earliestAllowedOpDateIso(data.myActionPolicy, data.today),
+    [data.isActionAdmin, data.myActionPolicy, data.today],
   );
 
   useEffect(() => {
@@ -195,6 +208,8 @@ export function BanqueDesk({
           window_value: u.actionPolicy?.window_value ?? 48,
           window_unit: u.actionPolicy?.window_unit ?? "hour",
           active: u.actionPolicy?.active ?? true,
+          create_backdate_value: u.actionPolicy?.create_backdate_value ?? "",
+          create_backdate_unit: u.actionPolicy?.create_backdate_unit ?? "",
         };
       }
       setActionDrafts(drafts);
@@ -265,6 +280,22 @@ export function BanqueDesk({
       setError("Durée ACTION invalide.");
       return;
     }
+    const createEmpty =
+      draft.create_backdate_value === "" && draft.create_backdate_unit === "";
+    const createFilled =
+      draft.create_backdate_value !== "" && draft.create_backdate_unit !== "";
+    if (!createEmpty && !createFilled) {
+      setError("Fenêtre date de saisie incomplete (valeur + unité), ou laissez vide.");
+      return;
+    }
+    if (
+      createFilled &&
+      (!Number.isFinite(Number(draft.create_backdate_value)) ||
+        Number(draft.create_backdate_value) < 1)
+    ) {
+      setError("Durée date de saisie invalide.");
+      return;
+    }
     setError(null);
     setMessage(null);
     startTransition(async () => {
@@ -275,12 +306,16 @@ export function BanqueDesk({
         window_value: draft.window_value,
         window_unit: draft.window_unit,
         active: draft.active,
+        create_backdate_value: createFilled ? Number(draft.create_backdate_value) : null,
+        create_backdate_unit: createFilled
+          ? (draft.create_backdate_unit as BanqueActionWindowUnit)
+          : null,
       });
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      setMessage(`Fenêtre ACTION enregistrée pour ${user.name || user.email}.`);
+      setMessage(`Politique ACTION / date de saisie enregistrée pour ${user.name || user.email}.`);
       refreshAdminUsers();
       reload(accountId);
     });
@@ -474,6 +509,22 @@ export function BanqueDesk({
       }
       if (!opForm.op_date) {
         setError("Date obligatoire.");
+        return;
+      }
+      if (
+        !opForm.id &&
+        !isOpDateAllowedForCreate(
+          opForm.op_date,
+          data.myActionPolicy,
+          data.isActionAdmin,
+          data.today,
+        )
+      ) {
+        setError(
+          minCreateOpDate
+            ? `Date hors fenêtre autorisée (au plus tôt ${minCreateOpDate}).`
+            : "Date hors fenêtre autorisée pour la saisie.",
+        );
         return;
       }
       if (!opForm.isCaution && !libelle) {
@@ -953,7 +1004,18 @@ export function BanqueDesk({
               <div className="grid-3">
                 <div>
                   <label className="form-label">Date *</label>
-                  <input type="date" value={opForm.op_date} onChange={(e) => setOpForm((f) => ({ ...f, op_date: e.target.value }))} />
+                  <input
+                    type="date"
+                    value={opForm.op_date}
+                    min={!opForm.id && minCreateOpDate ? minCreateOpDate : undefined}
+                    max={data.today}
+                    onChange={(e) => setOpForm((f) => ({ ...f, op_date: e.target.value }))}
+                  />
+                  {!opForm.id && minCreateOpDate ? (
+                    <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
+                      Date de saisie autorisée à partir du {minCreateOpDate}
+                    </div>
+                  ) : null}
                 </div>
                 <div>
                   <label className="form-label">Affectation</label>
@@ -1064,7 +1126,18 @@ export function BanqueDesk({
             <div className="modal-body" style={{ display: "grid", gap: 12 }}>
               <div>
                 <label className="form-label">Date *</label>
-                <input type="date" value={virement.op_date} onChange={(e) => setVirement((v) => ({ ...v, op_date: e.target.value }))} />
+                <input
+                  type="date"
+                  value={virement.op_date}
+                  min={minCreateOpDate ?? undefined}
+                  max={data.today}
+                  onChange={(e) => setVirement((v) => ({ ...v, op_date: e.target.value }))}
+                />
+                {minCreateOpDate ? (
+                  <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
+                    Date de saisie autorisée à partir du {minCreateOpDate}
+                  </div>
+                ) : null}
               </div>
               <div>
                 <label className="form-label" style={{ color: "#dc2626" }}>Banque Source (Débit)</label>
@@ -1091,7 +1164,29 @@ export function BanqueDesk({
             </div>
             <div className="modal-foot">
               <button type="button" className="btn-light" onClick={() => setModal(null)}>Annuler</button>
-              <button type="button" className="btn-action btn-virement" disabled={pending} onClick={() => run(() => executeBanqueVirement(virement), "Virement exécuté.")}>
+              <button
+                type="button"
+                className="btn-action btn-virement"
+                disabled={pending}
+                onClick={() => {
+                  if (
+                    !isOpDateAllowedForCreate(
+                      virement.op_date,
+                      data.myActionPolicy,
+                      data.isActionAdmin,
+                      data.today,
+                    )
+                  ) {
+                    setError(
+                      minCreateOpDate
+                        ? `Date hors fenêtre autorisée (au plus tôt ${minCreateOpDate}).`
+                        : "Date hors fenêtre autorisée pour la saisie.",
+                    );
+                    return;
+                  }
+                  run(() => executeBanqueVirement(virement), "Virement exécuté.");
+                }}
+              >
                 EXÉCUTER
               </button>
             </div>
@@ -1409,9 +1504,10 @@ export function BanqueDesk({
                     </div>
                     <div className="admin-card" style={{ padding: 0, overflow: "hidden" }}>
                       <div style={{ padding: "10px 12px", fontSize: 12, color: "#64748b", borderBottom: "1px solid #e5e7eb" }}>
-                        ACTION : pour chaque utilisateur, choisissez Modifier / Supprimer et la durée
-                        autorisée après création de l&apos;opération (ex. 48 heures, 1 semaine).
-                        Les administrateurs ne sont pas limités.
+                        ACTION : Modifier / Supprimer pendant une durée après création (ex. 48 h).
+                        Date de saisie : jusqu&apos;à combien en arrière l&apos;utilisateur peut
+                        antédater l&apos;opération (vide = pas de limite). Les administrateurs ne
+                        sont pas limités.
                       </div>
                       <table className="admin-table" style={{ textAlign: "center" }}>
                         <thead>
@@ -1422,19 +1518,21 @@ export function BanqueDesk({
                             <th>Supprimer</th>
                             <th>Durée</th>
                             <th>Unité</th>
+                            <th>Date max</th>
+                            <th>Unité date</th>
                             <th style={{ width: 120 }}>ACTION</th>
                           </tr>
                         </thead>
                         <tbody>
                           {adminUsersLoading ? (
                             <tr>
-                              <td colSpan={7} style={{ color: "#94a3b8", padding: 16 }}>
+                              <td colSpan={9} style={{ color: "#94a3b8", padding: 16 }}>
                                 Chargement...
                               </td>
                             </tr>
                           ) : adminUsers.length === 0 ? (
                             <tr>
-                              <td colSpan={7} style={{ color: "#94a3b8", padding: 16 }}>
+                              <td colSpan={9} style={{ color: "#94a3b8", padding: 16 }}>
                                 Aucun utilisateur
                               </td>
                             </tr>
@@ -1446,6 +1544,8 @@ export function BanqueDesk({
                                 window_value: 48,
                                 window_unit: "hour" as BanqueActionWindowUnit,
                                 active: true,
+                                create_backdate_value: "" as number | "",
+                                create_backdate_unit: "" as BanqueActionWindowUnit | "",
                               };
                               const isAdminRole = u.role === "admin";
                               return (
@@ -1455,8 +1555,12 @@ export function BanqueDesk({
                                     <div style={{ color: "#64748b", fontSize: 11 }}>{u.email}</div>
                                     {u.actionPolicy ? (
                                       <div style={{ color: "#15803d", fontSize: 11 }}>
-                                        Limite active : {u.actionPolicy.window_value}{" "}
+                                        ACTION : {u.actionPolicy.window_value}{" "}
                                         {u.actionPolicy.window_unit}
+                                        {u.actionPolicy.create_backdate_value != null &&
+                                        u.actionPolicy.create_backdate_unit
+                                          ? ` · Date : ${u.actionPolicy.create_backdate_value} ${u.actionPolicy.create_backdate_unit}`
+                                          : " · Date : illimitée"}
                                       </div>
                                     ) : (
                                       <div style={{ color: "#94a3b8", fontSize: 11 }}>
@@ -1546,6 +1650,51 @@ export function BanqueDesk({
                                       ))}
                                     </select>
                                   </td>
+                                  <td>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      placeholder="—"
+                                      value={draft.create_backdate_value}
+                                      disabled={pending || isAdminRole}
+                                      style={{ width: 70 }}
+                                      onChange={(e) =>
+                                        setActionDrafts((d) => ({
+                                          ...d,
+                                          [u.id]: {
+                                            ...draft,
+                                            create_backdate_value:
+                                              e.target.value === ""
+                                                ? ""
+                                                : Number(e.target.value) || 1,
+                                          },
+                                        }))
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <select
+                                      value={draft.create_backdate_unit}
+                                      disabled={pending || isAdminRole}
+                                      onChange={(e) =>
+                                        setActionDrafts((d) => ({
+                                          ...d,
+                                          [u.id]: {
+                                            ...draft,
+                                            create_backdate_unit: (e.target.value ||
+                                              "") as BanqueActionWindowUnit | "",
+                                          },
+                                        }))
+                                      }
+                                    >
+                                      <option value="">—</option>
+                                      {BANQUE_ACTION_UNIT_OPTIONS.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                          {opt.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </td>
                                   <td style={{ whiteSpace: "nowrap" }}>
                                     {!isAdminRole ? (
                                       <>
@@ -1553,7 +1702,7 @@ export function BanqueDesk({
                                           type="button"
                                           className="btn-light"
                                           disabled={pending}
-                                          title="Enregistrer la fenêtre ACTION"
+                                          title="Enregistrer ACTION + date de saisie"
                                           onClick={() => saveUserActionPolicy(u)}
                                         >
                                           💾
