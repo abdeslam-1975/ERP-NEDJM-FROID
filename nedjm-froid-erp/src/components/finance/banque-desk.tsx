@@ -1465,8 +1465,20 @@ export function BanqueDesk({
                                     )}
                                   </td>
                                   <td>
-                                    <span className={isAdminRole ? "badge-admin" : "badge-user"}>
-                                      {u.role}
+                                    <span
+                                      className={
+                                        isAdminRole
+                                          ? "badge-admin"
+                                          : u.role === "comptable"
+                                            ? "badge-user"
+                                            : "badge-user"
+                                      }
+                                    >
+                                      {u.role === "admin"
+                                        ? "admin"
+                                        : u.role === "comptable"
+                                          ? "comptable"
+                                          : "user"}
                                     </span>
                                   </td>
                                   <td>
