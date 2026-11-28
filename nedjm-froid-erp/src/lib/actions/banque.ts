@@ -574,19 +574,35 @@ export async function listBanqueAdminUsers(): Promise<ActionResult<BanqueAdminUs
     rolesByUser.set(link.user_id, set);
   }
 
+  // Roles that can work on Banque / finance screens (not only GERANT).
+  const BANQUE_VISIBLE_ROLES = new Set([
+    "SUPER_ADMIN",
+    "ADMIN_FINANCE",
+    "GERANT",
+    "COMPTABLE",
+  ]);
+
   const rows: BanqueAdminUser[] = [];
   for (const u of usersRes.data ?? []) {
     const codes = rolesByUser.get(u.id) ?? new Set();
-    const finance = [...codes].filter((c) =>
-      ["SUPER_ADMIN", "ADMIN_FINANCE", "GERANT"].includes(c),
-    );
+    const finance = [...codes].filter((c) => BANQUE_VISIBLE_ROLES.has(c));
     if (finance.length === 0) continue;
+    const primary =
+      finance.find((c) => c === "SUPER_ADMIN") ||
+      finance.find((c) => c === "ADMIN_FINANCE") ||
+      finance.find((c) => c === "GERANT") ||
+      finance.find((c) => c === "COMPTABLE") ||
+      finance[0]!;
     rows.push({
       id: u.id,
       email: String(u.email ?? ""),
       name: String(u.full_name ?? ""),
       role:
-        finance.includes("SUPER_ADMIN") || finance.includes("ADMIN_FINANCE") ? "admin" : "user",
+        primary === "SUPER_ADMIN" || primary === "ADMIN_FINANCE"
+          ? "admin"
+          : primary === "COMPTABLE"
+            ? "comptable"
+            : "user",
       status: String(u.status ?? "ACTIVE"),
       actionPolicy: policiesByUser.get(u.id) ?? null,
     });
