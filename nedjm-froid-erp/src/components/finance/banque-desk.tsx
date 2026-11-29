@@ -1147,6 +1147,11 @@ export function BanqueDesk({
                   <input type="number" min="0" step="0.01" value={opForm.frais} onChange={(e) => setOpForm((f) => ({ ...f, frais: e.target.value }))} />
                 </div>
               </div>
+              {error ? (
+                <div className="alert alert-error" style={{ marginTop: 14, whiteSpace: "pre-wrap" }}>
+                  {error}
+                </div>
+              ) : null}
             </div>
             <div className="modal-foot">
               <button type="button" className="btn-light" onClick={() => setModal(null)}>Annuler</button>

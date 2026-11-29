@@ -28,20 +28,29 @@ describe("banque docs required", () => {
     ).toBeNull();
   });
 
-  it("requires mode + (bc or fac) for non-admin", () => {
-    expect(banqueDocsRequirementError(complete, false)).toBeNull();
-    expect(
-      banqueDocsRequirementError(
-        { ...complete, mode_url: null },
-        false,
-      ),
-    ).toMatch(/Mode de paiement/);
-    expect(
-      banqueDocsRequirementError(
-        { ...complete, bc_label: "", bc_url: null, fac_label: "", fac_url: null },
-        false,
-      ),
-    ).toMatch(/Facture|Bon de Commande/);
+  it("lists exact missing mode parts", () => {
+    const msg = banqueDocsRequirementError(
+      { ...complete, mode_label: "CHEQUE", mode_url: null },
+      false,
+    );
+    expect(msg).toMatch(/Mode de paiement manquant/);
+    expect(msg).toMatch(/N°/);
+    expect(msg).toMatch(/pièce jointe/);
+  });
+
+  it("lists missing BC and FAC details when neither is complete", () => {
+    const msg = banqueDocsRequirementError(
+      {
+        ...complete,
+        bc_label: "BC N° 1",
+        bc_url: null,
+        fac_label: "",
+        fac_url: null,
+      },
+      false,
+    );
+    expect(msg).toMatch(/BC manquant : date, pièce jointe/);
+    expect(msg).toMatch(/FAC manquant : N°, date, pièce jointe/);
   });
 
   it("accepts facture alone without BC", () => {
