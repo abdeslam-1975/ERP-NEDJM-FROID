@@ -29,6 +29,7 @@ import {
   earliestAllowedOpDateIso,
   isOpDateAllowedForCreate,
 } from "@/lib/banque/action-policy";
+import { banqueDocsRequirementError } from "@/lib/banque/docs-required";
 import type { BanqueActionWindowUnit } from "@/lib/banque/types";
 import {
   archiveSheetToRpcRows,
@@ -531,6 +532,25 @@ export function BanqueDesk({
         setError("Choisissez un fournisseur / libellé (liste Settings).");
         return;
       }
+      const modeLabel = buildModeLabel(opForm.mode, opForm.mode_num);
+      const bcLabel = buildBcLabel(opForm.bc_num, opForm.bc_date || null);
+      const facLabel = buildFacLabel(opForm.fac_num, opForm.fac_date || null);
+      const docsErr = banqueDocsRequirementError(
+        {
+          mode_label: modeLabel,
+          mode_url: nextModeUrl,
+          bc_label: bcLabel,
+          bc_url: nextBcUrl,
+          fac_label: facLabel,
+          fac_url: nextFacUrl,
+          line_kind: opForm.line_kind,
+        },
+        data.isActionAdmin,
+      );
+      if (docsErr) {
+        setError(docsErr);
+        return;
+      }
       run(
         () =>
           saveBanqueLine({
@@ -542,11 +562,11 @@ export function BanqueDesk({
             debit: opForm.debit,
             credit: opForm.credit,
             frais: opForm.frais,
-            bc_label: buildBcLabel(opForm.bc_num, opForm.bc_date || null),
+            bc_label: bcLabel,
             bc_url: nextBcUrl,
-            mode_label: buildModeLabel(opForm.mode, opForm.mode_num),
+            mode_label: modeLabel,
             mode_url: nextModeUrl,
-            fac_label: buildFacLabel(opForm.fac_num, opForm.fac_date || null),
+            fac_label: facLabel,
             fac_url: nextFacUrl,
             line_kind: opForm.isCaution ? "CAUTION" : opForm.line_kind,
           }),
@@ -1061,33 +1081,55 @@ export function BanqueDesk({
               </div>
 
               <div className="block-box" style={{ marginTop: 14 }}>
-                <label className="form-label" style={{ color: "#15803d" }}>Mode de Paiement</label>
+                <label className="form-label" style={{ color: "#15803d" }}>
+                  Mode de Paiement{!data.isActionAdmin ? " *" : ""}
+                </label>
                 <div className="grid-3">
                   <select value={opForm.mode} onChange={(e) => setOpForm((f) => ({ ...f, mode: e.target.value }))}>
                     <option value="">— Choisir —</option>
                     {data.lists.modes.map((m) => <option key={m} value={m}>{m}</option>)}
                   </select>
                   <input placeholder="N° Numero" value={opForm.mode_num} onChange={(e) => setOpForm((f) => ({ ...f, mode_num: e.target.value }))} />
-                  <input type="file" accept="image/*,application/pdf" onChange={(e) => setModeFile(e.target.files?.[0] ?? null)} />
+                  <div>
+                    <input type="file" accept="image/*,application/pdf" onChange={(e) => setModeFile(e.target.files?.[0] ?? null)} />
+                    {opForm.mode_url && !modeFile ? (
+                      <div style={{ fontSize: 11, color: "#15803d", marginTop: 4 }}>Pièce déjà jointe</div>
+                    ) : null}
+                  </div>
                 </div>
               </div>
 
-              <div className="grid-2" style={{ marginTop: 12 }}>
+              <div style={{ fontSize: 12, color: "#64748b", marginTop: 10 }}>
+                {!data.isActionAdmin
+                  ? "Facture complète OU Bon de Commande complet (N°, date, pièce) — l'un des deux suffit."
+                  : "Admin : documents facultatifs."}
+              </div>
+              <div className="grid-2" style={{ marginTop: 8 }}>
                 <div className="block-box">
-                  <label className="form-label" style={{ color: "#1d4ed8" }}>Bon de Commande</label>
+                  <label className="form-label" style={{ color: "#1d4ed8" }}>
+                    Bon de Commande{!data.isActionAdmin ? " *" : ""}
+                  </label>
                   <div className="grid-2">
                     <input placeholder="N° Numero" value={opForm.bc_num} onChange={(e) => setOpForm((f) => ({ ...f, bc_num: e.target.value }))} />
                     <input type="date" value={opForm.bc_date} onChange={(e) => setOpForm((f) => ({ ...f, bc_date: e.target.value }))} />
                   </div>
                   <input type="file" accept="image/*,application/pdf" style={{ marginTop: 8, width: "100%" }} onChange={(e) => setBcFile(e.target.files?.[0] ?? null)} />
+                  {opForm.bc_url && !bcFile ? (
+                    <div style={{ fontSize: 11, color: "#15803d", marginTop: 4 }}>Pièce déjà jointe</div>
+                  ) : null}
                 </div>
                 <div className="block-box">
-                  <label className="form-label" style={{ color: "#dc2626" }}>Facture</label>
+                  <label className="form-label" style={{ color: "#dc2626" }}>
+                    Facture{!data.isActionAdmin ? " *" : ""}
+                  </label>
                   <div className="grid-2">
                     <input placeholder="N° Numero" value={opForm.fac_num} onChange={(e) => setOpForm((f) => ({ ...f, fac_num: e.target.value }))} />
                     <input type="date" value={opForm.fac_date} onChange={(e) => setOpForm((f) => ({ ...f, fac_date: e.target.value }))} />
                   </div>
                   <input type="file" accept="image/*,application/pdf" style={{ marginTop: 8, width: "100%" }} onChange={(e) => setFacFile(e.target.files?.[0] ?? null)} />
+                  {opForm.fac_url && !facFile ? (
+                    <div style={{ fontSize: 11, color: "#15803d", marginTop: 4 }}>Pièce déjà jointe</div>
+                  ) : null}
                 </div>
               </div>
 
