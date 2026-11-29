@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { workspaceHasRole } from "@/lib/auth/require-roles";
 import { resolveBanqueLineActions, isBanqueActionWindowUnit } from "@/lib/banque/action-policy";
+import { banqueDocsRequirementError } from "@/lib/banque/docs-required";
 import {
   formatDateIso,
   sumCautionCredits,
@@ -361,6 +362,21 @@ export async function saveBanqueLine(input: unknown): Promise<ActionResult<{ id:
   }
   const p = parsed.data;
   const supabase = await createClient();
+  const { data: isAdminRaw, error: adminErr } = await supabase.rpc("fin_bank_is_action_admin");
+  if (adminErr) return fail(adminErr);
+  const docsErr = banqueDocsRequirementError(
+    {
+      mode_label: p.mode_label,
+      mode_url: p.mode_url,
+      bc_label: p.bc_label,
+      bc_url: p.bc_url,
+      fac_label: p.fac_label,
+      fac_url: p.fac_url,
+      line_kind: p.line_kind,
+    },
+    !!isAdminRaw,
+  );
+  if (docsErr) return fail(docsErr);
   const { data, error } = await supabase.rpc("fin_bank_save_line", {
     p_account_id: p.account_id,
     p_line_id: p.id ?? null,

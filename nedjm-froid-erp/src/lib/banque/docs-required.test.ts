@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { banqueDocsRequirementError } from "./docs-required";
+
+const complete = {
+  mode_label: "CHEQUE N° 12",
+  mode_url: "data:image/png;base64,xxx",
+  bc_label: "BC N° 99 du 01/03/2026",
+  bc_url: "data:image/png;base64,yyy",
+  fac_label: "",
+  fac_url: null as string | null,
+  line_kind: "MANUAL",
+};
+
+describe("banque docs required", () => {
+  it("allows admin even when empty", () => {
+    expect(
+      banqueDocsRequirementError(
+        {
+          mode_label: "",
+          mode_url: null,
+          bc_label: "",
+          bc_url: null,
+          fac_label: "",
+          fac_url: null,
+        },
+        true,
+      ),
+    ).toBeNull();
+  });
+
+  it("requires mode + (bc or fac) for non-admin", () => {
+    expect(banqueDocsRequirementError(complete, false)).toBeNull();
+    expect(
+      banqueDocsRequirementError(
+        { ...complete, mode_url: null },
+        false,
+      ),
+    ).toMatch(/Mode de paiement/);
+    expect(
+      banqueDocsRequirementError(
+        { ...complete, bc_label: "", bc_url: null, fac_label: "", fac_url: null },
+        false,
+      ),
+    ).toMatch(/Facture|Bon de Commande/);
+  });
+
+  it("accepts facture alone without BC", () => {
+    expect(
+      banqueDocsRequirementError(
+        {
+          ...complete,
+          bc_label: "",
+          bc_url: null,
+          fac_label: "FAC N° 7 du 02/03/2026",
+          fac_url: "https://example/fac.pdf",
+        },
+        false,
+      ),
+    ).toBeNull();
+  });
+
+  it("skips virement and import", () => {
+    expect(
+      banqueDocsRequirementError(
+        { ...complete, mode_url: null, line_kind: "VIREMENT" },
+        false,
+      ),
+    ).toBeNull();
+    expect(
+      banqueDocsRequirementError(
+        { ...complete, mode_url: null, line_kind: "IMPORT" },
+        false,
+      ),
+    ).toBeNull();
+  });
+});
