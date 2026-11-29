@@ -102,7 +102,8 @@ function emptyOp(today: string): OpForm {
 
 async function readFileAsDataUrl(file: File | null): Promise<string | null> {
   if (!file) return null;
-  if (file.size > 400_000) throw new Error("Fichier trop volumineux (max 400 Ko).");
+  // Keep under banqueLineSchema URL max (~1.5 Mo texte) after base64.
+  if (file.size > 1_000_000) throw new Error("Fichier trop volumineux (max 1 Mo).");
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ""));
@@ -1101,7 +1102,7 @@ export function BanqueDesk({
 
               <div style={{ fontSize: 12, color: "#64748b", marginTop: 10 }}>
                 {!data.isActionAdmin
-                  ? "Obligatoire : pièce Mode + pièce Facture ou Bon de Commande (image/PDF). N° et date facultatifs si la pièce est jointe."
+                  ? "Obligatoire : au moins une pièce jointe (image/PDF) — Mode, Bon de Commande ou Facture."
                   : "Admin : documents facultatifs."}
               </div>
               <div className="grid-2" style={{ marginTop: 8 }}>

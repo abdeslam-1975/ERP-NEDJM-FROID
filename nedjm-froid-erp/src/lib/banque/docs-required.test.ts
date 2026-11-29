@@ -1,18 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { banqueDocsRequirementError } from "./docs-required";
 
-const complete = {
-  mode_label: "",
-  mode_url: "data:image/png;base64,xxx",
-  bc_label: "",
-  bc_url: "data:image/png;base64,yyy",
-  fac_label: "",
-  fac_url: null as string | null,
-  line_kind: "MANUAL",
-};
-
-describe("banque docs required (image minimum)", () => {
-  it("allows admin even when empty", () => {
+describe("banque docs required (any one image)", () => {
+  it("allows admin with nothing", () => {
     expect(
       banqueDocsRequirementError(
         {
@@ -28,30 +18,47 @@ describe("banque docs required (image minimum)", () => {
     ).toBeNull();
   });
 
-  it("accepts image-only mode and bc without labels", () => {
-    expect(banqueDocsRequirementError(complete, false)).toBeNull();
-  });
-
-  it("rejects missing mode image", () => {
-    const msg = banqueDocsRequirementError({ ...complete, mode_url: null }, false);
-    expect(msg).toMatch(/Mode de paiement manquant : pièce jointe/);
-  });
-
-  it("rejects when neither bc nor fac has an image", () => {
-    const msg = banqueDocsRequirementError(
-      { ...complete, bc_url: null, fac_url: null },
-      false,
-    );
-    expect(msg).toMatch(/Facture ou Bon de Commande/);
-    expect(msg).toMatch(/pièce/);
-  });
-
-  it("accepts facture image alone without BC", () => {
+  it("accepts mode image alone", () => {
     expect(
       banqueDocsRequirementError(
         {
-          ...complete,
+          mode_label: "",
+          mode_url: "data:image/png;base64,x",
+          bc_label: "",
           bc_url: null,
+          fac_label: "",
+          fac_url: null,
+        },
+        false,
+      ),
+    ).toBeNull();
+  });
+
+  it("accepts bc image alone", () => {
+    expect(
+      banqueDocsRequirementError(
+        {
+          mode_label: "",
+          mode_url: null,
+          bc_label: "",
+          bc_url: "https://example/bc.pdf",
+          fac_label: "",
+          fac_url: null,
+        },
+        false,
+      ),
+    ).toBeNull();
+  });
+
+  it("accepts fac image alone", () => {
+    expect(
+      banqueDocsRequirementError(
+        {
+          mode_label: "",
+          mode_url: null,
+          bc_label: "",
+          bc_url: null,
+          fac_label: "",
           fac_url: "https://example/fac.pdf",
         },
         false,
@@ -59,10 +66,34 @@ describe("banque docs required (image minimum)", () => {
     ).toBeNull();
   });
 
-  it("skips virement and import", () => {
+  it("rejects when no image at all", () => {
     expect(
       banqueDocsRequirementError(
-        { ...complete, mode_url: null, line_kind: "VIREMENT" },
+        {
+          mode_label: "CHEQUE N° 1",
+          mode_url: null,
+          bc_label: "BC N° 1",
+          bc_url: null,
+          fac_label: "",
+          fac_url: null,
+        },
+        false,
+      ),
+    ).toMatch(/Pièce jointe manquante/);
+  });
+
+  it("skips virement", () => {
+    expect(
+      banqueDocsRequirementError(
+        {
+          mode_label: "",
+          mode_url: null,
+          bc_label: "",
+          bc_url: null,
+          fac_label: "",
+          fac_url: null,
+          line_kind: "VIREMENT",
+        },
         false,
       ),
     ).toBeNull();

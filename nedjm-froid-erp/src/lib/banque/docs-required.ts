@@ -12,7 +12,6 @@ function hasUrl(url: string | null | undefined): boolean {
   return Boolean(String(url ?? "").trim());
 }
 
-/** Completeness = at least a pièce jointe (image/PDF). Labels are optional. */
 export function isModeDocComplete(
   _modeLabel: string,
   modeUrl: string | null | undefined,
@@ -29,8 +28,8 @@ export function isFacDocComplete(_facLabel: string, facUrl: string | null | unde
 }
 
 /**
- * Non-admin MANUAL/CAUTION: Mode image + (BC image OU FAC image).
- * Some archive ops only have a file without N°/date — image alone is enough.
+ * Non-admin MANUAL/CAUTION: at least one pièce jointe among Mode / BC / FAC.
+ * Real ledger ops often have only one image (Mode alone, or BC alone, or FAC alone).
  */
 export function banqueDocsRequirementError(
   input: BanqueDocsInput,
@@ -40,20 +39,12 @@ export function banqueDocsRequirementError(
   const kind = String(input.line_kind ?? "MANUAL").toUpperCase();
   if (kind === "VIREMENT" || kind === "IMPORT") return null;
 
-  const messages: string[] = [];
+  const hasAny =
+    isModeDocComplete(input.mode_label, input.mode_url) ||
+    isBcDocComplete(input.bc_label, input.bc_url) ||
+    isFacDocComplete(input.fac_label, input.fac_url);
 
-  if (!isModeDocComplete(input.mode_label, input.mode_url)) {
-    messages.push("Mode de paiement manquant : pièce jointe (image/PDF) obligatoire.");
-  }
+  if (hasAny) return null;
 
-  const bcOk = isBcDocComplete(input.bc_label, input.bc_url);
-  const facOk = isFacDocComplete(input.fac_label, input.fac_url);
-  if (!bcOk && !facOk) {
-    messages.push(
-      "Facture ou Bon de Commande : joignez au moins une pièce (image/PDF) pour l'un des deux.",
-    );
-  }
-
-  if (!messages.length) return null;
-  return messages.join(" ");
+  return "Pièce jointe manquante : joignez au moins une image/PDF (Mode, Bon de Commande ou Facture).";
 }
