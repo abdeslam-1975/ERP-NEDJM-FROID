@@ -1,5 +1,3 @@
-import { parseDocField } from "@/lib/banque/ledger";
-
 export type BanqueDocsInput = {
   mode_label: string;
   mode_url: string | null | undefined;
@@ -14,56 +12,26 @@ function hasUrl(url: string | null | undefined): boolean {
   return Boolean(String(url ?? "").trim());
 }
 
-export function missingModeParts(
-  modeLabel: string,
-  modeUrl: string | null | undefined,
-): string[] {
-  const p = parseDocField(modeLabel, "MODE");
-  const parts: string[] = [];
-  if (!p.mode) parts.push("type");
-  if (!p.num) parts.push("N°");
-  if (!hasUrl(modeUrl)) parts.push("pièce jointe");
-  return parts;
-}
-
-export function missingBcParts(bcLabel: string, bcUrl: string | null | undefined): string[] {
-  const p = parseDocField(bcLabel, "BC");
-  const parts: string[] = [];
-  if (!p.num) parts.push("N°");
-  if (!p.date) parts.push("date");
-  if (!hasUrl(bcUrl)) parts.push("pièce jointe");
-  return parts;
-}
-
-export function missingFacParts(facLabel: string, facUrl: string | null | undefined): string[] {
-  const p = parseDocField(facLabel, "FAC");
-  const parts: string[] = [];
-  if (!p.num) parts.push("N°");
-  if (!p.date) parts.push("date");
-  if (!hasUrl(facUrl)) parts.push("pièce jointe");
-  return parts;
-}
-
+/** Completeness = at least a pièce jointe (image/PDF). Labels are optional. */
 export function isModeDocComplete(
-  modeLabel: string,
+  _modeLabel: string,
   modeUrl: string | null | undefined,
 ): boolean {
-  return missingModeParts(modeLabel, modeUrl).length === 0;
+  return hasUrl(modeUrl);
 }
 
-export function isBcDocComplete(bcLabel: string, bcUrl: string | null | undefined): boolean {
-  return missingBcParts(bcLabel, bcUrl).length === 0;
+export function isBcDocComplete(_bcLabel: string, bcUrl: string | null | undefined): boolean {
+  return hasUrl(bcUrl);
 }
 
-export function isFacDocComplete(facLabel: string, facUrl: string | null | undefined): boolean {
-  return missingFacParts(facLabel, facUrl).length === 0;
+export function isFacDocComplete(_facLabel: string, facUrl: string | null | undefined): boolean {
+  return hasUrl(facUrl);
 }
 
-function joinParts(parts: string[]): string {
-  return parts.join(", ");
-}
-
-/** Non-admin MANUAL/CAUTION ops require Mode complet + (BC complet OU FAC complet). */
+/**
+ * Non-admin MANUAL/CAUTION: Mode image + (BC image OU FAC image).
+ * Some archive ops only have a file without N°/date — image alone is enough.
+ */
 export function banqueDocsRequirementError(
   input: BanqueDocsInput,
   isActionAdmin: boolean,
@@ -74,18 +42,15 @@ export function banqueDocsRequirementError(
 
   const messages: string[] = [];
 
-  const modeMissing = missingModeParts(input.mode_label, input.mode_url);
-  if (modeMissing.length) {
-    messages.push(`Mode de paiement manquant : ${joinParts(modeMissing)}.`);
+  if (!isModeDocComplete(input.mode_label, input.mode_url)) {
+    messages.push("Mode de paiement manquant : pièce jointe (image/PDF) obligatoire.");
   }
 
   const bcOk = isBcDocComplete(input.bc_label, input.bc_url);
   const facOk = isFacDocComplete(input.fac_label, input.fac_url);
   if (!bcOk && !facOk) {
-    const bcMissing = missingBcParts(input.bc_label, input.bc_url);
-    const facMissing = missingFacParts(input.fac_label, input.fac_url);
     messages.push(
-      `Facture ou Bon de Commande requis (l'un des deux). BC manquant : ${joinParts(bcMissing)}. FAC manquant : ${joinParts(facMissing)}.`,
+      "Facture ou Bon de Commande : joignez au moins une pièce (image/PDF) pour l'un des deux.",
     );
   }
 

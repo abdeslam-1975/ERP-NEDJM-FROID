@@ -1101,7 +1101,7 @@ export function BanqueDesk({
 
               <div style={{ fontSize: 12, color: "#64748b", marginTop: 10 }}>
                 {!data.isActionAdmin
-                  ? "Facture complète OU Bon de Commande complet (N°, date, pièce) — l'un des deux suffit."
+                  ? "Obligatoire : pièce Mode + pièce Facture ou Bon de Commande (image/PDF). N° et date facultatifs si la pièce est jointe."
                   : "Admin : documents facultatifs."}
               </div>
               <div className="grid-2" style={{ marginTop: 8 }}>
