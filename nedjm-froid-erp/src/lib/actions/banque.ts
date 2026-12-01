@@ -6,6 +6,13 @@ import { workspaceHasRole } from "@/lib/auth/require-roles";
 import { resolveBanqueLineActions, isBanqueActionWindowUnit } from "@/lib/banque/action-policy";
 import { banqueDocsRequirementError } from "@/lib/banque/docs-required";
 import {
+  BANQUE_DOCS_BUCKET,
+  guessExtFromMime,
+  isBanqueDocKind,
+  toBanqueStorageRef,
+  type BanqueDocKind,
+} from "@/lib/banque/documents";
+import {
   dualBankBalances,
   formatDateIso,
   sumCautionCredits,
@@ -380,6 +387,51 @@ export async function restoreBanqueLine(
         ? `Opération restaurée (N° ${no}). Les numéros ont été réordonnés.`
         : "Opération restaurée.",
     },
+  };
+}
+
+const BANQUE_UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
+
+/** Signed upload so Mode/BC/FAC files never travel as base64 in the save action body. */
+export async function prepareBanqueDocUpload(input: {
+  account_id: string;
+  kind: string;
+  file_name: string;
+  mime: string;
+  size: number;
+}): Promise<ActionResult<{ path: string; token: string; ref: string }>> {
+  if (!(await can("create")) && !(await can("update"))) {
+    return fail("Permission refusée pour joindre un document.");
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(input.account_id)) return fail("Banque invalide.");
+  if (!isBanqueDocKind(input.kind)) return fail("Type de document invalide.");
+  const kind = input.kind as BanqueDocKind;
+  if (!Number.isFinite(input.size) || input.size < 1) return fail("Fichier vide.");
+  if (input.size > BANQUE_UPLOAD_MAX_BYTES) {
+    return fail("Fichier trop volumineux (max 8 Mo).");
+  }
+
+  const supabase = await createClient();
+  const { data: account, error: accErr } = await supabase
+    .from("fin_accounts")
+    .select("id")
+    .eq("id", input.account_id)
+    .eq("account_type", "BANK")
+    .maybeSingle();
+  if (accErr) return fail(accErr);
+  if (!account) return fail("Banque introuvable.");
+
+  const ext = guessExtFromMime(input.mime, input.file_name);
+  const path = `${input.account_id}/uploads/${crypto.randomUUID()}/${kind}.${ext}`;
+  const { data, error } = await supabase.storage
+    .from(BANQUE_DOCS_BUCKET)
+    .createSignedUploadUrl(path);
+  if (error || !data?.token) {
+    return fail(error?.message ?? "Envoi de fichier refusé.");
+  }
+  return {
+    ok: true,
+    data: { path, token: data.token, ref: toBanqueStorageRef(path) },
   };
 }
 

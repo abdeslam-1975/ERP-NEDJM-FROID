@@ -3,10 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: ["127.0.0.1"],
-  // Bons caisse (JPEG data URL) peuvent dépasser 1 Mo après OCR/compression.
+  // Caisse JPEG + banque (refs Storage courtes). Marge pour payloads divers.
   experimental: {
     serverActions: {
-      bodySizeLimit: "4mb",
+      bodySizeLimit: "8mb",
     },
     // A module the user already opened, or pointed at, stays ready so the next click does not wait.
     staleTimes: {
