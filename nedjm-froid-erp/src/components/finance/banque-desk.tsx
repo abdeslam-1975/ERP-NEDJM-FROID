@@ -702,9 +702,19 @@ export function BanqueDesk({
 
       <div className="kpi-grid">
         <div className="kpi-card kpi-solde">
-          <div className="kpi-label">Solde Général</div>
+          <div className="kpi-label">Solde Livre</div>
           <div className="kpi-value">{formatDa(data.totalSolde)}</div>
-          <small>Dinars Algériens (DA)</small>
+          <small>Toutes banques — DATE OP</small>
+        </div>
+        <div className="kpi-card kpi-banque">
+          <div className="kpi-label">Solde Banque</div>
+          <div className="kpi-value">{formatDa(data.totalSoldeBanque)}</div>
+          <small>Rapproché — DATE VAL / relevé</small>
+        </div>
+        <div className="kpi-card kpi-ecart">
+          <div className="kpi-label">Écart</div>
+          <div className="kpi-value">{formatDa(data.totalEcart)}</div>
+          <small>Livre − Banque</small>
         </div>
         <div className="kpi-card kpi-soum">
           <div className="kpi-label">Caution Soumission</div>
@@ -732,7 +742,10 @@ export function BanqueDesk({
               }}
             >
               <span>{a.name}</span>
-              <span className="bank-bal">{formatDa(a.balance)} DA</span>
+              <span className="bank-bal">Livre {formatDa(a.balance)} DA</span>
+              <span className="bank-bal-banque">
+                Banque {formatDa(a.balance_banque)} · Écart {formatDa(a.ecart)}
+              </span>
             </button>
           ))}
           {data.accounts.filter((a) => a.active).length === 0 && (
@@ -824,9 +837,22 @@ export function BanqueDesk({
           </span>{" "}
           Banque active : <strong>{account?.name ?? "—"}</strong>
         </div>
-        <div>
-          Solde : <strong className="solde">{formatDa(account?.balance ?? 0)}</strong>{" "}
-          <span className="meta-da">DA</span>
+        <div className="meta-soldes">
+          <span>
+            Solde livre :{" "}
+            <strong className="solde">{formatDa(account?.balance ?? 0)}</strong>{" "}
+            <span className="meta-da">DA</span>
+          </span>
+          <span>
+            Solde banque :{" "}
+            <strong className="solde-banque">{formatDa(account?.balance_banque ?? 0)}</strong>{" "}
+            <span className="meta-da">DA</span>
+          </span>
+          <span>
+            Écart :{" "}
+            <strong className="solde-ecart">{formatDa(account?.ecart ?? 0)}</strong>{" "}
+            <span className="meta-da">DA</span>
+          </span>
         </div>
       </div>
 
@@ -837,23 +863,23 @@ export function BanqueDesk({
               <tr>
                 {(
                   [
-                    ["N°", 40],
-                    ["DATE OP", 90],
-                    ["DATE VAL", 90],
-                    ["AFFECTATION", 130],
-                    ["BC", 85],
-                    ["MODE", 85],
-                    ["FAC.", 75],
-                    ["LIBELLÉ", 220],
-                    ["DÉBIT", 110],
-                    ["CRÉDIT", 110],
-                    ["FRAIS", 85],
-                    ["SOLDE", 120],
-                    ["RAPP", 55],
-                    ["ACTIONS", 100],
+                    ["N°", 40, ""],
+                    ["DATE OP", 90, "Date réelle de l'opération (chèque, facture…)"],
+                    ["DATE VAL", 90, "Date de valeur bancaire (relevé / rapprochement)"],
+                    ["AFFECTATION", 130, ""],
+                    ["BC", 85, ""],
+                    ["MODE", 85, ""],
+                    ["FAC.", 75, ""],
+                    ["LIBELLÉ", 220, ""],
+                    ["DÉBIT", 110, ""],
+                    ["CRÉDIT", 110, ""],
+                    ["FRAIS", 85, ""],
+                    ["SOLDE", 120, "Solde livre cumulé (DATE OP)"],
+                    ["RAPP", 55, "Rapprochement bancaire"],
+                    ["ACTIONS", 100, ""],
                   ] as const
-                ).map(([h, w]) => (
-                  <th key={h} style={{ width: w }}>
+                ).map(([h, w, tip]) => (
+                  <th key={h} style={{ width: w }} title={tip || undefined}>
                     {h}
                   </th>
                 ))}

@@ -8,7 +8,12 @@ export type BanqueAccount = {
   bank_name: string | null;
   account_number: string | null;
   rib: string | null;
+  /** Solde livre (toutes opérations, DATE OP). */
   balance: number;
+  /** Solde banque (opérations rapprochées seulement, DATE VAL). */
+  balance_banque: number;
+  /** Écart = livre − banque. */
+  ecart: number;
 };
 
 export type BanqueActionWindowUnit = "hour" | "day" | "week" | "month" | "year";
@@ -61,7 +66,12 @@ export type BanqueDashboard = {
   accounts: BanqueAccount[];
   lines: BanqueLine[];
   lists: BanqueLists;
+  /** Total soldes livre (toutes banques actives). */
   totalSolde: number;
+  /** Total soldes banque (rapproché). */
+  totalSoldeBanque: number;
+  /** Total écart livre − banque. */
+  totalEcart: number;
   totalSoum: number;
   totalFin: number;
   canCreate: boolean;

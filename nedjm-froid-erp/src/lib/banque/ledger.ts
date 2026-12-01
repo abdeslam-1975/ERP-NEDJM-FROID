@@ -172,6 +172,37 @@ export function withRunningBalances<T extends BankLineAmounts>(
   });
 }
 
+/** Closing balance = opening + Σ(debit − credit − frais). */
+export function closingBalanceFromLines(
+  openingBalance: number,
+  lines: BankLineAmounts[],
+): number {
+  return roundMoney(
+    lines.reduce((bal, line) => nextRunningBalance(bal, line), roundMoney(openingBalance)),
+  );
+}
+
+/**
+ * Solde livre = all ops (DATE OP).
+ * Solde banque = reconciled ops only (DATE VAL / relevé).
+ * Écart = livre − banque (float non rapproché).
+ */
+export function dualBankBalances(
+  openingBalance: number,
+  lines: (BankLineAmounts & { reconciled?: boolean })[],
+): { balanceLivre: number; balanceBanque: number; ecart: number } {
+  const livre = closingBalanceFromLines(openingBalance, lines);
+  const banque = closingBalanceFromLines(
+    openingBalance,
+    lines.filter((l) => l.reconciled),
+  );
+  return {
+    balanceLivre: livre,
+    balanceBanque: banque,
+    ecart: roundMoney(livre - banque),
+  };
+}
+
 /** Excel serial → ISO date in Africa/Algiers calendar day (no UTC day-shift). */
 export function excelSerialToIso(serial: number): string {
   const utc = new Date(Math.round((serial - 25569) * 86400 * 1000));

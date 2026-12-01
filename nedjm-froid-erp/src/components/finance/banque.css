@@ -45,7 +45,7 @@
 
 .banque-app .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 14px;
 }
@@ -70,6 +70,8 @@
   border-radius: 50%;
 }
 .banque-app .kpi-solde { background: linear-gradient(135deg, #1a472a, #2d6a4f); }
+.banque-app .kpi-banque { background: linear-gradient(135deg, #1e3a5f, #3a87ad); }
+.banque-app .kpi-ecart { background: linear-gradient(135deg, #92400e, #d97706); }
 .banque-app .kpi-soum { background: linear-gradient(135deg, #b45309, #d97706); }
 .banque-app .kpi-fin { background: linear-gradient(135deg, #991b1b, #dc2626); }
 .banque-app .kpi-label {
@@ -240,7 +242,20 @@
 .banque-app .account-meta .meta-bank-ico { color: #16a34a; }
 .banque-app .account-meta strong { color: #111; }
 .banque-app .account-meta strong.solde { color: #15803d; }
+.banque-app .account-meta strong.solde-banque { color: #1d4ed8; }
+.banque-app .account-meta strong.solde-ecart { color: #b45309; }
 .banque-app .account-meta .meta-da { color: #94a3b8; }
+.banque-app .account-meta .meta-soldes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  font-size: 13px;
+}
+.banque-app .bank-bal-banque {
+  font-size: 9px;
+  opacity: 0.75;
+  display: block;
+}
 
 .banque-app .table-card {
   background: white;
@@ -669,7 +684,8 @@
 }
 
 @media (max-width: 900px) {
-  .banque-app .kpi-grid { grid-template-columns: 1fr; }
+  .banque-app .kpi-grid { grid-template-columns: 1fr 1fr; }
+  .banque-app .kpi-grid .kpi-card:last-child { grid-column: 1 / -1; }
   .banque-app .grid-3, .banque-app .grid-2 { grid-template-columns: 1fr; }
   .banque-app .filters { margin-left: 0; width: 100%; }
   .banque-app .admin-param-grid,
