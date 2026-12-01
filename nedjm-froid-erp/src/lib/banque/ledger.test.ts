@@ -10,6 +10,7 @@ import {
   parseDocField,
   roundMoney,
   sumCautionCredits,
+  dualBankBalances,
   withRunningBalances,
 } from "@/lib/banque/ledger";
 
@@ -66,6 +67,19 @@ describe("banque ledger helpers", () => {
       { debit: 0, credit: 40, frais: 5 },
     ]);
     expect(withSolde.map((r) => r.solde)).toEqual([1100, 1055]);
+  });
+
+  it("splits solde livre vs solde banque (reconciled only)", () => {
+    const dual = dualBankBalances(1000, [
+      { debit: 200, credit: 0, frais: 0, reconciled: true },
+      { debit: 0, credit: 50, frais: 0, reconciled: false },
+      { debit: 0, credit: 20, frais: 5, reconciled: true },
+    ]);
+    // livre: 1000+200-50-20-5 = 1125
+    expect(dual.balanceLivre).toBe(1125);
+    // banque: 1000+200-20-5 = 1175
+    expect(dual.balanceBanque).toBe(1175);
+    expect(dual.ecart).toBe(-50);
   });
 
   it("converts excel serials without UTC day shift for Algiers", () => {

@@ -10,6 +10,8 @@ const emptyData: BanqueDashboard = {
   lines: [],
   lists: { affectations: [], fournisseurs: [], modes: [] },
   totalSolde: 0,
+  totalSoldeBanque: 0,
+  totalEcart: 0,
   totalSoum: 0,
   totalFin: 0,
   canCreate: false,

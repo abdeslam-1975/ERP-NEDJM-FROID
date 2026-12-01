@@ -6,6 +6,7 @@ import { workspaceHasRole } from "@/lib/auth/require-roles";
 import { resolveBanqueLineActions, isBanqueActionWindowUnit } from "@/lib/banque/action-policy";
 import { banqueDocsRequirementError } from "@/lib/banque/docs-required";
 import {
+  dualBankBalances,
   formatDateIso,
   sumCautionCredits,
   withRunningBalances,
@@ -106,23 +107,50 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
   if (listsRes.error) return fail(listsRes.error);
 
   const rawAccounts = accountsRes.data ?? [];
+  const accountIds = rawAccounts.map((a) => a.id as string);
+  const amountsRes =
+    accountIds.length === 0
+      ? { data: [] as { account_id: string; debit: number; credit: number; frais: number; reconciled: boolean }[], error: null }
+      : await supabase
+          .from("fin_bank_lines")
+          .select("account_id, debit, credit, frais, reconciled")
+          .in("account_id", accountIds)
+          .is("deleted_at", null);
+  if (amountsRes.error) return fail(amountsRes.error);
+
+  const linesByAccount = new Map<
+    string,
+    { debit: number; credit: number; frais: number; reconciled: boolean }[]
+  >();
+  for (const row of amountsRes.data ?? []) {
+    const id = String(row.account_id);
+    const list = linesByAccount.get(id) ?? [];
+    list.push({
+      debit: Number(row.debit),
+      credit: Number(row.credit),
+      frais: Number(row.frais),
+      reconciled: !!row.reconciled,
+    });
+    linesByAccount.set(id, list);
+  }
+
   const accounts: BanqueAccount[] = [];
   for (const a of rawAccounts) {
-    const { data: bal, error: balErr } = await supabase.rpc("fin_bank_sheet_balance", {
-      p_account_id: a.id,
-    });
-    if (balErr) return fail(balErr);
+    const opening = Number(a.opening_balance);
+    const dual = dualBankBalances(opening, linesByAccount.get(a.id) ?? []);
     accounts.push({
       id: a.id,
       code: a.code,
       name: a.name,
       active: a.active,
-      opening_balance: Number(a.opening_balance),
+      opening_balance: opening,
       opening_date: a.opening_date,
       bank_name: a.bank_name,
       account_number: a.account_number,
       rib: a.rib,
-      balance: Number(bal ?? a.opening_balance),
+      balance: dual.balanceLivre,
+      balance_banque: dual.balanceBanque,
+      ecart: dual.ecart,
     });
   }
 
@@ -229,6 +257,8 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
       lines,
       lists,
       totalSolde: activeBanks.reduce((s, a) => s + a.balance, 0),
+      totalSoldeBanque: activeBanks.reduce((s, a) => s + a.balance_banque, 0),
+      totalEcart: activeBanks.reduce((s, a) => s + a.ecart, 0),
       totalSoum,
       totalFin,
       canCreate,
