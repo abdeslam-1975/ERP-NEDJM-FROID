@@ -1584,14 +1584,16 @@ export function BanqueDesk({
                         ENREGISTRER
                       </button>
                     </div>
-                    <div className="admin-card" style={{ padding: 0, overflow: "hidden" }}>
+                    <div className="admin-card" style={{ padding: 0, overflow: "visible" }}>
                       <div style={{ padding: "10px 12px", fontSize: 12, color: "#64748b", borderBottom: "1px solid #e5e7eb" }}>
                         ACTION : Modifier / Supprimer pendant une durée après création (ex. 48 h).
                         Date de saisie : jusqu&apos;à combien en arrière l&apos;utilisateur peut
                         antédater l&apos;opération (vide = pas de limite). Les administrateurs ne
-                        sont pas limités.
+                        sont pas limités. Utilisez <strong>Enregistrer</strong> (colonne fixe à
+                        droite) après chaque modification.
                       </div>
-                      <table className="admin-table" style={{ textAlign: "center" }}>
+                      <div className="admin-users-table-wrap">
+                      <table className="admin-table admin-users-table" style={{ textAlign: "center" }}>
                         <thead>
                           <tr>
                             <th>Nom</th>
@@ -1602,7 +1604,7 @@ export function BanqueDesk({
                             <th>Unité</th>
                             <th>Date max</th>
                             <th>Unité date</th>
-                            <th style={{ width: 120 }}>ACTION</th>
+                            <th className="col-action">ACTION</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1777,17 +1779,17 @@ export function BanqueDesk({
                                       ))}
                                     </select>
                                   </td>
-                                  <td style={{ whiteSpace: "nowrap" }}>
+                                  <td className="col-action">
                                     {!isAdminRole ? (
                                       <>
                                         <button
                                           type="button"
-                                          className="btn-light"
+                                          className="btn-save-action"
                                           disabled={pending}
                                           title="Enregistrer ACTION + date de saisie"
                                           onClick={() => saveUserActionPolicy(u)}
                                         >
-                                          💾
+                                          Enregistrer
                                         </button>{" "}
                                         <button
                                           type="button"
@@ -1816,6 +1818,7 @@ export function BanqueDesk({
                           )}
                         </tbody>
                       </table>
+                      </div>
                     </div>
                   </div>
                 </div>
