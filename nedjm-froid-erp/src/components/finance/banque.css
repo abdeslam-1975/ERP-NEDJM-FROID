@@ -492,7 +492,7 @@
 
 /* ADMIN modal — Google Workspace parity */
 .banque-app .modal.admin-modal {
-  width: min(1100px, 100%);
+  width: min(1200px, 100%);
   max-height: 90vh;
   display: flex;
   flex-direction: column;
@@ -630,6 +630,91 @@
   display: grid;
   grid-template-columns: minmax(220px, 320px) 1fr;
   gap: 14px;
+}
+.banque-app .admin-users-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+.banque-app .admin-user-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.banque-app .admin-user-form-grid input,
+.banque-app .admin-user-form-grid select {
+  width: 100%;
+  margin-bottom: 0;
+}
+.banque-app .admin-user-form-grid .btn-add-aff {
+  width: auto;
+  min-width: 180px;
+  justify-self: start;
+}
+.banque-app .admin-users-policies {
+  padding: 0;
+  overflow: hidden;
+}
+.banque-app .admin-users-hint {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #64748b;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  line-height: 1.45;
+}
+.banque-app .admin-users-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.banque-app .admin-users-table {
+  min-width: 920px;
+}
+.banque-app .admin-users-actions-col {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  min-width: 220px;
+  background: #111827;
+  box-shadow: -6px 0 10px rgba(15, 23, 42, 0.08);
+}
+.banque-app .admin-users-table tbody .admin-users-actions-col {
+  background: #fff;
+}
+.banque-app .admin-users-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+}
+.banque-app .btn-save-policy {
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-weight: 800;
+  cursor: pointer;
+  background: #16a34a;
+  color: #fff;
+  white-space: nowrap;
+}
+.banque-app .btn-save-policy:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.banque-app .btn-danger-text {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+.banque-app .admin-users-admin-note {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 600;
+}
+.banque-app .admin-users-row-actions .btn-light {
+  padding: 6px 10px;
+  font-size: 12px;
 }
 .banque-app .admin-table {
   width: 100%;

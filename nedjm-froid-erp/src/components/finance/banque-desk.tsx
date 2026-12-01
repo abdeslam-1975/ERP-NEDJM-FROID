@@ -1532,66 +1532,70 @@ export function BanqueDesk({
 
               {adminTab === "utilisateurs" && (
                 <div className="admin-pane">
-                  <div className="admin-bank-layout">
+                  <div className="admin-users-layout">
                     <div className="admin-card" style={{ textAlign: "left" }}>
                       <h6 style={{ textAlign: "left" }}>＋ Nouvel Utilisateur</h6>
-                      <input
-                        type="email"
-                        placeholder="Email"
-                        value={adminUserForm.email}
-                        onChange={(e) => setAdminUserForm((f) => ({ ...f, email: e.target.value }))}
-                        disabled={pending}
-                      />
-                      <input
-                        type="password"
-                        placeholder="Mot de passe"
-                        value={adminUserForm.password}
-                        onChange={(e) => setAdminUserForm((f) => ({ ...f, password: e.target.value }))}
-                        disabled={pending}
-                        autoComplete="new-password"
-                      />
-                      <input
-                        placeholder="Nom Complet"
-                        value={adminUserForm.name}
-                        onChange={(e) => setAdminUserForm((f) => ({ ...f, name: e.target.value }))}
-                        disabled={pending}
-                      />
-                      <select
-                        value={adminUserForm.role}
-                        onChange={(e) =>
-                          setAdminUserForm((f) => ({
-                            ...f,
-                            role: e.target.value === "admin" ? "admin" : "user",
-                          }))
-                        }
-                        disabled={pending}
-                        style={{ width: "100%", marginBottom: 10 }}
-                      >
-                        <option value="user">Utilisateur Simple</option>
-                        <option value="admin">Administrateur</option>
-                      </select>
-                      <button
-                        type="button"
-                        className="btn-add-aff"
-                        disabled={
-                          pending ||
-                          !adminUserForm.email.trim() ||
-                          !adminUserForm.password ||
-                          !adminUserForm.name.trim()
-                        }
-                        onClick={saveAdminUser}
-                      >
-                        ENREGISTRER
-                      </button>
+                      <div className="admin-user-form-grid">
+                        <input
+                          type="email"
+                          placeholder="Email"
+                          value={adminUserForm.email}
+                          onChange={(e) => setAdminUserForm((f) => ({ ...f, email: e.target.value }))}
+                          disabled={pending}
+                        />
+                        <input
+                          type="password"
+                          placeholder="Mot de passe"
+                          value={adminUserForm.password}
+                          onChange={(e) => setAdminUserForm((f) => ({ ...f, password: e.target.value }))}
+                          disabled={pending}
+                          autoComplete="new-password"
+                        />
+                        <input
+                          placeholder="Nom Complet"
+                          value={adminUserForm.name}
+                          onChange={(e) => setAdminUserForm((f) => ({ ...f, name: e.target.value }))}
+                          disabled={pending}
+                        />
+                        <select
+                          value={adminUserForm.role}
+                          onChange={(e) =>
+                            setAdminUserForm((f) => ({
+                              ...f,
+                              role: e.target.value === "admin" ? "admin" : "user",
+                            }))
+                          }
+                          disabled={pending}
+                        >
+                          <option value="user">Utilisateur Simple</option>
+                          <option value="admin">Administrateur</option>
+                        </select>
+                        <button
+                          type="button"
+                          className="btn-add-aff"
+                          disabled={
+                            pending ||
+                            !adminUserForm.email.trim() ||
+                            !adminUserForm.password ||
+                            !adminUserForm.name.trim()
+                          }
+                          onClick={saveAdminUser}
+                        >
+                          Enregistrer l&apos;utilisateur
+                        </button>
+                      </div>
                     </div>
-                    <div className="admin-card" style={{ padding: 0, overflow: "hidden" }}>
-                      <div style={{ padding: "10px 12px", fontSize: 12, color: "#64748b", borderBottom: "1px solid #e5e7eb" }}>
+                    <div className="admin-card admin-users-policies">
+                      <div className="admin-users-hint">
                         ACTION : Modifier / Supprimer pendant une durée après création (ex. 48 h).
                         Date de saisie : jusqu&apos;à combien en arrière l&apos;utilisateur peut
                         antédater l&apos;opération (vide = pas de limite). Les administrateurs ne
                         sont pas limités.
+                        {" "}
+                        <strong>Après chaque modification de ligne, cliquez sur « Enregistrer ».</strong>
                       </div>
-                      <table className="admin-table" style={{ textAlign: "center" }}>
+                      <div className="admin-users-table-wrap">
+                      <table className="admin-table admin-users-table" style={{ textAlign: "center" }}>
                         <thead>
                           <tr>
                             <th>Nom</th>
@@ -1602,7 +1606,7 @@ export function BanqueDesk({
                             <th>Unité</th>
                             <th>Date max</th>
                             <th>Unité date</th>
-                            <th style={{ width: 120 }}>ACTION</th>
+                            <th className="admin-users-actions-col">Enregistrer</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1777,38 +1781,42 @@ export function BanqueDesk({
                                       ))}
                                     </select>
                                   </td>
-                                  <td style={{ whiteSpace: "nowrap" }}>
-                                    {!isAdminRole ? (
-                                      <>
-                                        <button
-                                          type="button"
-                                          className="btn-light"
-                                          disabled={pending}
-                                          title="Enregistrer ACTION + date de saisie"
-                                          onClick={() => saveUserActionPolicy(u)}
-                                        >
-                                          💾
-                                        </button>{" "}
-                                        <button
-                                          type="button"
-                                          className="btn-light"
-                                          disabled={pending || !u.actionPolicy}
-                                          title="Retirer la limite"
-                                          onClick={() => clearUserActionPolicy(u)}
-                                        >
-                                          ⌀
-                                        </button>{" "}
-                                      </>
-                                    ) : null}
-                                    <button
-                                      type="button"
-                                      className="btn-light"
-                                      title="Supprimer l'utilisateur"
-                                      disabled={pending}
-                                      onClick={() => removeAdminUser(u)}
-                                    >
-                                      🗑
-                                    </button>
+                                  <td className="admin-users-actions-col">
+                                    <div className="admin-users-row-actions">
+                                      {!isAdminRole ? (
+                                        <>
+                                          <button
+                                            type="button"
+                                            className="btn-save-policy"
+                                            disabled={pending}
+                                            title="Enregistrer ACTION + date de saisie"
+                                            onClick={() => saveUserActionPolicy(u)}
+                                          >
+                                            Enregistrer
+                                          </button>
+                                          <button
+                                            type="button"
+                                            className="btn-light"
+                                            disabled={pending || !u.actionPolicy}
+                                            title="Retirer la limite"
+                                            onClick={() => clearUserActionPolicy(u)}
+                                          >
+                                            Retirer
+                                          </button>
+                                        </>
+                                      ) : (
+                                        <span className="admin-users-admin-note">Illimité</span>
+                                      )}
+                                      <button
+                                        type="button"
+                                        className="btn-light btn-danger-text"
+                                        title="Supprimer l'utilisateur"
+                                        disabled={pending}
+                                        onClick={() => removeAdminUser(u)}
+                                      >
+                                        Supprimer
+                                      </button>
+                                    </div>
                                   </td>
                                 </tr>
                               );
@@ -1816,6 +1824,7 @@ export function BanqueDesk({
                           )}
                         </tbody>
                       </table>
+                      </div>
                     </div>
                   </div>
                 </div>
