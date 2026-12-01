@@ -628,7 +628,7 @@
 }
 .banque-app .admin-bank-layout {
   display: grid;
-  grid-template-columns: minmax(220px, 320px) 1fr;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
   gap: 14px;
 }
 .banque-app .admin-table {
@@ -681,6 +681,44 @@
   color: #fff;
   font-size: 11px;
   font-weight: 700;
+}
+.banque-app .admin-users-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+.banque-app .admin-users-table {
+  min-width: 980px;
+}
+.banque-app .admin-users-table th.col-action,
+.banque-app .admin-users-table td.col-action {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  box-shadow: -6px 0 10px rgba(15, 23, 42, 0.08);
+  white-space: nowrap;
+}
+.banque-app .admin-users-table th.col-action {
+  background: #111827;
+  z-index: 3;
+}
+.banque-app .admin-users-table td.col-action {
+  background: #fff;
+}
+.banque-app .btn-save-action {
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
+  background: #2563eb;
+  color: #fff;
+  white-space: nowrap;
+}
+.banque-app .btn-save-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 @media (max-width: 900px) {
