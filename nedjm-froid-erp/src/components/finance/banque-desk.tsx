@@ -197,8 +197,8 @@ export function BanqueDesk({
         drafts[u.id] = {
           can_edit: u.actionPolicy?.can_edit ?? true,
           can_delete: u.actionPolicy?.can_delete ?? true,
-          window_value: u.actionPolicy?.window_value ?? 48,
-          window_unit: u.actionPolicy?.window_unit ?? "hour",
+          window_value: u.actionPolicy?.window_value ?? 2,
+          window_unit: u.actionPolicy?.window_unit ?? "year",
           active: u.actionPolicy?.active ?? true,
           create_backdate_value: u.actionPolicy?.create_backdate_value ?? "",
           create_backdate_unit: u.actionPolicy?.create_backdate_unit ?? "",
@@ -1586,7 +1586,7 @@ export function BanqueDesk({
                     </div>
                     <div className="admin-card" style={{ padding: 0, overflow: "visible" }}>
                       <div style={{ padding: "10px 12px", fontSize: 12, color: "#64748b", borderBottom: "1px solid #e5e7eb" }}>
-                        ACTION : Modifier / Supprimer pendant une durée après création (ex. 48 h).
+                        ACTION : Modifier / Supprimer pendant une durée après création (ex. 2 ans).
                         Date de saisie : jusqu&apos;à combien en arrière l&apos;utilisateur peut
                         antédater l&apos;opération (vide = pas de limite). Les administrateurs ne
                         sont pas limités. Utilisez <strong>Enregistrer</strong> (colonne fixe à
@@ -1625,8 +1625,8 @@ export function BanqueDesk({
                               const draft = actionDrafts[u.id] ?? {
                                 can_edit: true,
                                 can_delete: true,
-                                window_value: 48,
-                                window_unit: "hour" as BanqueActionWindowUnit,
+                                window_value: 2,
+                                window_unit: "year" as BanqueActionWindowUnit,
                                 active: true,
                                 create_backdate_value: "" as number | "",
                                 create_backdate_unit: "" as BanqueActionWindowUnit | "",
