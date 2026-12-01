@@ -29,6 +29,7 @@ import {
   earliestAllowedOpDateIso,
   isOpDateAllowedForCreate,
 } from "@/lib/banque/action-policy";
+import { resolveBanqueDocUrl } from "@/lib/banque/doc-upload";
 import { banqueDocsRequirementError } from "@/lib/banque/docs-required";
 import type { BanqueActionWindowUnit } from "@/lib/banque/types";
 import {
@@ -100,17 +101,6 @@ function emptyOp(today: string): OpForm {
   };
 }
 
-async function readFileAsDataUrl(file: File | null): Promise<string | null> {
-  if (!file) return null;
-  // Keep under banqueLineSchema URL max (~1.5 Mo texte) after base64.
-  if (file.size > 1_000_000) throw new Error("Fichier trop volumineux (max 1 Mo).");
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(new Error("Lecture fichier impossible."));
-    reader.readAsDataURL(file);
-  });
-}
 
 export function BanqueDesk({
   initialData,
@@ -499,16 +489,34 @@ export function BanqueDesk({
 
   async function submitOp() {
     try {
-      const nextModeUrl = (await readFileAsDataUrl(modeFile)) || opForm.mode_url || null;
-      const nextBcUrl = (await readFileAsDataUrl(bcFile)) || opForm.bc_url || null;
-      const nextFacUrl = (await readFileAsDataUrl(facFile)) || opForm.fac_url || null;
-      const libelle = opForm.isCaution
-        ? buildCautionLibelle(opForm.caution_type, opForm.caution_expiry || null)
-        : opForm.fournisseur.trim();
       if (!accountId) {
         setError("Sélectionnez une banque.");
         return;
       }
+      // Upload to Storage first — avoids Server Action body limit (~4 Mo) when 3 files are attached.
+      const [nextModeUrl, nextBcUrl, nextFacUrl] = await Promise.all([
+        resolveBanqueDocUrl({
+          accountId,
+          kind: "mode",
+          file: modeFile,
+          existing: opForm.mode_url,
+        }),
+        resolveBanqueDocUrl({
+          accountId,
+          kind: "bc",
+          file: bcFile,
+          existing: opForm.bc_url,
+        }),
+        resolveBanqueDocUrl({
+          accountId,
+          kind: "fac",
+          file: facFile,
+          existing: opForm.fac_url,
+        }),
+      ]);
+      const libelle = opForm.isCaution
+        ? buildCautionLibelle(opForm.caution_type, opForm.caution_expiry || null)
+        : opForm.fournisseur.trim();
       if (!opForm.op_date) {
         setError("Date obligatoire.");
         return;
@@ -1128,8 +1136,8 @@ export function BanqueDesk({
 
               <div style={{ fontSize: 12, color: "#64748b", marginTop: 10 }}>
                 {!data.isActionAdmin
-                  ? "Obligatoire : au moins une pièce jointe (image/PDF) — Mode, Bon de Commande ou Facture."
-                  : "Admin : documents facultatifs."}
+                  ? "Obligatoire : au moins une pièce (image/PDF, max 8 Mo) — Mode, BC ou Facture. Les 3 fichiers sont acceptés."
+                  : "Admin : documents facultatifs (image/PDF, max 8 Mo chacun)."}
               </div>
               <div className="grid-2" style={{ marginTop: 8 }}>
                 <div className="block-box">
