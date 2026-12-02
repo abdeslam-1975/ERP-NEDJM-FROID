@@ -845,7 +845,7 @@ export function BanqueDesk({
           </span>{" "}
           Banque active : <strong>{account?.name ?? "—"}</strong>
         </div>
-        <div className="meta-soldes">
+        <div className="meta-soldes" title="Solde livre = toutes ops (DATE OP). Solde banque = ops rapprochées (DATE VAL).">
           <span>
             Solde livre :{" "}
             <strong className="solde">{formatDa(account?.balance ?? 0)}</strong>{" "}
