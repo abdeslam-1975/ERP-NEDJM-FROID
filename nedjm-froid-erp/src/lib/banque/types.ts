@@ -10,10 +10,12 @@ export type BanqueAccount = {
   rib: string | null;
   /** Solde livre (toutes opérations, DATE OP). */
   balance: number;
-  /** Solde banque (opérations rapprochées seulement, DATE VAL). */
+  /** Solde rapproché — estimation vs relevé (ops rapprochées, DATE VAL). */
   balance_banque: number;
-  /** Écart = livre − banque. */
+  /** Non rapproché = livre − rapproché. */
   ecart: number;
+  /** Σ frais bancaires (toutes lignes). */
+  total_frais: number;
 };
 
 export type BanqueActionWindowUnit = "hour" | "day" | "week" | "month" | "year";
@@ -68,10 +70,12 @@ export type BanqueDashboard = {
   lists: BanqueLists;
   /** Total soldes livre (toutes banques actives). */
   totalSolde: number;
-  /** Total soldes banque (rapproché). */
+  /** Total soldes rapprochés. */
   totalSoldeBanque: number;
-  /** Total écart livre − banque. */
+  /** Total non rapproché (livre − rapproché). */
   totalEcart: number;
+  /** Total frais bancaires (toutes banques actives). */
+  totalFrais: number;
   totalSoum: number;
   totalFin: number;
   canCreate: boolean;

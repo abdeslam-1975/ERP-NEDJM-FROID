@@ -717,17 +717,22 @@ export function BanqueDesk({
         <div className="kpi-card kpi-solde">
           <div className="kpi-label">Solde Livre</div>
           <div className="kpi-value">{formatDa(data.totalSolde)}</div>
-          <small>Toutes banques — DATE OP</small>
+          <small>Toutes ops — DATE OP</small>
         </div>
         <div className="kpi-card kpi-banque">
-          <div className="kpi-label">Solde Banque</div>
+          <div className="kpi-label">Solde rapproché</div>
           <div className="kpi-value">{formatDa(data.totalSoldeBanque)}</div>
-          <small>Rapproché — DATE VAL / relevé</small>
+          <small>Estim. relevé — pas le solde bancaire live</small>
         </div>
         <div className="kpi-card kpi-ecart">
-          <div className="kpi-label">Écart</div>
+          <div className="kpi-label">Non rapproché</div>
           <div className="kpi-value">{formatDa(data.totalEcart)}</div>
-          <small>Livre − Banque</small>
+          <small>Livre − Rapproché</small>
+        </div>
+        <div className="kpi-card kpi-frais">
+          <div className="kpi-label">Frais bancaires</div>
+          <div className="kpi-value">{formatDa(data.totalFrais)}</div>
+          <small>Σ frais — toutes banques</small>
         </div>
         <div className="kpi-card kpi-soum">
           <div className="kpi-label">Caution Soumission</div>
@@ -757,8 +762,9 @@ export function BanqueDesk({
               <span>{a.name}</span>
               <span className="bank-bal">Livre {formatDa(a.balance)} DA</span>
               <span className="bank-bal-banque">
-                Banque {formatDa(a.balance_banque)} · Écart {formatDa(a.ecart)}
+                Rapproché {formatDa(a.balance_banque)} · Non rap. {formatDa(a.ecart)}
               </span>
+              <span className="bank-bal-frais">Frais {formatDa(a.total_frais)} DA</span>
             </button>
           ))}
           {data.accounts.filter((a) => a.active).length === 0 && (
@@ -850,20 +856,28 @@ export function BanqueDesk({
           </span>{" "}
           Banque active : <strong>{account?.name ?? "—"}</strong>
         </div>
-        <div className="meta-soldes" title="Solde livre = toutes ops (DATE OP). Solde banque = ops rapprochées (DATE VAL).">
+        <div
+          className="meta-soldes"
+          title="Livre = toutes ops. Rapproché = ops marquées rapprochées (estim. relevé, pas solde live). Non rapproché = Livre − Rapproché. Frais = Σ frais bancaires."
+        >
           <span>
             Solde livre :{" "}
             <strong className="solde">{formatDa(account?.balance ?? 0)}</strong>{" "}
             <span className="meta-da">DA</span>
           </span>
           <span>
-            Solde banque :{" "}
+            Solde rapproché :{" "}
             <strong className="solde-banque">{formatDa(account?.balance_banque ?? 0)}</strong>{" "}
             <span className="meta-da">DA</span>
           </span>
           <span>
-            Écart :{" "}
+            Non rapproché :{" "}
             <strong className="solde-ecart">{formatDa(account?.ecart ?? 0)}</strong>{" "}
+            <span className="meta-da">DA</span>
+          </span>
+          <span>
+            Frais bancaires :{" "}
+            <strong className="solde-frais">{formatDa(account?.total_frais ?? 0)}</strong>{" "}
             <span className="meta-da">DA</span>
           </span>
         </div>

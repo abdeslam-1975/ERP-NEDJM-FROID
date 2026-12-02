@@ -80,6 +80,7 @@ describe("banque ledger helpers", () => {
     // banque: 1000+200-20-5 = 1175
     expect(dual.balanceBanque).toBe(1175);
     expect(dual.ecart).toBe(-50);
+    expect(dual.totalFrais).toBe(5);
   });
 
   it("converts excel serials without UTC day shift for Algiers", () => {
