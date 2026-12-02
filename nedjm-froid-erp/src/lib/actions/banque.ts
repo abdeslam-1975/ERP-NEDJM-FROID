@@ -158,6 +158,7 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
       balance: dual.balanceLivre,
       balance_banque: dual.balanceBanque,
       ecart: dual.ecart,
+      total_frais: dual.totalFrais,
     });
   }
 
@@ -266,6 +267,7 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
       totalSolde: activeBanks.reduce((s, a) => s + a.balance, 0),
       totalSoldeBanque: activeBanks.reduce((s, a) => s + a.balance_banque, 0),
       totalEcart: activeBanks.reduce((s, a) => s + a.ecart, 0),
+      totalFrais: activeBanks.reduce((s, a) => s + a.total_frais, 0),
       totalSoum,
       totalFin,
       canCreate,

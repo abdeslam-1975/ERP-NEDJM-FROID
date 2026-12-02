@@ -184,22 +184,32 @@ export function closingBalanceFromLines(
 
 /**
  * Solde livre = all ops (DATE OP).
- * Solde banque = reconciled ops only (DATE VAL / relevé).
- * Écart = livre − banque (float non rapproché).
+ * Solde rapproché (« banque ») = reconciled ops only (DATE VAL / relevé).
+ * Écart / non rapproché = livre − rapproché.
+ * totalFrais = Σ frais bancaires (all lines).
  */
 export function dualBankBalances(
   openingBalance: number,
   lines: (BankLineAmounts & { reconciled?: boolean })[],
-): { balanceLivre: number; balanceBanque: number; ecart: number } {
+): {
+  balanceLivre: number;
+  balanceBanque: number;
+  ecart: number;
+  totalFrais: number;
+} {
   const livre = closingBalanceFromLines(openingBalance, lines);
   const banque = closingBalanceFromLines(
     openingBalance,
     lines.filter((l) => l.reconciled),
   );
+  const totalFrais = roundMoney(
+    lines.reduce((sum, line) => sum + roundMoney(line.frais), 0),
+  );
   return {
     balanceLivre: livre,
     balanceBanque: banque,
     ecart: roundMoney(livre - banque),
+    totalFrais,
   };
 }
 

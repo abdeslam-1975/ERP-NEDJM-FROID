@@ -13,6 +13,7 @@ const emptyData: BanqueDashboard = {
   totalSolde: 0,
   totalSoldeBanque: 0,
   totalEcart: 0,
+  totalFrais: 0,
   totalSoum: 0,
   totalFin: 0,
   canCreate: false,
