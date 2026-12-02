@@ -142,6 +142,9 @@ export async function loginAction(
     p_request_id: null,
   }));
 
+  // Open a lightweight ERP session marker for finance daily activity reports.
+  await ignoreSlow(supabase.rpc("fin_work_ping", { p_module: "app" }));
+
   if (profile.must_reset_password) {
     redirect("/compte/changer-mot-de-passe");
   }
@@ -252,6 +255,7 @@ async function clearMustResetFlag(userId: string): Promise<boolean> {
 
 export async function logoutAction(): Promise<void> {
   const supabase = await createClient();
+  await ignoreSlow(supabase.rpc("fin_work_end", { p_reason: "logout" }));
   await supabase.auth.signOut();
   const cookieStore = await cookies();
   cookieStore.delete(ACTIVE_SITE_COOKIE);

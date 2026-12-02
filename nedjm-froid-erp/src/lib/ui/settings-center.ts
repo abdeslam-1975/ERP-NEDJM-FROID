@@ -152,6 +152,16 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
         keywords: "tva compte bancaire caisse categorie",
       },
       {
+        id: "finance_activite",
+        labelFr: "Activité finance",
+        labelAr: "نشاط المالية",
+        descriptionFr: "Connexions, programmes utilisés et durée de travail — rapport journalier.",
+        href: "/finance/activite",
+        icon: "history",
+        keywords: "activite presence duree rapport journalier connexion",
+        roles: ["SUPER_ADMIN", "ADMIN_FINANCE", "GERANT"],
+      },
+      {
         id: "achats",
         labelFr: "Achats & facturation",
         labelAr: "المشتريات والفوترة",
