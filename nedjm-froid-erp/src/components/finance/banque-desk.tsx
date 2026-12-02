@@ -690,6 +690,11 @@ export function BanqueDesk({
           <a className="btn-light" href="/parametres/finance" style={{ padding: "4px 10px", fontSize: 12 }}>
             Paramètres
           </a>
+          {(data.canUpdate || data.canDelete || data.isActionAdmin) && (
+            <a className="btn-light" href="/finance/activite" style={{ padding: "4px 10px", fontSize: 12 }}>
+              Activité · النشاط
+            </a>
+          )}
         </div>
       </div>
 
