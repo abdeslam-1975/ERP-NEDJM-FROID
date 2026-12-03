@@ -15,6 +15,7 @@ describe("banque action time policy", () => {
     active: true,
     create_backdate_value: 48,
     create_backdate_unit: "hour" as const,
+    all_banks: false,
   };
 
   it("keeps action open inside the window", () => {

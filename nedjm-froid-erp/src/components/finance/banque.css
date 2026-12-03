@@ -49,6 +49,18 @@
   gap: 12px;
   margin-bottom: 14px;
 }
+.banque-app .kpi-grid-synthese {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 0;
+}
+.banque-app .synthese-modal {
+  width: min(920px, 100%);
+}
+.banque-app .synthese-hint {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: #64748b;
+}
 .banque-app .kpi-card {
   border-radius: 15px;
   padding: 18px 20px;
@@ -162,6 +174,7 @@
 .banque-app .btn-caution { background: #d97706; }
 .banque-app .btn-virement { background: #5e4a8a; }
 .banque-app .btn-releve { background: #0f766e; }
+.banque-app .btn-synthese { background: #5b21b6; }
 .banque-app .btn-admin { background: #1e3a5f; }
 .banque-app .btn-corbeille { background: #7c2d12; }
 .banque-app .btn-export { background: #16a34a; }
@@ -709,7 +722,7 @@
   max-width: 100%;
 }
 .banque-app .admin-users-table {
-  min-width: 980px;
+  min-width: 1080px;
 }
 .banque-app .admin-users-table th.col-action,
 .banque-app .admin-users-table td.col-action {
