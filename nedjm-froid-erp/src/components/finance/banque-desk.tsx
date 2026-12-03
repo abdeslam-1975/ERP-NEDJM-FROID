@@ -118,7 +118,9 @@ export function BanqueDesk({
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [modal, setModal] = useState<"op" | "virement" | "import" | "admin" | "trash" | null>(null);
+  const [modal, setModal] = useState<
+    "op" | "virement" | "import" | "admin" | "trash" | "synthese" | null
+  >(null);
   const [trashRows, setTrashRows] = useState<BanqueDeletedLine[]>([]);
   const [opForm, setOpForm] = useState<OpForm>(emptyOp(initialData.today));
   const [virement, setVirement] = useState({
@@ -159,6 +161,7 @@ export function BanqueDesk({
         active: boolean;
         create_backdate_value: number | "";
         create_backdate_unit: BanqueActionWindowUnit | "";
+        all_banks: boolean;
       }
     >
   >({});
@@ -202,6 +205,7 @@ export function BanqueDesk({
           active: u.actionPolicy?.active ?? true,
           create_backdate_value: u.actionPolicy?.create_backdate_value ?? "",
           create_backdate_unit: u.actionPolicy?.create_backdate_unit ?? "",
+          all_banks: u.actionPolicy?.all_banks ?? false,
         };
       }
       setActionDrafts(drafts);
@@ -302,12 +306,15 @@ export function BanqueDesk({
         create_backdate_unit: createFilled
           ? (draft.create_backdate_unit as BanqueActionWindowUnit)
           : null,
+        all_banks: draft.all_banks,
       });
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      setMessage(`Politique ACTION / date de saisie enregistrée pour ${user.name || user.email}.`);
+      setMessage(
+        `Politique ACTION / Toutes banques enregistrée pour ${user.name || user.email}.`,
+      );
       refreshAdminUsers();
       reload(accountId);
     });
@@ -713,39 +720,6 @@ export function BanqueDesk({
         </div>
       )}
 
-      <div className="kpi-grid">
-        <div className="kpi-card kpi-solde">
-          <div className="kpi-label">Solde Livre</div>
-          <div className="kpi-value">{formatDa(data.totalSolde)}</div>
-          <small>Toutes ops — DATE OP</small>
-        </div>
-        <div className="kpi-card kpi-banque">
-          <div className="kpi-label">Solde rapproché</div>
-          <div className="kpi-value">{formatDa(data.totalSoldeBanque)}</div>
-          <small>Estim. relevé — pas le solde bancaire live</small>
-        </div>
-        <div className="kpi-card kpi-ecart">
-          <div className="kpi-label">Non rapproché</div>
-          <div className="kpi-value">{formatDa(data.totalEcart)}</div>
-          <small>Livre − Rapproché</small>
-        </div>
-        <div className="kpi-card kpi-frais">
-          <div className="kpi-label">Frais bancaires</div>
-          <div className="kpi-value">{formatDa(data.totalFrais)}</div>
-          <small>Σ frais — toutes banques</small>
-        </div>
-        <div className="kpi-card kpi-soum">
-          <div className="kpi-label">Caution Soumission</div>
-          <div className="kpi-value">{formatDa(data.totalSoum)}</div>
-          <small>Total S-CAUTION</small>
-        </div>
-        <div className="kpi-card kpi-fin">
-          <div className="kpi-label">Caution Bonne Fin</div>
-          <div className="kpi-value">{formatDa(data.totalFin)}</div>
-          <small>Total B-CAUTION</small>
-        </div>
-      </div>
-
       <div className="panel">
         <div className="bank-tabs">
           <span className="bank-tabs-label">Banques :</span>
@@ -799,6 +773,17 @@ export function BanqueDesk({
         <button type="button" className="btn-action btn-releve" disabled={pending || !accountId || !data.canUpdate} onClick={() => setModal("import")}>
           RELEVÉ
         </button>
+        {data.canWorkAllBanks ? (
+          <button
+            type="button"
+            className="btn-action btn-synthese"
+            disabled={pending}
+            title="Totaux toutes banques (Livre, Rapproché, Frais, Cautions)"
+            onClick={() => setModal("synthese")}
+          >
+            SYNTHÈSE
+          </button>
+        ) : null}
         {data.canUpdate && (
           <button type="button" className="btn-action btn-admin" disabled={pending} onClick={openAdmin}>
             ADMIN
@@ -1058,6 +1043,67 @@ export function BanqueDesk({
           </table>
         </div>
       </div>
+
+      {modal === "synthese" && data.canWorkAllBanks && (
+        <div className="overlay" onClick={() => setModal(null)}>
+          <div
+            className="modal synthese-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Synthèse toutes banques"
+          >
+            <div className="modal-head green">
+              <span>SYNTHÈSE — TOUTES BANQUES</span>
+              <button type="button" className="modal-close" onClick={() => setModal(null)}>
+                ×
+              </button>
+            </div>
+            <div className="modal-body">
+              <p className="synthese-hint">
+                Totaux consolidés. Solde rapproché = estimation relevé (pas le solde bancaire live).
+              </p>
+              <div className="kpi-grid kpi-grid-synthese">
+                <div className="kpi-card kpi-solde">
+                  <div className="kpi-label">Solde Livre</div>
+                  <div className="kpi-value">{formatDa(data.totalSolde)}</div>
+                  <small>Toutes ops — DATE OP</small>
+                </div>
+                <div className="kpi-card kpi-banque">
+                  <div className="kpi-label">Solde rapproché</div>
+                  <div className="kpi-value">{formatDa(data.totalSoldeBanque)}</div>
+                  <small>Estim. relevé — pas live</small>
+                </div>
+                <div className="kpi-card kpi-ecart">
+                  <div className="kpi-label">Non rapproché</div>
+                  <div className="kpi-value">{formatDa(data.totalEcart)}</div>
+                  <small>Livre − Rapproché</small>
+                </div>
+                <div className="kpi-card kpi-frais">
+                  <div className="kpi-label">Frais bancaires</div>
+                  <div className="kpi-value">{formatDa(data.totalFrais)}</div>
+                  <small>Σ frais — toutes banques</small>
+                </div>
+                <div className="kpi-card kpi-soum">
+                  <div className="kpi-label">Caution Soumission</div>
+                  <div className="kpi-value">{formatDa(data.totalSoum)}</div>
+                  <small>Total S-CAUTION</small>
+                </div>
+                <div className="kpi-card kpi-fin">
+                  <div className="kpi-label">Caution Bonne Fin</div>
+                  <div className="kpi-value">{formatDa(data.totalFin)}</div>
+                  <small>Total B-CAUTION</small>
+                </div>
+              </div>
+            </div>
+            <div className="modal-foot">
+              <button type="button" className="btn-light" onClick={() => setModal(null)}>
+                Fermer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {modal === "op" && (
         <div className="overlay">
@@ -1606,10 +1652,10 @@ export function BanqueDesk({
                     <div className="admin-card" style={{ padding: 0, overflow: "visible" }}>
                       <div style={{ padding: "10px 12px", fontSize: 12, color: "#64748b", borderBottom: "1px solid #e5e7eb" }}>
                         ACTION : Modifier / Supprimer pendant une durée après création (ex. 2 ans).
-                        Date de saisie : jusqu&apos;à combien en arrière l&apos;utilisateur peut
-                        antédater l&apos;opération (vide = pas de limite). Les administrateurs ne
-                        sont pas limités. Utilisez <strong>Enregistrer</strong> (colonne fixe à
-                        droite) après chaque modification.
+                        <strong> Toutes banques</strong> : ouvre le bouton SYNTHÈSE (totaux globaux).
+                        Date de saisie : antédatation op_date (vide = pas de limite). Les
+                        administrateurs ont SYNTHÈSE automatiquement. Utilisez{" "}
+                        <strong>Enregistrer</strong> après chaque modification.
                       </div>
                       <div className="admin-users-table-wrap">
                       <table className="admin-table admin-users-table" style={{ textAlign: "center" }}>
@@ -1617,6 +1663,7 @@ export function BanqueDesk({
                           <tr>
                             <th>Nom</th>
                             <th>Rôle</th>
+                            <th title="Accès SYNTHÈSE — totaux toutes banques">Toutes banques</th>
                             <th>Modifier</th>
                             <th>Supprimer</th>
                             <th>Durée</th>
@@ -1629,13 +1676,13 @@ export function BanqueDesk({
                         <tbody>
                           {adminUsersLoading ? (
                             <tr>
-                              <td colSpan={9} style={{ color: "#94a3b8", padding: 16 }}>
+                              <td colSpan={10} style={{ color: "#94a3b8", padding: 16 }}>
                                 Chargement...
                               </td>
                             </tr>
                           ) : adminUsers.length === 0 ? (
                             <tr>
-                              <td colSpan={9} style={{ color: "#94a3b8", padding: 16 }}>
+                              <td colSpan={10} style={{ color: "#94a3b8", padding: 16 }}>
                                 Aucun utilisateur
                               </td>
                             </tr>
@@ -1649,6 +1696,7 @@ export function BanqueDesk({
                                 active: true,
                                 create_backdate_value: "" as number | "",
                                 create_backdate_unit: "" as BanqueActionWindowUnit | "",
+                                all_banks: false,
                               };
                               const isAdminRole = u.role === "admin";
                               return (
@@ -1660,6 +1708,7 @@ export function BanqueDesk({
                                       <div style={{ color: "#15803d", fontSize: 11 }}>
                                         ACTION : {u.actionPolicy.window_value}{" "}
                                         {u.actionPolicy.window_unit}
+                                        {u.actionPolicy.all_banks ? " · Toutes banques" : ""}
                                         {u.actionPolicy.create_backdate_value != null &&
                                         u.actionPolicy.create_backdate_unit
                                           ? ` · Date : ${u.actionPolicy.create_backdate_value} ${u.actionPolicy.create_backdate_unit}`
@@ -1687,6 +1736,20 @@ export function BanqueDesk({
                                           ? "comptable"
                                           : "user"}
                                     </span>
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="checkbox"
+                                      checked={isAdminRole ? true : draft.all_banks}
+                                      disabled={pending || isAdminRole}
+                                      title="Autoriser SYNTHÈSE (totaux toutes banques)"
+                                      onChange={(e) =>
+                                        setActionDrafts((d) => ({
+                                          ...d,
+                                          [u.id]: { ...draft, all_banks: e.target.checked },
+                                        }))
+                                      }
+                                    />
                                   </td>
                                   <td>
                                     <input

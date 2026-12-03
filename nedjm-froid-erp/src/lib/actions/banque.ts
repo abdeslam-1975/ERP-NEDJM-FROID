@@ -103,7 +103,7 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
       supabase
         .from("fin_bank_action_policies")
         .select(
-          "user_id, can_edit, can_delete, window_value, window_unit, active, create_backdate_value, create_backdate_unit",
+          "user_id, can_edit, can_delete, window_value, window_unit, active, create_backdate_value, create_backdate_unit, all_banks",
         )
         .eq("user_id", workspace.id)
         .eq("active", true)
@@ -275,6 +275,7 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
       canDelete,
       canRestore: canDelete,
       isActionAdmin,
+      canWorkAllBanks: isActionAdmin || !!(myActionPolicy?.all_banks && myActionPolicy.active),
       myActionPolicy,
       today: algiersToday(),
       selectedAccountId: selected?.id ?? null,
@@ -307,6 +308,7 @@ function mapActionPolicy(row: unknown): BanqueActionPolicy | null {
     active: r.active !== false,
     create_backdate_value: createUnit ? createValue : null,
     create_backdate_unit: createValue ? createUnit : null,
+    all_banks: !!r.all_banks,
   };
 }
 
@@ -667,7 +669,7 @@ export async function listBanqueAdminUsers(): Promise<ActionResult<BanqueAdminUs
     supabase
       .from("fin_bank_action_policies")
       .select(
-        "user_id, can_edit, can_delete, window_value, window_unit, active, create_backdate_value, create_backdate_unit",
+        "user_id, can_edit, can_delete, window_value, window_unit, active, create_backdate_value, create_backdate_unit, all_banks",
       ),
   ]);
   if (usersRes.error) return fail(usersRes.error);
@@ -736,6 +738,7 @@ export async function upsertBanqueActionPolicy(input: {
   active?: boolean;
   create_backdate_value?: number | null;
   create_backdate_unit?: BanqueActionWindowUnit | null;
+  all_banks?: boolean;
 }): Promise<ActionResult<BanqueActionPolicy>> {
   const gate = await requireBanqueUserAdmin();
   if (!gate.ok) return gate;
@@ -768,6 +771,7 @@ export async function upsertBanqueActionPolicy(input: {
     p_active: input.active !== false,
     p_create_backdate_value: createValue,
     p_create_backdate_unit: createUnit,
+    p_all_banks: input.all_banks === true,
   });
   if (error) return fail(error);
   const mapped = mapActionPolicy(data);

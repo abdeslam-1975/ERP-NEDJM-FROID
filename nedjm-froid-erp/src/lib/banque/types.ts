@@ -30,6 +30,8 @@ export type BanqueActionPolicy = {
   /** Max age of op_date when creating (null = no create-date limit). */
   create_backdate_value: number | null;
   create_backdate_unit: BanqueActionWindowUnit | null;
+  /** May work on / view SYNTHÈSE across all banks. */
+  all_banks: boolean;
 };
 
 export type BanqueLine = {
@@ -85,6 +87,11 @@ export type BanqueDashboard = {
   canRestore: boolean;
   /** Admin bypasses ACTION time windows. */
   isActionAdmin: boolean;
+  /**
+   * May open SYNTHÈSE (global KPI across all banks).
+   * True for action-admins or users with policy.all_banks.
+   */
+  canWorkAllBanks: boolean;
   /** Current user's personal ACTION window (if any). */
   myActionPolicy: BanqueActionPolicy | null;
   today: string;
