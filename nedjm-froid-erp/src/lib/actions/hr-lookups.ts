@@ -13,6 +13,7 @@ import {
   isOpenContract,
   type AttendanceSnapshot,
   type ContractAlert,
+  type DashboardContract,
 } from "@/lib/hr/dashboard-stats";
 import { createClient } from "@/lib/supabase/server";
 
@@ -182,5 +183,76 @@ export async function loadHrDashboardStats(): Promise<HrDashboardStats> {
       (!employees.ok && employees.error) ||
       (!contracts.ok && contracts.error) ||
       undefined,
+  };
+}
+
+export type HrSenseStats = {
+  employeesActive: number;
+  employeesTotal: number;
+  payrollBase: number;
+  averageBase: number;
+  attendance: AttendanceSnapshot;
+  alerts: { count: number }[];
+  error?: string;
+};
+
+/** Counts for the strip on every HR screen. The overview keeps the full figures. */
+export async function loadHrSenseCounts(): Promise<HrSenseStats> {
+  const supabase = await createClient();
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const [total, active, contracts, latest, legends] = await Promise.all([
+    supabase.from("hr_employees").select("id", { count: "exact", head: true }),
+    supabase.from("hr_employees").select("id").in("status", ["ACTIVE", "INVITED"]).limit(2000),
+    supabase
+      .from("hr_contracts")
+      .select("employee_id, status, salaire_base_monthly, start_date, end_date, contract_type_code, affectation_principale")
+      .limit(1000),
+    supabase.from("hr_attendance").select("work_date").lte("work_date", today).order("work_date", { ascending: false }).limit(1),
+    listLegends(),
+  ]);
+  const errors = [total.error?.message, active.error?.message, contracts.error?.message, latest.error?.message].filter(
+    (item): item is string => Boolean(item),
+  );
+  const paid = (contracts.data ?? []).filter((row) => row.status === "ACTIVE");
+  const payrollBase = paid.reduce((sum, row) => sum + (Number(row.salaire_base_monthly) || 0), 0);
+  const narrow: DashboardContract[] = (contracts.data ?? []).map((row) => ({
+    employee_id: row.employee_id,
+    contract_type_code: row.contract_type_code,
+    salaire_base_monthly: Number(row.salaire_base_monthly) || 0,
+    start_date: String(row.start_date ?? ""),
+    end_date: row.end_date,
+    status: row.status,
+    poste_fr: null,
+    site_name: "",
+    affectation_principale: Boolean(row.affectation_principale),
+    employee_name: "",
+  }));
+  const day = latest.data?.[0]?.work_date ? String(latest.data[0].work_date).slice(0, 10) : null;
+  let attendance: AttendanceSnapshot = { date: null, present: 0, absent: 0, leave: 0, mission: 0 };
+  if (day) {
+    const marks = await supabase.from("hr_attendance").select("employee_id, work_date, legend_code").eq("work_date", day);
+    if (marks.error) errors.push(marks.error.message);
+    attendance = attendanceSnapshot(
+      (marks.data ?? []).map((row) => ({
+        employee_id: row.employee_id,
+        work_date: String(row.work_date).slice(0, 10),
+        legend_code: row.legend_code,
+      })),
+      legends.ok ? legends.data : [],
+    );
+  }
+  return {
+    employeesTotal: total.count ?? 0,
+    employeesActive: active.data?.length ?? 0,
+    payrollBase,
+    averageBase: paid.length ? Math.round(payrollBase / paid.length) : 0,
+    attendance,
+    alerts: contractAlerts(
+      narrow,
+      (active.data ?? []).map((row) => ({ id: row.id, name: "" })),
+      now,
+    ),
+    error: errors[0] || (!legends.ok ? legends.error : undefined),
   };
 }

@@ -1,4 +1,4 @@
-type Result = { data: unknown; error: { message: string; code?: string } | null };
+type Result = { data: unknown; error: { message?: string; code?: string } | null };
 
 export type FakeQuery = {
   table: string;

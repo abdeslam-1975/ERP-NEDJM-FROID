@@ -75,7 +75,17 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
+  // A login redirect is an HTML response. A server action then fails in the browser
+  // as "the server did not respond", and the contract is never confirmed in the list.
+  const isServerAction = request.headers.has("next-action");
+
   if (!user && !isLogin) {
+    if (isServerAction) {
+      return new NextResponse("Session expirée. Rechargez la page et reconnectez-vous.", {
+        status: 401,
+        headers: { "content-type": "text/plain" },
+      });
+    }
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/login";
     redirectUrl.searchParams.set("next", pathname);
@@ -104,6 +114,12 @@ export async function updateSession(request: NextRequest) {
 
     if (inactive && !isLogin) {
       await supabase.auth.signOut();
+      if (isServerAction) {
+        return new NextResponse("Compte inactif. Reconnectez-vous.", {
+          status: 401,
+          headers: { "content-type": "text/plain" },
+        });
+      }
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = "/login";
       redirectUrl.searchParams.set("error", "inactive");

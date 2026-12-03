@@ -121,7 +121,7 @@ function revalidateHr() {
   revalidatePath("/rh");
   revalidatePath("/rh/employes");
   revalidatePath("/rh/contrats");
-  revalidatePath("/rh/documents");
+  revalidatePath("/rh/documents", "layout");
   revalidatePath("/referentiels/contrats");
   revalidatePath("/parametres/rh/fiche");
 }

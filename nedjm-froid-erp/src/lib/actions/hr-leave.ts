@@ -94,7 +94,7 @@ function empLabel(e: { matricule?: string | null; last_name?: string | null; fir
 function revalidateLeave() {
   revalidatePath("/rh/conges");
   revalidatePath("/rh/presence");
-  revalidatePath("/rh/documents");
+  revalidatePath("/rh/documents", "layout");
   revalidatePath("/rh/paie");
 }
 

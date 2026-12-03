@@ -19,7 +19,7 @@ export type ActionResult<T = void> =
 function revalidateHr() {
   revalidatePath("/rh");
   revalidatePath("/rh/employes");
-  revalidatePath("/rh/documents");
+  revalidatePath("/rh/documents", "layout");
   revalidatePath("/parametres/rh/fiche");
   revalidatePath("/rh/paie");
   revalidatePath("/rh/paie/bulletins");

@@ -356,7 +356,7 @@ export async function archiveContractPrint(contractId: string): Promise<ActionRe
       notes: `Contrat de travail ${values.numero} · عقد العمل`,
     });
     if (!filed.ok) return filed;
-    revalidatePath("/rh/documents");
+    revalidatePath("/rh/documents", "layout");
     return { ok: true, data: { archive_url: archiveUrl } };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Échec de l'archivage du contrat." };

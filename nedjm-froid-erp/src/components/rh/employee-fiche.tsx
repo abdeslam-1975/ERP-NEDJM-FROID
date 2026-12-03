@@ -18,6 +18,7 @@ import {
 import { ManualNumberInput } from "@/components/rh/manual-number-input";
 import { fetchPrintKit } from "@/components/doc/use-print-kit";
 import { FICHE_DOC_TYPES, ficheHtml } from "@/lib/hr/employee-fiche-doc";
+import { sanitizeOcrSuggestion } from "@/lib/hr/ocr/extractors";
 import { EmployeeDocumentsUpload } from "@/components/rh/employee-documents-upload";
 import { DEFAULT_FICHE_SETTINGS, type HrFicheSettings } from "@/lib/hr/fiche-settings";
 import {
@@ -33,7 +34,6 @@ import {
   sanitizeFicheInput,
   todayIsoDate,
 } from "@/lib/hr/employee-fiche-constraints";
-import { sanitizeOcrSuggestion } from "@/lib/hr/ocr/extractors";
 
 /** Champs fiche : hauteur compacte pour tenir dans l'écran. */
 const ficheInput = `${rhInput} mt-0.5 h-8 rounded-lg px-2 py-0 text-xs`;

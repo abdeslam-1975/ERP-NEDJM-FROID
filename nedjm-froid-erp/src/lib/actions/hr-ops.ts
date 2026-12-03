@@ -123,24 +123,26 @@ export type AttendanceRosterRow = {
   status: string;
 };
 
-export async function listAttendanceRoster(): Promise<ActionResult<AttendanceRosterRow[]>> {
+export async function listAttendanceRoster(siteId?: string): Promise<ActionResult<AttendanceRosterRow[]>> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("hr_attendance_roster");
   if (error) return { ok: false, error: error.message };
   return {
     ok: true,
-    data: ((data ?? []) as AttendanceRosterRow[]).map((r) => ({
-      employee_id: r.employee_id,
-      matricule: r.matricule ?? "",
-      last_name: r.last_name ?? "",
-      first_name: r.first_name ?? "",
-      poste: r.poste ?? "",
-      site_id: r.site_id,
-      site_name: r.site_name ?? "",
-      start_date: String(r.start_date ?? "").slice(0, 10),
-      end_date: r.end_date ? String(r.end_date).slice(0, 10) : null,
-      status: r.status,
-    })),
+    data: ((data ?? []) as AttendanceRosterRow[])
+      .map((r) => ({
+        employee_id: r.employee_id,
+        matricule: r.matricule ?? "",
+        last_name: r.last_name ?? "",
+        first_name: r.first_name ?? "",
+        poste: r.poste ?? "",
+        site_id: r.site_id,
+        site_name: r.site_name ?? "",
+        start_date: String(r.start_date ?? "").slice(0, 10),
+        end_date: r.end_date ? String(r.end_date).slice(0, 10) : null,
+        status: r.status,
+      }))
+      .filter((row) => !siteId || row.site_id === siteId),
   };
 }
 

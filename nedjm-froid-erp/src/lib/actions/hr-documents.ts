@@ -103,7 +103,7 @@ async function archivePrintPdf(
 
 function revalidate() {
   revalidatePath("/rh");
-  revalidatePath("/rh/documents");
+  revalidatePath("/rh/documents", "layout");
   revalidatePath("/rh/employes");
   revalidatePath("/rh/presence");
 }
@@ -199,13 +199,11 @@ function mapFileRow(row: {
 const FILE_SELECT =
   "id, employee_id, doc_type_code, file_url, file_name, storage_path, issued_on, expires_on, notes, created_at, employee:hr_employees ( matricule, last_name, first_name )";
 
-export async function listHrFiles(): Promise<ActionResult<HrFileRow[]>> {
+export async function listHrFiles(docType?: string): Promise<ActionResult<HrFileRow[]>> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("hr_employee_files")
-    .select(FILE_SELECT)
-    .order("created_at", { ascending: false })
-    .limit(1000);
+  let query = supabase.from("hr_employee_files").select(FILE_SELECT).order("created_at", { ascending: false }).limit(1000);
+  if (docType) query = query.eq("doc_type_code", docType);
+  const { data, error } = await query;
   if (error) return { ok: false, error: error.message };
   return { ok: true, data: (data ?? []).map((row) => mapFileRow(row)) };
 }
@@ -450,26 +448,30 @@ export async function archiveEmployeeFicheRenseignements(
   }
 }
 
-export async function listHrCorrespondences(): Promise<
+export async function listHrCorrespondences(typeCode?: string): Promise<
   ActionResult<HrCorrespondenceRow[]>
 > {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("hr_correspondences")
     .select(
       "id, employee_id, site_id, type_code, number, status_code, start_date, end_date, payload, created_at, created_by, employee:hr_employees ( matricule, last_name, first_name ), creator:sys_users!hr_correspondences_created_by_fkey ( full_name, email )",
     )
     .order("created_at", { ascending: false })
     .limit(1000);
+  if (typeCode) query = query.eq("type_code", typeCode);
+  const { data, error } = await query;
   if (error) {
     // Fallback if the creator FK embed is unavailable.
-    const retry = await supabase
+    let retryQuery = supabase
       .from("hr_correspondences")
       .select(
         "id, employee_id, site_id, type_code, number, status_code, start_date, end_date, payload, created_at, created_by, employee:hr_employees ( matricule, last_name, first_name )",
       )
       .order("created_at", { ascending: false })
       .limit(1000);
+    if (typeCode) retryQuery = retryQuery.eq("type_code", typeCode);
+    const retry = await retryQuery;
     if (retry.error) return { ok: false, error: retry.error.message };
     const creatorIds = [
       ...new Set(
@@ -645,7 +647,7 @@ export async function saveLeaveTitle(input: {
     fields: checked.data,
     leave: leaveOfCorrespondence({ start_date: current.start_date, end_date: current.end_date, payload }),
   });
-  revalidatePath("/rh/documents");
+  revalidatePath("/rh/documents", "layout");
   return {
     ok: true,
     data: {

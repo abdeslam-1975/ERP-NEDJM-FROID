@@ -3,6 +3,7 @@
   "crons": [
     { "path": "/api/cron/veille", "schedule": "0 6 * * *" },
     { "path": "/api/cron/missions", "schedule": "0 0 * * *" },
-    { "path": "/api/cron/finance-activity", "schedule": "5 23 * * *" }
+    { "path": "/api/cron/finance-activity", "schedule": "5 23 * * *" },
+    { "path": "/api/cron/hr-mail", "schedule": "0 5 * * *" }
   ]
 }

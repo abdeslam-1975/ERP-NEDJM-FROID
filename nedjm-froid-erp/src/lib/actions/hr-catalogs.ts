@@ -59,7 +59,7 @@ function revalidateHr() {
   revalidatePath("/rh");
   revalidatePath("/rh/employes");
   revalidatePath("/rh/contrats");
-  revalidatePath("/rh/documents");
+  revalidatePath("/rh/documents", "layout");
   revalidatePath("/rh/presence");
   revalidatePath("/rh/paie");
   revalidatePath("/parametres/rh");

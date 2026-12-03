@@ -860,7 +860,7 @@ export function PayrollManager({
                       "Aucun contrat principal : créez son contrat de travail d'abord.",
                       "لا يوجد عقد رئيسي: أنشئ عقد العمل أولاً.",
                     )}{" "}
-                    <Link href="/rh/documents?onglet=contrats" className="font-semibold text-brand underline">
+                    <Link href="/rh/documents/contrats" className="font-semibold text-brand underline">
                       {bi("Contrats", "العقود")}
                     </Link>
                   </span>

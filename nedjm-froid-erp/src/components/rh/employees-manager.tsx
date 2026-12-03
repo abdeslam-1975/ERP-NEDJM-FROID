@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Columns3, ClipboardList, DatabaseZap, FileDown, UserCheck, UserPlus } from "lucide-react";
 import { ToolbarSlot } from "@/components/layout/arrange";
@@ -26,7 +27,7 @@ import { confirmFicheIdentity } from "@/components/rh/employee-identity";
 import { matriculeKey } from "@/lib/hr/contract-import";
 import { keepsFirstEmploymentNumber, nextMatriculeForHire } from "@/lib/hr/employee-matricule";
 import type { FilterRow } from "@/lib/hr/screen-filter";
-import type { WorkerRegisterRow } from "@/lib/actions/hr-worker-register";
+import { listHrWorkerRegister, type WorkerRegisterRow } from "@/lib/actions/hr-worker-register";
 import {
   WorkerRegisterExportDialog,
   WorkerRegisterImportDialog,
@@ -46,7 +47,9 @@ import {
   catalogOptionLabel,
   rhInput,
 } from "@/components/rh/rh-ui";
-import { EmployeeFicheDialog } from "@/components/rh/employee-fiche";
+const EmployeeFicheDialog = dynamic(() =>
+  import("@/components/rh/employee-fiche").then((mod) => mod.EmployeeFicheDialog),
+);
 import {
   EmployeesList,
   EmployeeViewSwitch,
@@ -154,6 +157,8 @@ export function EmployeesManager({
   const [baseExportOpen, setBaseExportOpen] = useState(false);
   const [baseReportOpen, setBaseReportOpen] = useState(false);
   const router = useRouter();
+  const [registerRows, setRegisterRows] = useState<WorkerRegisterRow[] | null>(register ?? null);
+  const [registerFault, setRegisterFault] = useState(registerError);
   const [registerDetail, setRegisterDetail] = useState<WorkerRegisterRow | null>(null);
   const autoMatricule = useRef("");
   const previousHire = useRef("");
@@ -166,6 +171,19 @@ export function EmployeesManager({
   const [busy, setBusy] = useState(false);
   const savingRef = useRef(false);
   const [pending, startTransition] = useTransition();
+  useEffect(() => {
+    if (!showBase || registerRows || registerFault) return;
+    let cancelled = false;
+    startTransition(async () => {
+      const result = await listHrWorkerRegister();
+      if (cancelled) return;
+      if (!result.ok) setRegisterFault(result.error);
+      else setRegisterRows(result.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showBase, registerRows, registerFault]);
   const [newCol, setNewCol] = useState({
     label_ar: "",
     label_fr: "",
@@ -323,8 +341,8 @@ export function EmployeesManager({
     initialText: urlQuery,
   });
   const registerSorted = useMemo(
-    () => [...(register ?? [])].sort((a, b) => b.hiredAt.localeCompare(a.hiredAt) || b.lineNo - a.lineNo),
-    [register],
+    () => [...(registerRows ?? [])].sort((a, b) => b.hiredAt.localeCompare(a.hiredAt) || b.lineNo - a.lineNo),
+    [registerRows],
   );
   const registerBase = useMemo(
     () => registerSorted.filter((row) => (activeOnly ? row.status === "ACTIVE" : true)),
@@ -720,13 +738,13 @@ export function EmployeesManager({
       {info && !loadError && !formError ? (
         <RhAlert tone="success">{info}</RhAlert>
       ) : null}
-      {showBase && registerError ? <RhAlert tone="danger">{registerError}</RhAlert> : null}
+      {showBase && registerFault ? <RhAlert tone="danger">{registerFault}</RhAlert> : null}
 
       <RhTabs
         uiKey="hr_employees"
         items={[
           { id: "fiches", label: "Fiches", count: ficheCount },
-          { id: "base", label: "Base de données", count: register?.length },
+          { id: "base", label: "Base de données", count: registerRows?.length },
         ]}
         value={showBase ? "base" : "fiches"}
         onChange={selectPanel}
@@ -791,7 +809,7 @@ export function EmployeesManager({
             columnToggle={false}
             pageSize={0}
             maxHeight="70vh"
-            emptyTitle="Aucune période"
+            emptyTitle={registerRows ? "Aucune période" : "Chargement du registre…"}
             emptyBody={registerFilter.emptyHint ?? undefined}
             onRowClick={setRegisterDetail}
           />

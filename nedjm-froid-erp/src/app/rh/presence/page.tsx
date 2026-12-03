@@ -21,6 +21,13 @@ export default async function PresencePage({
     loadHrLookups(),
     listAttendanceColumns(),
   ]);
+  const rows = roster.ok ? roster.data : [];
+  const siteId = sp.site || (!sp.employee ? lookups.sites[0]?.id : undefined);
+  const scoped = sp.employee
+    ? rows.filter((row) => row.employee_id === sp.employee && (!sp.site || row.site_id === sp.site))
+    : siteId
+      ? rows.filter((row) => row.site_id === siteId)
+      : rows;
   const jobTitles = [
     ...new Set(
       lookups.catalogs
@@ -58,7 +65,7 @@ export default async function PresencePage({
         <AttendanceManager
           key={`${sp.employee ?? ""}|${sp.site ?? ""}|${sp.mois ?? ""}`}
           sites={lookups.sites}
-          contracts={roster.ok ? roster.data.map(rosterToAttendanceContract) : []}
+          contracts={scoped.map(rosterToAttendanceContract)}
           legends={lookups.legends}
           columns={columns.ok ? columns.data.filter((c) => c.is_active) : []}
           jobTitles={jobTitles}

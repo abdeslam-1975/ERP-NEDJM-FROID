@@ -73,7 +73,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function revalidate() {
   revalidatePath("/parametres/rh/documents");
-  revalidatePath("/rh/documents");
+  revalidatePath("/rh/documents", "layout");
 }
 
 async function canEditSettings(db: Db) {
@@ -713,7 +713,7 @@ export async function issueCustomDoc(
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
   if (!data) return { ok: false, error: "Enregistrement refusé (droits)." };
-  revalidatePath("/rh/documents");
+  revalidatePath("/rh/documents", "layout");
   return { ok: true, data: { id: data.id, reference, html, archive_url: storagePath ? hrFileHref(storagePath) : null, warning } };
 }
 
@@ -769,6 +769,6 @@ export async function cancelIssuedCustomDoc(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
   if (!data) return { ok: false, error: "Annulation refusée (droits ou document déjà annulé)." };
-  revalidatePath("/rh/documents");
+  revalidatePath("/rh/documents", "layout");
   return { ok: true, data: undefined };
 }

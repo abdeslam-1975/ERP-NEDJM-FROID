@@ -73,6 +73,7 @@ function asStoredTerms(value: unknown): StoredClientTerms | null {
 function revalidate() {
   revalidatePath("/rh");
   revalidatePath("/rh/contrats");
+  revalidatePath("/rh/documents", "layout");
   revalidatePath("/rh/employes");
   revalidatePath("/rh/paie");
   revalidatePath("/rh/paie/bulletins");
@@ -141,6 +142,31 @@ export async function listHrContracts(): Promise<ActionResult<HrContractRow[]>> 
       };
     }),
   };
+}
+
+/** Short contract rows so a mission or a leave title can follow the worker's contract. */
+export async function listMissionContractHints(): Promise<
+  ActionResult<
+    {
+      employee_id: string;
+      site_id: string;
+      poste_fr: string | null;
+      poste_ar: string | null;
+      affectation_principale: boolean;
+      status: string;
+      start_date: string;
+    }[]
+  >
+> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("hr_contracts")
+    .select("employee_id, site_id, poste_fr, poste_ar, affectation_principale, status, start_date")
+    .in("status", ["ACTIVE", "DRAFT", "SUSPENDED"])
+    .order("start_date", { ascending: false })
+    .limit(1000);
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, data: data ?? [] };
 }
 
 export type OpenClientContract = {
@@ -324,17 +350,38 @@ export async function listOpenClientContracts(): Promise<ActionResult<OpenClient
   };
 }
 
-export async function upsertHrContract(
-  input: unknown,
-): Promise<
-  ActionResult<{
-    id: string;
-    closed_previous: number;
-    payroll_notice: string | null;
-    warning: string | null;
-    reissue_notice: string | null;
-  }>
-> {
+type SavedContract = {
+  id: string;
+  closed_previous: number;
+  payroll_notice: string | null;
+  warning: string | null;
+  reissue_notice: string | null;
+};
+
+function rethrowNavigation(err: unknown): void {
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "digest" in err &&
+    typeof err.digest === "string" &&
+    (err.digest.startsWith("NEXT_REDIRECT") || err.digest.startsWith("NEXT_HTTP_ERROR_FALLBACK"))
+  ) {
+    throw err;
+  }
+}
+
+export async function upsertHrContract(input: unknown): Promise<ActionResult<SavedContract>> {
+  try {
+    return await saveWorkContract(input);
+  } catch (err) {
+    rethrowNavigation(err);
+    console.error("upsertHrContract", err);
+    const message = err instanceof Error && err.message ? err.message : "Enregistrement impossible.";
+    return { ok: false, error: message };
+  }
+}
+
+async function saveWorkContract(input: unknown): Promise<ActionResult<SavedContract>> {
   const parsed = hrContractSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Données invalides" };
@@ -430,17 +477,18 @@ export async function upsertHrContract(
   });
   const data = typeof savedId === "string" ? { id: savedId } : null;
   if (error) {
-    if (error.code === "23505" && /contract_number|hr_contracts_number/i.test(error.message)) {
+    const dbMessage = typeof error.message === "string" ? error.message : "";
+    if (error.code === "23505" && /contract_number|hr_contracts_number/i.test(dbMessage)) {
       return { ok: false, error: `Le numéro ${p.contract_number} est déjà utilisé. · الرقم مستعمل` };
     }
-    if (isPrincipalExclusionError(error.message)) {
+    if (isPrincipalExclusionError(dbMessage)) {
       return {
         ok: false,
         error:
           "Un seul contrat principal ouvert par employé sur une même période. Terminez l'ancien ou décochez le principal. · عقد رئيسي واحد مفتوح للعامل في نفس الفترة. أنهِ السابق أو ألغِ خانة التعيين الرئيسي.",
       };
     }
-    return { ok: false, error: error.message };
+    return { ok: false, error: dbMessage || "Enregistrement refusé." };
   }
   if (!data) return { ok: false, error: "Enregistrement refusé (droits ou overlap)." };
   // The contract row is saved from here on: later failures are reported as warnings with its id,
@@ -488,4 +536,40 @@ export async function upsertHrContract(
       reissue_notice: reissueNotice,
     },
   };
+}
+
+/** Removes a work contract that has never produced a payslip. A later use is left to the database. */
+export async function deleteHrContract(id: string): Promise<ActionResult> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return { ok: false, error: "Contrat introuvable." };
+  }
+  const supabase = await createClient();
+  const { data: allowed, error: permErr } = await supabase.rpc("erp_has_perm", {
+    p_screen: "contracts",
+    p_action: "delete",
+  });
+  if (permErr) return { ok: false, error: permErr.message };
+  if (!allowed) return { ok: false, error: "Suppression non autorisée. · الحذف غير مسموح." };
+  const slip = await supabase.from("hr_payroll_slips").select("id").eq("hr_contract_id", id).limit(1).maybeSingle();
+  if (slip.error) return { ok: false, error: slip.error.message };
+  if (slip.data) {
+    return {
+      ok: false,
+      error: "Ce contrat a déjà un bulletin de paie. Il ne peut pas être supprimé. · لهذا العقد كشف أجر، لا يمكن حذفه.",
+    };
+  }
+  const removed = await supabase.from("hr_contracts").delete().eq("id", id).select("id");
+  if (removed.error) {
+    const code = "code" in removed.error ? removed.error.code : "";
+    if (code === "23503") {
+      return {
+        ok: false,
+        error: "Ce contrat est encore utilisé. Terminez-le au lieu de le supprimer. · العقد ما زال مستعملاً. أنهِه بدل حذفه.",
+      };
+    }
+    return { ok: false, error: removed.error.message || "Suppression refusée." };
+  }
+  if (!removed.data?.length) return { ok: false, error: "Suppression refusée." };
+  revalidate();
+  return { ok: true, data: undefined };
 }

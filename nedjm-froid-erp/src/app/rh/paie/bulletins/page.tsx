@@ -6,8 +6,9 @@ export default async function BulletinsPage({
   searchParams: Promise<{ year?: string; month?: string }>;
 }) {
   const sp = await searchParams;
-  const qs = new URLSearchParams({ onglet: "bulletins" });
+  const qs = new URLSearchParams();
   if (sp.year) qs.set("year", sp.year);
   if (sp.month) qs.set("month", sp.month);
-  redirect(`/rh/documents?${qs.toString()}`);
+  const suffix = qs.toString();
+  redirect(`/rh/documents/bulletins${suffix ? `?${suffix}` : ""}`);
 }

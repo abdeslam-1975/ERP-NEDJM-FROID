@@ -57,27 +57,35 @@ function mapRow(row: DbRow): WorkerRegisterRow {
   };
 }
 
-/** Every hiring period, newest start date first. */
+const REGISTER_PAGE = 1000;
+
+/** Every hiring period since the register was opened, newest start date first. */
 export async function listHrWorkerRegister(): Promise<ActionResult<WorkerRegisterRow[]>> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("hr_worker_register")
-    .select(
-      "id, line_no, matricule, last_name, first_name, birth_date, birth_place, sex, poste, hired_at, ended_at, nss, status",
-    )
-    .order("hired_at", { ascending: false })
-    .order("line_no", { ascending: false })
-    .limit(5000);
-  if (error) {
-    return {
-      ok: false,
-      error:
-        error.message.includes("permission") || error.code === "42501"
-          ? "Accès refusé au registre des travailleurs."
-          : error.message,
-    };
+  const rows: DbRow[] = [];
+  for (let from = 0; ; from += REGISTER_PAGE) {
+    const { data, error } = await supabase
+      .from("hr_worker_register")
+      .select(
+        "id, line_no, matricule, last_name, first_name, birth_date, birth_place, sex, poste, hired_at, ended_at, nss, status",
+      )
+      .order("hired_at", { ascending: false })
+      .order("line_no", { ascending: false })
+      .range(from, from + REGISTER_PAGE - 1);
+    if (error) {
+      return {
+        ok: false,
+        error:
+          error.message.includes("permission") || error.code === "42501"
+            ? "Accès refusé au registre des travailleurs."
+            : error.message,
+      };
+    }
+    const page = (data ?? []) as DbRow[];
+    rows.push(...page);
+    if (page.length < REGISTER_PAGE) break;
   }
-  return { ok: true, data: ((data ?? []) as DbRow[]).map(mapRow) };
+  return { ok: true, data: rows.map(mapRow) };
 }
 
 const MATRICULE = /^\d{3}\/\d{2}$/;

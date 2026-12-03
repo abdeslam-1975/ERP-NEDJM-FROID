@@ -106,6 +106,6 @@ export async function attachContractPdf(input: unknown): Promise<ActionResult<{ 
     notes: note,
   });
   if (!filed.ok) return filed;
-  revalidatePath("/rh/documents");
+  revalidatePath("/rh/documents", "layout");
   return { ok: true, data: { archive_url: archiveUrl, note } };
 }

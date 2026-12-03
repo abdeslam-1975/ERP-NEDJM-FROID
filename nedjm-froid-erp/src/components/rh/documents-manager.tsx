@@ -1,6 +1,10 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
+import { useUiLayout } from "@/components/layout/ui-layout-context";
+import { isKeyHidden } from "@/lib/ui/resolve";
+import { itemKey } from "@/lib/ui/registry";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -39,9 +43,15 @@ import { compareByHired, compareByName, compareBySerial } from "@/lib/hr/employe
 import { COMPLETION_LABELS } from "@/lib/hr/fiche-completion";
 import { valuesFromFicheRecord } from "@/lib/hr/employee-field-utils";
 import type { HrFicheSettings } from "@/lib/hr/fiche-settings";
-import { EmployeeCardPreview } from "@/components/rh/employee-card-preview";
-import { EmployeeFicheWindow, ficheWindowValues } from "@/components/rh/employee-fiche-window";
-import { emptyFicheValues, valuesFromFiche } from "@/components/rh/employee-fiche-save";
+import { emptyFicheValues, ficheWindowValues, valuesFromFiche } from "@/components/rh/employee-fiche-save";
+import { documentPath, type DocumentsTab } from "@/lib/hr/document-tabs";
+
+const EmployeeCardPreview = dynamic(() =>
+  import("@/components/rh/employee-card-preview").then((m) => m.EmployeeCardPreview),
+);
+const EmployeeFicheWindow = dynamic(() =>
+  import("@/components/rh/employee-fiche-window").then((m) => m.EmployeeFicheWindow),
+);
 import { numberTaken } from "@/components/rh/manual-number-input";
 import { printHtml as printFrame } from "@/components/rh/print-frame";
 import { fetchPrintKit } from "@/components/doc/use-print-kit";
@@ -79,7 +89,14 @@ import {
   type MissionDraft,
 } from "@/components/rh/mission-order-dialog";
 import { LeaveTitleDialog, emptyLeaveTitleDraft, type LeaveTitleDraft } from "@/components/rh/leave-title-dialog";
-import { DocumentTypeCards } from "@/components/rh/document-type-cards";
+import { DocumentTypeCards, type DocumentTypeCard } from "@/components/rh/document-type-cards";
+
+function openDocumentCards(
+  open: (id: DocumentsTab) => boolean,
+  cards: Array<DocumentTypeCard & { tab: DocumentsTab }>,
+) {
+  return cards.filter((card) => open(card.tab));
+}
 import { Button } from "@/components/ui/button";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
 import { useScreenFilter } from "@/components/rh/screen-filter-bar";
@@ -271,7 +288,7 @@ async function printFromTemplate(
   return null;
 }
 
-export type DocumentsTab = "fiches" | "contrats" | "missions" | "conges" | "bulletins" | "autres";
+export type { DocumentsTab };
 
 /** Registers rendered by the page (server data), not by this component. */
 function isPageRegister(tab: DocumentsTab) {
@@ -356,6 +373,7 @@ export function DocumentsManager({
   ficheSettings,
   openMission = false,
   initialTab = "missions",
+  counts,
   register = null,
   customRegister = null,
   customCount = null,
@@ -379,6 +397,8 @@ export function DocumentsManager({
   ficheSettings: HrFicheSettings;
   openMission?: boolean;
   initialTab?: DocumentsTab;
+  /** Head counts of every register, so a card stays honest without loading the other documents. */
+  counts?: Partial<Record<DocumentsTab, number | null>>;
   /** Contracts or payslips register of `initialTab`, rendered by the page. */
   register?: ReactNode;
   /** Register of the documents created from the interface (« Autres documents »). */
@@ -412,20 +432,19 @@ export function DocumentsManager({
   const [info, setInfo] = useState<string | null>(null);
   const [pointageHref, setPointageHref] = useState<string | null>(null);
   const [, startNavigation] = useTransition();
+  const layout = useUiLayout();
+  const documentOpen = (id: DocumentsTab) => !isKeyHidden(layout, itemKey("hr_documents", id));
 
   function selectTab(next: DocumentsTab) {
     if (next === tab) return;
-    setTab(next);
-    if (isPageRegister(next) || isPageRegister(initialTab)) {
-      startNavigation(() => router.push(`/rh/documents?onglet=${next}`, { scroll: false }));
-    }
+    startNavigation(() => router.push(documentPath(next), { scroll: false }));
   }
 
   function closeMission() {
     setMissionOpen(false);
     setMissionForm(emptyMission());
     setMissionError(null);
-    if (openMission) router.replace("/rh/documents");
+    if (openMission) router.replace(documentPath("missions"));
   }
 
   function draftFromRow(row: HrCorrespondenceRow): MissionDraft {
@@ -1051,31 +1070,34 @@ export function DocumentsManager({
   return (
     <div className="space-y-5">
       <DocumentTypeCards
-        cards={[
+        cards={openDocumentCards(documentOpen, [
           {
             key: "fiches",
+            tab: "fiches",
             title: "Fiche de renseignements",
             icon: ClipboardList,
             color: "#6366f1",
-            summary: countLabel(ficheEmployees.length, "fiche", "fiches"),
+            summary: countLabel(counts?.fiches ?? ficheEmployees.length, "fiche", "fiches"),
             selected: tab === "fiches",
             onSelect: () => selectTab("fiches"),
           },
           {
             key: "contrat",
+            tab: "contrats",
             title: "Contrat de travail",
             icon: FilePenLine,
             color: "#14b8a6",
-            summary: countLabel(contractCount, "contrat", "contrats"),
+            summary: countLabel(counts?.contrats ?? contractCount, "contrat", "contrats"),
             selected: tab === "contrats",
             onSelect: () => selectTab("contrats"),
           },
           {
             key: "missions",
+            tab: "missions",
             title: "Ordre de mission",
             icon: Plane,
             color: "#0ea5e9",
-            summary: countLabel(omRows.length, "ordre", "ordres"),
+            summary: countLabel(counts?.missions ?? omRows.length, "ordre", "ordres"),
             selected: tab === "missions",
             onSelect: () => {
               if (tab === "missions") {
@@ -1083,20 +1105,22 @@ export function DocumentsManager({
                 return;
               }
               setTab("missions");
-              startNavigation(() => router.push("/rh/documents?onglet=missions&nouveau=om", { scroll: false }));
+              startNavigation(() => router.push(documentPath("missions", { nouveau: "om" }), { scroll: false }));
             },
           },
           {
             key: "conges",
+            tab: "conges",
             title: "Titre de congé",
             icon: CalendarCheck,
             color: "#22a06b",
-            summary: countLabel(leaveRows.length, "titre", "titres"),
+            summary: countLabel(counts?.conges ?? leaveRows.length, "titre", "titres"),
             selected: tab === "conges",
             onSelect: () => selectTab("conges"),
           },
           {
             key: "bulletin",
+            tab: "bulletins",
             title: "Bulletin de paie",
             icon: Receipt,
             color: "#f59e0b",
@@ -1106,14 +1130,15 @@ export function DocumentsManager({
           },
           {
             key: "autres",
+            tab: "autres",
             title: "Autres documents",
             icon: FileStack,
             color: "#8b5cf6",
-            summary: countLabel(customCount, "document", "documents"),
+            summary: countLabel(counts?.autres ?? customCount, "document", "documents"),
             selected: tab === "autres",
             onSelect: () => selectTab("autres"),
           },
-        ]}
+        ])}
       />
       {error ? <RhAlert tone="danger">{error}</RhAlert> : null}
       {info && !error ? (

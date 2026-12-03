@@ -33,6 +33,19 @@ export function valuesFromFiche(row: HrEmployeeFiche, fields: HrEmployeeField[])
   return values;
 }
 
+/** Values to open the employee window: an existing card, or a blank card. */
+export async function ficheWindowValues(
+  employeeId: string | null,
+  fields: HrEmployeeField[],
+): Promise<{ ok: true; values: Record<string, string> } | { ok: false; error: string }> {
+  if (employeeId) {
+    const result = await getHrEmployeeFiche(employeeId);
+    return result.ok ? { ok: true, values: valuesFromFiche(result.data, fields) } : result;
+  }
+  const active = fields.filter((field) => field.is_active).sort((a, b) => a.sort_order - b.sort_order);
+  return { ok: true, values: emptyFicheValues(active) };
+}
+
 export function emptyFicheValues(activeFields: HrEmployeeField[]) {
   const empty: Record<string, string> = {};
   for (const field of activeFields) {

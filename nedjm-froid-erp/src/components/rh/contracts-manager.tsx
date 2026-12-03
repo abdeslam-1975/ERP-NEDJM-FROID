@@ -12,8 +12,10 @@ import {
   Landmark,
   ListChecks,
   MapPin,
+  Pencil,
   Printer,
   Save,
+  Trash2,
   ScanText,
   Upload,
   Wallet,
@@ -24,9 +26,11 @@ import { ContractImportDialog } from "@/components/rh/contract-import-dialog";
 import { DayMonthYearField } from "@/components/rh/day-month-year-field";
 import { ContractPdfDialog, OriginalContractView, type ContractPdfScan } from "@/components/rh/contract-pdf-dialog";
 import { ToolbarSlot } from "@/components/layout/arrange";
+import { useUiLayout } from "@/components/layout/ui-layout-context";
 import { attachContractPdf } from "@/lib/actions/hr-contract-pdf";
 import { contractFormFromPdf, matchPdfEmployee } from "@/lib/hr/contract-pdf";
 import {
+  deleteHrContract,
   upsertHrContract,
   type HrContractRow,
 } from "@/lib/actions/hr-contracts";
@@ -48,6 +52,8 @@ import { contractTypeDefaults } from "@/lib/hr/hr-lists";
 import { usePrintKit } from "@/components/doc/use-print-kit";
 import { gridAsOf } from "@/lib/hr/payroll-calc";
 import { Button } from "@/components/ui/button";
+import { isKeyHidden } from "@/lib/ui/resolve";
+import { itemKey } from "@/lib/ui/registry";
 import { Combobox } from "@/components/ui/combobox";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
 import { useScreenFilter } from "@/components/rh/screen-filter-bar";
@@ -88,6 +94,10 @@ import {
   type LegalChoice,
   type LegalOverrides,
 } from "@/components/rh/contract-legal-fields";
+
+/** Same width for every contract row action, including the longer archived-PDF label. */
+const contractRowAction =
+  "w-[9.5rem] shrink-0 gap-1.5 whitespace-nowrap border-transparent text-white shadow-sm";
 
 function firstOfMonth() {
   return `${new Date().toISOString().slice(0, 7)}-01`;
@@ -390,6 +400,8 @@ export function ContractsManager({
   const openedId = useRef<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(loadError ?? null);
   const [info, setInfo] = useState<string | null>(null);
+  const layout = useUiLayout();
+  const showContractAction = (id: string) => !isKeyHidden(layout, itemKey("btn_rh_contract_row", id));
   const [pending, start] = useTransition();
   const [printId, setPrintId] = useState<string | null>(null);
   const [viewRow, setViewRow] = useState<HrContractRow | null>(null);
@@ -751,16 +763,27 @@ export function ContractsManager({
             ? Number(form.salaire_net_recup_monthly)
             : null,
           end_date: form.end_date || null,
-          interim_daily_rate: form.interim_daily_rate.trim() ? Number(form.interim_daily_rate) : null,
+          interim_daily_rate: (form.interim_daily_rate ?? "").trim()
+            ? Number(form.interim_daily_rate)
+            : null,
           salary_lines,
         });
-      } catch {
+      } catch (err) {
+        const detail = err instanceof Error ? err.message.trim() : "";
+        const hidden =
+          !detail ||
+          /unexpected response was received|failed to fetch|was not found on the server|network error|load failed/i.test(
+            detail,
+          );
         setError(
-          bi(
-            "Le serveur n'a pas répondu. Rechargez la page : le contrat a peut-être été enregistré, vérifiez la liste avant de réessayer.",
-            "لم يستجب الخادم. أعد تحميل الصفحة: ربما حُفظ العقد، تحقق من القائمة قبل إعادة المحاولة.",
-          ),
+          hidden
+            ? bi(
+                "Le serveur n'a pas confirmé l'enregistrement. Rechargez la page et vérifiez la liste avant de réessayer.",
+                "لم يؤكد الخادم الحفظ. أعد تحميل الصفحة وتحقق من القائمة قبل إعادة المحاولة.",
+              )
+            : detail,
         );
+        router.refresh();
         return;
       }
       if (!result.ok) {
@@ -919,6 +942,25 @@ export function ContractsManager({
     });
   }
 
+  function removeContract(row: HrContractRow) {
+    const label = row.contract_number || row.employee_name;
+    const confirmed = window.confirm(
+      bi(`Supprimer le contrat ${label} ? Cette action est définitive.`, `حذف العقد ${label}؟ هذا الحذف نهائي.`),
+    );
+    if (!confirmed) return;
+    start(async () => {
+      const result = await deleteHrContract(row.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setRows((prev) => prev.filter((item) => item.id !== row.id));
+      setViewRow((current) => (current?.id === row.id ? null : current));
+      setError(null);
+      setInfo(bi("Contrat supprimé.", "تم حذف العقد."));
+    });
+  }
+
   const contractFilter = useScreenFilter({ screen: "rh.contrats", rows, describe: describeContract });
 
   const columns = [
@@ -961,29 +1003,64 @@ export function ContractsManager({
       enableSorting: false,
       enableHiding: false,
       cell: ({ row }) => (
-        <>
-          <Button variant="secondary" onClick={() => setViewRow(row.original)}>
-            {bi("Afficher", "عرض")}
-          </Button>{" "}
-          <Button variant="secondary" onClick={() => openRow(row.original)}>
-            {bi("Modifier", "تعديل")}
-          </Button>{" "}
-          <Button variant="secondary" onClick={() => setPrintId(row.original.id)}>
-            {bi("Imprimer", "طباعة")}
-          </Button>
-          {archives[row.original.id] ? (
-            <>
-              {" "}
-              <Button
-                variant="secondary"
-                onClick={() => window.open(archives[row.original.id].url, "_blank", "noopener,noreferrer")}
-              >
-                <FileText aria-hidden />
-                {bi("PDF archivé", "PDF مؤرشف")}
-              </Button>
-            </>
+        <div className="flex flex-wrap justify-end gap-1.5">
+          {showContractAction("view") ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              className={`${contractRowAction} bg-brand hover:bg-brand-hover focus-visible:ring-brand`}
+              onClick={() => setViewRow(row.original)}
+            >
+              <Eye aria-hidden />
+              {bi("Afficher", "عرض")}
+            </Button>
           ) : null}
-        </>
+          {showContractAction("edit") ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              className={`${contractRowAction} bg-amber-600 hover:bg-amber-700 focus-visible:ring-amber-600`}
+              onClick={() => openRow(row.original)}
+            >
+              <Pencil aria-hidden />
+              {bi("Modifier", "تعديل")}
+            </Button>
+          ) : null}
+          {showContractAction("print") ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              className={`${contractRowAction} bg-violet-600 hover:bg-violet-700 focus-visible:ring-violet-600`}
+              onClick={() => setPrintId(row.original.id)}
+            >
+              <Printer aria-hidden />
+              {bi("Imprimer", "طباعة")}
+            </Button>
+          ) : null}
+          {showContractAction("archive") && archives[row.original.id] ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              className={`${contractRowAction} bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-600`}
+              onClick={() => window.open(archives[row.original.id].url, "_blank", "noopener,noreferrer")}
+            >
+              <FileText aria-hidden />
+              {bi("PDF archivé", "PDF مؤرشف")}
+            </Button>
+          ) : null}
+          {showContractAction("delete") ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={pending}
+              className={`${contractRowAction} bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-600`}
+              onClick={() => removeContract(row.original)}
+            >
+              <Trash2 aria-hidden />
+              {bi("Supprimer", "حذف")}
+            </Button>
+          ) : null}
+        </div>
       ),
     }),
   ];

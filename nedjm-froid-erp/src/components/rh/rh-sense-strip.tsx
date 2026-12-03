@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Banknote, CircleAlert, CircleCheck, Clock, Plane, TreePalm, UserCheck, UserX, Users, type LucideIcon } from "lucide-react";
-import type { HrDashboardStats } from "@/lib/actions/hr-lookups";
+import type { HrSenseStats } from "@/lib/actions/hr-lookups";
 import { cn } from "@/lib/utils";
 
 const FILL = {
@@ -69,7 +69,7 @@ function Card({
 }
 
 /** Four live measures, same order on every HR screen: people, money, time, what needs action. */
-export function RhSenseStrip({ stats }: { stats: HrDashboardStats }) {
+export function RhSenseStrip({ stats }: { stats: HrSenseStats }) {
   const pathname = usePathname();
   const att = stats.attendance;
   const marked = att.present + att.absent + att.leave + att.mission;
@@ -106,7 +106,7 @@ export function RhSenseStrip({ stats }: { stats: HrDashboardStats }) {
           fill={FILL.sky}
         />
         <Card
-          href="/rh/documents?onglet=contrats"
+          href="/rh/documents/contrats"
           icon={alertCount ? CircleAlert : CircleCheck}
           label={alertCount ? "À traiter" : "Rien à traiter"}
           value={alertCount ? String(alertCount) : "0"}

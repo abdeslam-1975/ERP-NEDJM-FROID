@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { saveAttendanceMonth, type AttendanceCell, type AttendanceLine } from "@/lib/actions/hr-ops";
+import { listAttendanceRoster, saveAttendanceMonth, type AttendanceCell, type AttendanceLine } from "@/lib/actions/hr-ops";
 import { useScreenFilter } from "@/components/rh/screen-filter-bar";
 import type { FilterRow } from "@/lib/hr/screen-filter";
 import { parseAttendanceImport } from "@/lib/actions/hr-attendance-import";
@@ -29,6 +29,7 @@ import {
   editableRowValueCodes,
   pointageColumns,
   POSTE_EFFECTIF,
+  rosterToAttendanceContract,
   visibleColumns,
   withSonatrachColumn,
   type AttendanceColumn,
@@ -469,6 +470,22 @@ export function AttendanceManager({
   const [error, setError] = useState<string | null>(loadError ?? null);
   const [info, setInfo] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const contractsKey = contracts.map((row) => `${row.employee_id}|${row.site_id}|${row.start_date}`).join("\n");
+  const [rosterKey, setRosterKey] = useState(contractsKey);
+  const [rosterExtra, setRosterExtra] = useState<AttendanceContract[] | null>(null);
+  const [fullRosterLoaded, setFullRosterLoaded] = useState(false);
+  const [loadedSiteIds, setLoadedSiteIds] = useState<string[]>(() =>
+    initial.person ? [] : [focus?.siteId || sites[0]?.id || ""].filter(Boolean),
+  );
+  if (rosterKey !== contractsKey) {
+    setRosterKey(contractsKey);
+    setRosterExtra(null);
+    setFullRosterLoaded(false);
+    setLoadedSiteIds(focus?.employeeId ? [] : [...new Set(contracts.map((row) => row.site_id))]);
+  }
+  const roster = rosterExtra ?? contracts;
+  const [rowWindow, setRowWindow] = useState(0);
+  const [printAll, setPrintAll] = useState(false);
 
   const shownColumns = useMemo(() => {
     if (!access) return [];
@@ -498,7 +515,7 @@ export function AttendanceManager({
     "";
 
   const allPeople = useMemo(() => {
-    const base = buildPeople(contracts, year, month);
+    const base = buildPeople(roster, year, month);
     const seen = new Set(base.map((person) => person.id));
     const extras: Person[] = [];
     for (const line of lines) {
@@ -525,7 +542,7 @@ export function AttendanceManager({
       });
     }
     return [...base, ...extras];
-  }, [contracts, year, month, lines, siteId, sites]);
+  }, [roster, year, month, lines, siteId, sites]);
 
   const empMatches = useMemo(() => {
     const q = empQuery.trim().toLowerCase();
@@ -578,6 +595,46 @@ export function AttendanceManager({
     const t = window.setTimeout(() => setInfo(null), 4500);
     return () => window.clearTimeout(t);
   }, [info]);
+
+  useEffect(() => {
+    if (mode !== "site" || fullRosterLoaded || !siteId || loadedSiteIds.includes(siteId)) return;
+    let cancelled = false;
+    start(async () => {
+      const result = await listAttendanceRoster(siteId);
+      if (cancelled || !result.ok) return;
+      setLoadedSiteIds((prev) => (prev.includes(siteId) ? prev : [...prev, siteId]));
+      setRosterExtra(result.data.map(rosterToAttendanceContract));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, siteId, start, fullRosterLoaded, loadedSiteIds]);
+
+  useEffect(() => {
+    if (mode !== "employee" || fullRosterLoaded) return;
+    if (pickedEmployee && empQuery.startsWith(pickedEmployee.matricule)) return;
+    let cancelled = false;
+    start(async () => {
+      const result = await listAttendanceRoster();
+      if (cancelled || !result.ok) return;
+      setFullRosterLoaded(true);
+      setRosterExtra(result.data.map(rosterToAttendanceContract));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, empQuery, pickedEmployee, start, fullRosterLoaded]);
+
+  useEffect(() => {
+    const onBefore = () => setPrintAll(true);
+    const onAfter = () => setPrintAll(false);
+    window.addEventListener("beforeprint", onBefore);
+    window.addEventListener("afterprint", onAfter);
+    return () => {
+      window.removeEventListener("beforeprint", onBefore);
+      window.removeEventListener("afterprint", onAfter);
+    };
+  }, []);
 
   const cardOpen = monthCard !== null;
   useEffect(() => {
@@ -946,6 +1003,7 @@ export function AttendanceManager({
     if ((y === year && m === month) || !confirmDiscard()) return false;
     setYear(y);
     setMonth(m);
+    setRowWindow(0);
     setCells([]);
     setLineEdits([]);
     setDirty(false);
@@ -961,6 +1019,19 @@ export function AttendanceManager({
   function changeSite(id: string) {
     if (id === siteId || !confirmDiscard()) return;
     setSiteId(id);
+    setRowWindow(0);
+    if (fullRosterLoaded || loadedSiteIds.includes(id)) return;
+    start(async () => {
+      const result = await listAttendanceRoster(id);
+      if (!result.ok) return;
+      setLoadedSiteIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      const next = result.data.map(rosterToAttendanceContract);
+      setRosterExtra((prev) => {
+        const base = prev ?? contracts;
+        const seen = new Set(base.map((row) => `${row.employee_id}|${row.site_id}|${row.start_date}`));
+        return [...base, ...next.filter((row) => !seen.has(`${row.employee_id}|${row.site_id}|${row.start_date}`))];
+      });
+    });
   }
 
   function pickEmployee(person: Person) {
@@ -1083,6 +1154,11 @@ export function AttendanceManager({
       (n, c) => n + (c.kind === "DAYS" ? days : c.kind === "CODE_COUNTS" ? extraCodes.length : 1),
       0,
     ) + (showMonthStats ? 1 : 0);
+  const rowPx = 42;
+  const windowed = !printAll && shownPeople.length > 40;
+  const windowStart = windowed ? rowWindow : 0;
+  const windowEnd = windowed ? Math.min(shownPeople.length, rowWindow + 36) : shownPeople.length;
+  const visiblePeople = shownPeople.slice(windowStart, windowEnd);
 
   const daysAt = tableColumns.findIndex((c) => c.kind === "DAYS");
   const edgeCode = daysAt > 0 ? tableColumns[daysAt - 1]?.code : undefined;
@@ -1621,10 +1697,12 @@ export function AttendanceManager({
           onChange={(id) => {
             if (id === "site") {
               setMode("site");
+              setRowWindow(0);
               setPickedEmployee(null);
               setEmpQuery("");
             } else {
               setMode("employee");
+              setRowWindow(0);
             }
           }}
         />
@@ -1954,6 +2032,11 @@ export function AttendanceManager({
       ) : null}
 
       <div
+        onScroll={(event) => {
+          if (!windowed) return;
+          const start = Math.max(0, Math.floor(event.currentTarget.scrollTop / rowPx) - 8);
+          setRowWindow((prev) => (prev === start ? prev : start));
+        }}
         className={`attendance-scroll relative max-h-[calc(100dvh-14rem)] overflow-auto rounded-2xl border border-border/70 bg-surface shadow-[var(--card-shadow)] transition-opacity print:max-h-none print:overflow-visible print:shadow-none ${
           pending && access ? "opacity-70" : ""
         }`}
@@ -2004,16 +2087,28 @@ export function AttendanceManager({
                 </td>
               </tr>
             ) : (
-              shownPeople.map((p, index) => (
-                <tr key={`${p.id}-${p.site_id}`}>
-                  {tableColumns.map((col) => (
-                    <Fragment key={col.code}>
-                      {renderCell(col, p, index)}
-                      {col.code === "NJ" ? renderMonthStats(p) : null}
-                    </Fragment>
-                  ))}
-                </tr>
-              ))
+              <>
+                {windowStart > 0 ? (
+                  <tr aria-hidden>
+                    <td colSpan={colCount} style={{ height: windowStart * rowPx, padding: 0, border: 0 }} />
+                  </tr>
+                ) : null}
+                {visiblePeople.map((p, index) => (
+                  <tr key={`${p.id}-${p.site_id}`}>
+                    {tableColumns.map((col) => (
+                      <Fragment key={col.code}>
+                        {renderCell(col, p, windowStart + index)}
+                        {col.code === "NJ" ? renderMonthStats(p) : null}
+                      </Fragment>
+                    ))}
+                  </tr>
+                ))}
+                {windowEnd < shownPeople.length ? (
+                  <tr aria-hidden>
+                    <td colSpan={colCount} style={{ height: (shownPeople.length - windowEnd) * rowPx, padding: 0, border: 0 }} />
+                  </tr>
+                ) : null}
+              </>
             )}
           </tbody>
           {access && shownPeople.length > 0 && tableColumns.length > 0 ? (

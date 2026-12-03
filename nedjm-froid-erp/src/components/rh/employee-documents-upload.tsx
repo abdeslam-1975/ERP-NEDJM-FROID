@@ -10,13 +10,12 @@ import {
 } from "@/lib/actions/hr-documents";
 import { Button } from "@/components/ui/button";
 import { RhAlert, rhInput } from "@/components/rh/rh-ui";
-import { runDocumentOcr } from "@/lib/hr/ocr/run-ocr";
+import { sanitizeOcrSuggestion } from "@/lib/hr/ocr/extractors";
 import {
   isOcrDocProfile,
   type OcrDocProfile,
   type OcrFieldSuggestion,
 } from "@/lib/hr/ocr/types";
-import { sanitizeOcrSuggestion } from "@/lib/hr/ocr/extractors";
 import {
   isDocumentRequiredForSave,
   isEmployeeUploadDocument,
@@ -210,6 +209,7 @@ export function EmployeeDocumentsUpload({
       setBusy(true);
       setProgress(0);
       try {
+        const { runDocumentOcr } = await import("@/lib/hr/ocr/run-ocr");
         const result = await runDocumentOcr(file, selectedCode, setProgress);
         setSuggestions(result.suggestions);
         if (result.notice) setError(result.notice);

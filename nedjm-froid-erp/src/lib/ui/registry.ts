@@ -419,6 +419,21 @@ export const UI_TABSETS: UiTabsetDef[] = [
       { id: "base", labelFr: "Base de données" },
     ],
   },
+  {
+    key: "hr_documents",
+    level: "D",
+    titleFr: "Registre des documents",
+    titleAr: "سجل الوثائق",
+    whereFr: "RH → Registre",
+    items: [
+      { id: "fiches", labelFr: "Fiche de renseignements", labelAr: "بطاقة المعلومات", href: "/rh/documents/fiches" },
+      { id: "contrats", labelFr: "Contrat de travail", labelAr: "عقد العمل", href: "/rh/documents/contrats" },
+      { id: "missions", labelFr: "Ordre de mission", labelAr: "أمر المهمة", href: "/rh/documents/missions" },
+      { id: "conges", labelFr: "Titre de congé", labelAr: "شهادة العطلة", href: "/rh/documents/conges" },
+      { id: "bulletins", labelFr: "Bulletin de paie", labelAr: "كشف الأجر", href: "/rh/documents/bulletins" },
+      { id: "autres", labelFr: "Autres documents", labelAr: "وثائق أخرى", href: "/rh/documents/autres" },
+    ],
+  },
   toolbar("btn_rh_employees", "Employés", "الموظفون", "RH → Employés", [
     ["columns", "Colonnes"],
     ["new", "Nouvel employé"],
@@ -436,6 +451,13 @@ export const UI_TABSETS: UiTabsetDef[] = [
     ["import", "Importer des contrats"],
     ["import_pdf", "Contrat PDF"],
     ["new", "Nouveau contrat"],
+  ]),
+  toolbar("btn_rh_contract_row", "Actions d'un contrat", "إجراءات العقد", "RH → Registre → Contrat", [
+    ["view", "Afficher"],
+    ["edit", "Modifier"],
+    ["print", "Imprimer"],
+    ["archive", "PDF archivé"],
+    ["delete", "Supprimer"],
   ]),
   toolbar("btn_rh_payroll_links", "Raccourcis de la paie", "اختصارات الأجور", "RH → Paie (en-tête)", [
     ["fiches", "Fiches"],

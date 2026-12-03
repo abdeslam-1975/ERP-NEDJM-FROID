@@ -287,7 +287,7 @@ export async function decideEmployeeBulletin(input: unknown): Promise<ActionResu
     if (!decided.ok) return decided;
     if (decided.data.execute_error) return { ok: false, error: `Décision prise, calcul échoué : ${decided.data.execute_error}` };
   }
-  revalidatePath("/rh/documents");
+  revalidatePath("/rh/documents", "layout");
   try {
     const slip = await employeeSlip(supabase, p.employee_id, p.year, p.month);
     if (!slip) {

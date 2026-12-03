@@ -52,6 +52,15 @@ describe("rights tree", () => {
     }
   });
 
+  it("puts the document registers and the contract row buttons under the register", () => {
+    const docs = index.byKey.get("rh.documents")!;
+    const keys = docs.children.map((child) => child.key);
+    expect(keys).toEqual(expect.arrayContaining(["hr_documents.contrats", "btn_rh_contract_row.view", "btn_rh_contract_row.delete"]));
+    expect(index.byKey.get("btn_rh_contract_row.delete")?.kind).toBe("button");
+    expect(index.byKey.get("hr_documents.contrats")?.kind).toBe("tab");
+    expect(index.byKey.get("btn_rh_contract_row.delete")?.sensitive).toMatch(/contrat/);
+  });
+
   it("nests the payroll buttons under « Calcul de la paie » and lists the screens without a tab", () => {
     const paie = index.byKey.get("rh.paie")!;
     expect(paie.children.map((c) => c.key)).toContain("btn_rh_payroll_run.validate");

@@ -277,7 +277,7 @@ export function LeaveManager({
           {row.status === "APPROVED" && row.correspondence_id ? (
             <Button
               variant="secondary"
-              onClick={() => router.push(`/rh/documents?onglet=conges&titre=${row.correspondence_id}`)}
+              onClick={() => router.push(`/rh/documents/conges?titre=${row.correspondence_id}`)}
             >
               {bi("Titre de congé", "سند الإجازة")}
             </Button>

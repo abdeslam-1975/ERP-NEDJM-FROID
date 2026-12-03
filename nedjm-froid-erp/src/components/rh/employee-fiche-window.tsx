@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
-  getHrEmployeeFiche,
   type HrEmployeeFiche,
   type HrEmployeeField,
   type HrEmployeeRow,
@@ -13,6 +12,7 @@ import { EmployeeFicheDialog } from "@/components/rh/employee-fiche";
 import {
   checkFicheValues,
   emptyFicheValues,
+  ficheWindowValues,
   saveEmployeeFiche,
   valuesFromFiche,
 } from "@/components/rh/employee-fiche-save";
@@ -23,18 +23,6 @@ import { nextMatriculeForHire } from "@/lib/hr/employee-matricule";
 
 const activeOf = (fields: HrEmployeeField[]) =>
   fields.filter((f) => f.is_active).sort((a, b) => a.sort_order - b.sort_order);
-
-/** Values to open the window with: the employee's card, or a new card with the next matricule. */
-export async function ficheWindowValues(
-  employeeId: string | null,
-  fields: HrEmployeeField[],
-): Promise<{ ok: true; values: Record<string, string> } | { ok: false; error: string }> {
-  if (employeeId) {
-    const result = await getHrEmployeeFiche(employeeId);
-    return result.ok ? { ok: true, values: valuesFromFiche(result.data, fields) } : result;
-  }
-  return { ok: true, values: emptyFicheValues(activeOf(fields)) };
-}
 
 /** The « Fiche employé » window on its own: edits a card, searches another one, saves and archives the PDF. */
 export function EmployeeFicheWindow({

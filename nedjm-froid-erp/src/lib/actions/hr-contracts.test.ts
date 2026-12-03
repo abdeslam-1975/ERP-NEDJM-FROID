@@ -12,7 +12,7 @@ vi.mock("@/lib/hr/payroll-input-signal", () => ({
   signalPayrollInputChange: async () => ({ ok: true, data: { flagged_runs: 0, generation_decision: null } }),
 }));
 
-import { upsertHrContract } from "./hr-contracts";
+import { deleteHrContract, upsertHrContract } from "./hr-contracts";
 
 const ID = "33333333-3333-4333-8333-333333333333";
 const AGENCY = "11111111-1111-4111-8111-111111111111";
@@ -112,6 +112,16 @@ describe("upsertHrContract — principal contract", () => {
     expect(h.fake!.rpcs).toHaveLength(0);
   });
 
+  it("reports a database error that has no message", async () => {
+    h.fake = createSupabaseFake({
+      onQuery: (q) => queryResult(q, { data: [], error: null }),
+      onRpc: () => ({ data: null, error: { code: "23505" } }),
+    });
+    const r = await upsertHrContract({ ...base, affectation_principale: true, contract_type_code: "CDD" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/refusé/);
+  });
+
   it("maps the principal overlap error", async () => {
     h.fake = createSupabaseFake({
       onQuery: (q) => queryResult(q, { data: [], error: null }),
@@ -123,5 +133,38 @@ describe("upsertHrContract — principal contract", () => {
     const r = await upsertHrContract({ ...base, affectation_principale: true, contract_type_code: "CDD" });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toMatch(/Un seul contrat principal/);
+  });
+});
+
+describe("deleteHrContract", () => {
+  it("refuses when the role may not delete", async () => {
+    h.fake = createSupabaseFake({
+      onRpc: () => ({ data: false, error: null }),
+    });
+    const r = await deleteHrContract(ID);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/non autorisée/);
+    expect(h.fake!.queries).toHaveLength(0);
+  });
+
+  it("refuses a contract that already has a payslip", async () => {
+    h.fake = createSupabaseFake({
+      onRpc: () => ({ data: true, error: null }),
+      onQuery: () => ({ data: { id: "slip" }, error: null }),
+    });
+    const r = await deleteHrContract(ID);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/bulletin/);
+    expect(h.fake!.queries.some((q) => q.op === "delete")).toBe(false);
+  });
+
+  it("deletes a contract that has no payslip", async () => {
+    h.fake = createSupabaseFake({
+      onRpc: () => ({ data: true, error: null }),
+      onQuery: (q) => (q.op === "delete" ? { data: [{ id: ID }], error: null } : { data: null, error: null }),
+    });
+    const r = await deleteHrContract(ID);
+    expect(r).toEqual({ ok: true, data: undefined });
+    expect(h.fake!.queries.some((q) => q.table === "hr_contracts" && q.op === "delete")).toBe(true);
   });
 });

@@ -70,6 +70,6 @@ export function planPrincipalClose(
   return { ok: true, close: [] };
 }
 
-export function isPrincipalExclusionError(message: string) {
-  return message.includes("hr_contracts_one_principale_excl");
+export function isPrincipalExclusionError(message: unknown) {
+  return typeof message === "string" && message.includes("hr_contracts_one_principale_excl");
 }
