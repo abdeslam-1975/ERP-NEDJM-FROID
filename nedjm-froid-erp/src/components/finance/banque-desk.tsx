@@ -727,18 +727,24 @@ export function BanqueDesk({
             <button
               key={a.id}
               type="button"
-              className={`btn-bank${a.id === accountId ? " active" : ""}`}
+              className={`btn-bank${a.id === accountId ? " active" : ""}${
+                data.canWorkAllBanks ? "" : " btn-bank-name-only"
+              }`}
               onClick={() => {
                 setAccountId(a.id);
                 reload(a.id);
               }}
             >
               <span>{a.name}</span>
-              <span className="bank-bal">Livre {formatDa(a.balance)} DA</span>
-              <span className="bank-bal-banque">
-                Rapproché {formatDa(a.balance_banque)} · Non rap. {formatDa(a.ecart)}
-              </span>
-              <span className="bank-bal-frais">Frais {formatDa(a.total_frais)} DA</span>
+              {data.canWorkAllBanks ? (
+                <>
+                  <span className="bank-bal">Livre {formatDa(a.balance)} DA</span>
+                  <span className="bank-bal-banque">
+                    Rapproché {formatDa(a.balance_banque)} · Non rap. {formatDa(a.ecart)}
+                  </span>
+                  <span className="bank-bal-frais">Frais {formatDa(a.total_frais)} DA</span>
+                </>
+              ) : null}
             </button>
           ))}
           {data.accounts.filter((a) => a.active).length === 0 && (
