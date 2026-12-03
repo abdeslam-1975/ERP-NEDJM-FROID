@@ -538,7 +538,7 @@ async function saveWorkContract(input: unknown): Promise<ActionResult<SavedContr
   };
 }
 
-/** Removes a work contract that has never produced a payslip. A later use is left to the database. */
+/** Removes one work contract. The employee row is not deleted: hr_contracts.employee_id is ON DELETE RESTRICT the other way. */
 export async function deleteHrContract(id: string): Promise<ActionResult> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     return { ok: false, error: "Contrat introuvable." };

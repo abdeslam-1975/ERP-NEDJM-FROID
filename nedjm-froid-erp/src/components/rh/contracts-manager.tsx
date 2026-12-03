@@ -945,7 +945,10 @@ export function ContractsManager({
   function removeContract(row: HrContractRow) {
     const label = row.contract_number || row.employee_name;
     const confirmed = window.confirm(
-      bi(`Supprimer le contrat ${label} ? Cette action est définitive.`, `حذف العقد ${label}؟ هذا الحذف نهائي.`),
+      bi(
+        `Supprimer le contrat ${label} ? La fiche et le nom du salarié restent dans le dossier du personnel.`,
+        `حذف العقد ${label}؟ تبقى بطاقة العامل واسمه في ملف العمال.`,
+      ),
     );
     if (!confirmed) return;
     start(async () => {
@@ -957,7 +960,12 @@ export function ContractsManager({
       setRows((prev) => prev.filter((item) => item.id !== row.id));
       setViewRow((current) => (current?.id === row.id ? null : current));
       setError(null);
-      setInfo(bi("Contrat supprimé.", "تم حذف العقد."));
+      setInfo(
+        bi(
+          "Contrat supprimé. La fiche et le nom du salarié restent dans le dossier du personnel.",
+          "تم حذف العقد. بطاقة العامل واسمه باقيان في ملف العمال.",
+        ),
+      );
     });
   }
 

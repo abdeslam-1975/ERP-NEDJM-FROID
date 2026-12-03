@@ -158,13 +158,13 @@ describe("deleteHrContract", () => {
     expect(h.fake!.queries.some((q) => q.op === "delete")).toBe(false);
   });
 
-  it("deletes a contract that has no payslip", async () => {
+  it("deletes the contract row and does not touch the employee", async () => {
     h.fake = createSupabaseFake({
       onRpc: () => ({ data: true, error: null }),
       onQuery: (q) => (q.op === "delete" ? { data: [{ id: ID }], error: null } : { data: null, error: null }),
     });
     const r = await deleteHrContract(ID);
     expect(r).toEqual({ ok: true, data: undefined });
-    expect(h.fake!.queries.some((q) => q.table === "hr_contracts" && q.op === "delete")).toBe(true);
+    expect(h.fake!.queries.filter((q) => q.op === "delete").map((q) => q.table)).toEqual(["hr_contracts"]);
   });
 });
