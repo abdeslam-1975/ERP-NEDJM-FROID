@@ -727,24 +727,13 @@ export function BanqueDesk({
             <button
               key={a.id}
               type="button"
-              className={`btn-bank${a.id === accountId ? " active" : ""}${
-                data.canWorkAllBanks ? "" : " btn-bank-name-only"
-              }`}
+              className={`btn-bank btn-bank-name-only${a.id === accountId ? " active" : ""}`}
               onClick={() => {
                 setAccountId(a.id);
                 reload(a.id);
               }}
             >
               <span>{a.name}</span>
-              {data.canWorkAllBanks ? (
-                <>
-                  <span className="bank-bal">Livre {formatDa(a.balance)} DA</span>
-                  <span className="bank-bal-banque">
-                    Rapproché {formatDa(a.balance_banque)} · Non rap. {formatDa(a.ecart)}
-                  </span>
-                  <span className="bank-bal-frais">Frais {formatDa(a.total_frais)} DA</span>
-                </>
-              ) : null}
             </button>
           ))}
           {data.accounts.filter((a) => a.active).length === 0 && (
@@ -1067,7 +1056,8 @@ export function BanqueDesk({
             </div>
             <div className="modal-body">
               <p className="synthese-hint">
-                Totaux consolidés. Solde rapproché = estimation relevé (pas le solde bancaire live).
+                Totaux consolidés + détail par banque. Solde rapproché = estimation relevé (pas le
+                solde bancaire live).
               </p>
               <div className="kpi-grid kpi-grid-synthese">
                 <div className="kpi-card kpi-solde">
@@ -1100,6 +1090,28 @@ export function BanqueDesk({
                   <div className="kpi-value">{formatDa(data.totalFin)}</div>
                   <small>Total B-CAUTION</small>
                 </div>
+              </div>
+              <h6 className="synthese-banks-title">Détail par banque</h6>
+              <div className="synthese-banks-grid">
+                {data.accounts
+                  .filter((a) => a.active)
+                  .map((a) => (
+                    <div key={a.id} className="synthese-bank-card">
+                      <div className="synthese-bank-name">{a.name}</div>
+                      <div className="synthese-bank-line">
+                        Livre <strong>{formatDa(a.balance)} DA</strong>
+                      </div>
+                      <div className="synthese-bank-line">
+                        Rapproché <strong>{formatDa(a.balance_banque)} DA</strong>
+                      </div>
+                      <div className="synthese-bank-line">
+                        Non rap. <strong>{formatDa(a.ecart)} DA</strong>
+                      </div>
+                      <div className="synthese-bank-line synthese-bank-frais">
+                        Frais <strong>{formatDa(a.total_frais)} DA</strong>
+                      </div>
+                    </div>
+                  ))}
               </div>
             </div>
             <div className="modal-foot">
