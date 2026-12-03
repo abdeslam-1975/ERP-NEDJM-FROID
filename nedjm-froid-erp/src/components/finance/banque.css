@@ -137,6 +137,10 @@
   text-align: center;
   color: #495057;
 }
+.banque-app .btn-bank.btn-bank-name-only {
+  min-width: 100px;
+  padding: 10px 16px;
+}
 .banque-app .btn-bank:hover {
   border-color: #3a87ad;
   color: #3a87ad;
