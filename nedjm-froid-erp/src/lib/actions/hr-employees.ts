@@ -477,29 +477,50 @@ export async function listHrEmployeeFiches(): Promise<ActionResult<HrEmployeeFic
   };
 }
 
+const EMPLOYEE_LIST_SELECT =
+  "id, matricule, last_name, first_name, last_name_ar, first_name_ar, nss, nin, birth_date, hired_at, photo_url, irg_category, status, created_at, updated_at, fiche_done_at, attrs";
+
+/** PostgREST returns at most 1000 rows. A single limit drops workers past that cut. */
+async function loadEmployeeSource(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  completedOnly: boolean,
+): Promise<{ source: Array<HrEmployeeRow & { attrs?: unknown }> } | { error: { message: string; code?: string } }> {
+  const pageSize = 1000;
+  const source: Array<HrEmployeeRow & { attrs?: unknown }> = [];
+  for (let from = 0; ; from += pageSize) {
+    const query = supabase
+      .from("hr_employees")
+      .select(EMPLOYEE_LIST_SELECT)
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+    const { data, error } = await (completedOnly ? query.not("fiche_done_at", "is", null) : query);
+    if (error) return { error };
+    const page = (data ?? []) as Array<HrEmployeeRow & { attrs?: unknown }>;
+    source.push(...page);
+    if (page.length < pageSize) return { source };
+  }
+}
+
 export async function listHrEmployeeRows(options?: {
   withCardPeriods?: boolean;
   withCompletion?: boolean;
+  /** Fiche register: every completed card, not the first thousand workers. */
+  completedOnly?: boolean;
 }): Promise<ActionResult<HrEmployeeRow[]>> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("hr_employees")
-    .select(
-      "id, matricule, last_name, first_name, last_name_ar, first_name_ar, nss, nin, birth_date, hired_at, photo_url, irg_category, status, created_at, updated_at, fiche_done_at, attrs",
-    )
-    .limit(2000);
+  const loaded = await loadEmployeeSource(supabase, options?.completedOnly === true);
 
-  if (error) {
+  if ("error" in loaded) {
     return {
       ok: false,
       error:
-        error.message.includes("permission") || error.code === "42501"
+        loaded.error.message.includes("permission") || loaded.error.code === "42501"
           ? "Accès refusé à l'écran Employés (RBAC)."
-          : error.message,
+          : loaded.error.message,
     };
   }
 
-  const source = (data ?? []) as Array<HrEmployeeRow & { attrs?: unknown }>;
+  const source = loaded.source;
   const completion = options?.withCompletion
     ? await loadCardCompletion(
         supabase,

@@ -84,7 +84,9 @@ export async function loadDocumentScreen(tab: DocumentsTab): Promise<DocumentScr
           ? listHrCorrespondences("LEAVE")
           : Promise.resolve({ ok: true as const, data: [] }),
       needsPeople
-        ? listHrEmployeeRows(tab === "fiches" ? { withCardPeriods: true, withCompletion: true } : undefined)
+        ? listHrEmployeeRows(
+            tab === "fiches" ? { withCardPeriods: true, withCompletion: true, completedOnly: true } : undefined,
+          )
         : Promise.resolve({ ok: true as const, data: [] as HrEmployeeRow[] }),
       needsLookups ? loadHrLookups() : Promise.resolve(null),
       needsContracts ? listMissionContractHints() : Promise.resolve({ ok: true as const, data: [] }),
