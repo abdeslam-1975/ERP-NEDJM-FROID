@@ -31,19 +31,33 @@ export function structuredModels(): string[] {
 }
 
 /**
+ * How many tries still fit in the budget. Zero means stop: the host kills a function
+ * that keeps waiting, and the page then dies instead of showing the form.
+ */
+export function structuredAttemptCount(elapsedMs: number, attemptMs: number, budgetMs: number, index: number): number {
+  const room = budgetMs - elapsedMs;
+  if (room < attemptMs) return 0;
+  return index === 0 && room >= attemptMs * 2 ? 2 : 1;
+}
+
+/**
  * One structured call: the model must answer with JSON matching `schema`.
  * A busy model is retried once, then the next model answers.
  * Pass `attemptMs` for a full document that must be read as-is: a silent model is skipped
  * and the next one reads the same file, instead of stopping after the first wait.
+ * `budgetMs` is the whole wait, including every model. The default document budget is 150s;
+ * a shorter one keeps the call inside a host that stops the function at 60s.
  */
 export async function generateStructured(input: {
   parts: GeminiPart[];
   schema: object;
   attemptMs?: number;
+  budgetMs?: number;
 }): Promise<unknown> {
   const models = structuredModels();
   const attemptMs = input.attemptMs ?? TIMEOUT_MS;
   const skipSilent = input.attemptMs != null;
+  const budgetMs = input.budgetMs ?? (skipSilent ? 150_000 : Number.POSITIVE_INFINITY);
   const started = Date.now();
   let last: unknown = new OverloadError(
     skipSilent
@@ -51,8 +65,8 @@ export async function generateStructured(input: {
       : "Gemini est surchargé en ce moment. Réessayez dans une minute.",
   );
   for (let index = 0; index < models.length; index++) {
-    if (skipSilent && index > 0 && Date.now() - started + attemptMs > 150_000) break;
-    const attempts = index === 0 ? 2 : 1;
+    const attempts = skipSilent ? structuredAttemptCount(Date.now() - started, attemptMs, budgetMs, index) : index === 0 ? 2 : 1;
+    if (attempts === 0) break;
     for (let attempt = 0; attempt < attempts; attempt++) {
       try {
         return await callOnce(input, models[index], attemptMs, skipSilent);

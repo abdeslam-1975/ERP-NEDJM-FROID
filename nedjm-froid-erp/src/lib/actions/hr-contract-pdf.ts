@@ -64,7 +64,10 @@ export async function readContractPdf(input: unknown): Promise<ActionResult<Cont
         { inline_data: { mime_type: mime, data: Buffer.from(await blob.arrayBuffer()).toString("base64") } },
       ],
       schema: CONTRACT_PDF_JSON_SCHEMA,
-      attemptMs: 36_000,
+      // The production host stops the function at 60s. Two tries must finish before that,
+      // otherwise the browser replaces the whole page with "Page indisponible".
+      attemptMs: 18_000,
+      budgetMs: 40_000,
     });
     const read = contractPdfSchema.safeParse(raw);
     if (!read.success) return { ok: false, error: "Réponse de l'IA illisible : réessayez." };

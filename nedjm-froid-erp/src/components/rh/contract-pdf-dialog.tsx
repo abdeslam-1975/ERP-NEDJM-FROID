@@ -72,29 +72,44 @@ export function ContractPdfDialog({ onClose, onRead }: { onClose: () => void; on
     if (file.size > CONTRACT_PDF_MAX_BYTES) return setError("Fichier supérieur à 14 Mo.");
     setError(null);
     start(async () => {
-      setStage("Envoi du fichier…");
-      const slot = await prepareContractPdfUpload({ mime, size: file.size });
-      if (!slot.ok) {
-        setError(slot.error);
-        return;
+      let uploaded: { path: string } | null = null;
+      try {
+        setStage("Envoi du fichier…");
+        const slot = await prepareContractPdfUpload({ mime, size: file.size });
+        if (!slot.ok) {
+          setError(slot.error);
+          return;
+        }
+        const up = await storage().uploadToSignedUrl(slot.data.path, slot.data.token, file, { contentType: mime });
+        if (up.error) {
+          setError(up.error.message);
+          return;
+        }
+        uploaded = { path: slot.data.path };
+        setStage("Lecture du contrat…");
+        const result = await readContractPdf({ path: slot.data.path, file_name: file.name });
+        if (!result.ok) {
+          onRead({
+            path: slot.data.path,
+            file_name: file.name,
+            read: blankContractPdfRead(),
+            unread: result.error,
+          });
+          return;
+        }
+        onRead({ path: slot.data.path, file_name: file.name, read: result.data });
+      } catch (err) {
+        const detail = err instanceof Error ? err.message.trim() : "";
+        const message =
+          !detail || /unexpected response|failed to fetch|network error|load failed|timed? ?out/i.test(detail)
+            ? "La lecture a été interrompue. Le formulaire s'ouvre pour une saisie manuelle, et le fichier reste joint. · انقطعت القراءة. تُفتح الاستمارة للملء اليدوي ويبقى الملف مرفقاً."
+            : detail;
+        if (uploaded) {
+          onRead({ path: uploaded.path, file_name: file.name, read: blankContractPdfRead(), unread: message });
+          return;
+        }
+        setError(message);
       }
-      const up = await storage().uploadToSignedUrl(slot.data.path, slot.data.token, file, { contentType: mime });
-      if (up.error) {
-        setError(up.error.message);
-        return;
-      }
-      setStage("Lecture du contrat… (une à deux minutes)");
-      const result = await readContractPdf({ path: slot.data.path, file_name: file.name });
-      if (!result.ok) {
-        onRead({
-          path: slot.data.path,
-          file_name: file.name,
-          read: blankContractPdfRead(),
-          unread: result.error,
-        });
-        return;
-      }
-      onRead({ path: slot.data.path, file_name: file.name, read: result.data });
     });
   }
 
