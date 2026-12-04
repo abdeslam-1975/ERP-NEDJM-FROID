@@ -18,7 +18,7 @@ export default async function EmployesPage() {
     listHrEmployeeFields(),
     loadHrLookups(),
     getHrFicheSettings(),
-    listHrContracts(),
+    listHrContracts({ refresh: false }),
   ]);
 
   const typeLabels = new Map(

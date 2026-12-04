@@ -1,11 +1,9 @@
-import { DocumentsFrame } from "@/app/rh/documents/documents-frame";
 import { ContractsRegister } from "@/components/rh/contracts-register";
-import { loadDocumentScreen } from "@/lib/hr/document-screen";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 180;
 
-export default async function ContratsPage() {
-  const data = await loadDocumentScreen("contrats");
-  return <DocumentsFrame data={data} register={<ContractsRegister />} />;
+/** The register starts at once. Card counts live in the documents layout. */
+export default function ContratsPage() {
+  return <ContractsRegister />;
 }

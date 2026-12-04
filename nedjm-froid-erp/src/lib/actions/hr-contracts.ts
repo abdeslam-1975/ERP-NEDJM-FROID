@@ -81,10 +81,11 @@ function revalidate() {
   revalidatePath("/rh/paie/fiscal");
 }
 
-export async function listHrContracts(): Promise<ActionResult<HrContractRow[]>> {
+export async function listHrContracts(options?: { refresh?: boolean }): Promise<ActionResult<HrContractRow[]>> {
   const supabase = await createClient();
   // Dated assignment changes whose month has come: the displayed site follows (failures only delay the display).
-  await supabase.rpc("hr_contract_assignments_refresh_due");
+  // Screens that only read the list skip this pass; the contracts register still runs it.
+  if (options?.refresh !== false) await supabase.rpc("hr_contract_assignments_refresh_due");
   const { data, error } = await supabase
     .from("hr_contracts")
     .select(

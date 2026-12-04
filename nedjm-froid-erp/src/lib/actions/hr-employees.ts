@@ -230,32 +230,47 @@ function algiersMonth(iso: string): string | null {
 }
 
 /** Card months come from signed-in saves that stored an Arabic name. Service-role imports are excluded. */
+function cardPeriodQuery(supabase: Awaited<ReturnType<typeof createClient>>) {
+  return supabase
+    .from("sys_audit_logs")
+    .select("target_id, occurred_at")
+    .eq("table_name", "hr_employees")
+    .eq("action", "UPDATE")
+    .not("user_id", "is", null)
+    .or("new_values->>last_name_ar.neq.,new_values->>first_name_ar.neq.")
+    .order("occurred_at", { ascending: true });
+}
+
 async function loadCardPeriods(
   supabase: Awaited<ReturnType<typeof createClient>>,
 ): Promise<Map<string, CardPeriod[]>> {
   const pageSize = 1000;
+  const head = await supabase
+    .from("sys_audit_logs")
+    .select("target_id", { count: "exact", head: true })
+    .eq("table_name", "hr_employees")
+    .eq("action", "UPDATE")
+    .not("user_id", "is", null)
+    .or("new_values->>last_name_ar.neq.,new_values->>first_name_ar.neq.");
+  if (head.error || !head.count) return new Map();
+  const pages = await mapPool(
+    Array.from({ length: Math.ceil(head.count / pageSize) }, (_, index) => index),
+    4,
+    async (index) => {
+      const from = index * pageSize;
+      const { data, error } = await cardPeriodQuery(supabase).range(from, from + pageSize - 1);
+      if (error) return [] as Array<{ target_id: string | null; occurred_at: string }>;
+      return (data ?? []) as Array<{ target_id: string | null; occurred_at: string }>;
+    },
+  );
   const months = new Map<string, Set<string>>();
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabase
-      .from("sys_audit_logs")
-      .select("target_id, occurred_at")
-      .eq("table_name", "hr_employees")
-      .eq("action", "UPDATE")
-      .not("user_id", "is", null)
-      .or("new_values->>last_name_ar.neq.,new_values->>first_name_ar.neq.")
-      .order("occurred_at", { ascending: true })
-      .range(from, from + pageSize - 1);
-    if (error) return months.size ? periodsFromMonths(months) : new Map();
-    const rows = (data ?? []) as Array<{ target_id: string | null; occurred_at: string }>;
-    for (const row of rows) {
-      if (!row.target_id) continue;
-      const month = algiersMonth(row.occurred_at);
-      if (!month) continue;
-      const set = months.get(row.target_id) ?? new Set<string>();
-      set.add(month);
-      months.set(row.target_id, set);
-    }
-    if (rows.length < pageSize) break;
+  for (const row of pages.flat()) {
+    if (!row.target_id) continue;
+    const month = algiersMonth(row.occurred_at);
+    if (!month) continue;
+    const set = months.get(row.target_id) ?? new Set<string>();
+    set.add(month);
+    months.set(row.target_id, set);
   }
   return periodsFromMonths(months);
 }
@@ -287,21 +302,39 @@ function ficheValues(fiche: HrEmployeeFiche, fields: HrEmployeeField[]): Record<
   return values;
 }
 
+async function mapPool<T, R>(items: T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      out[index] = await run(items[index]);
+    }
+  }
+  const workers = Math.min(limit, items.length);
+  if (workers > 0) await Promise.all(Array.from({ length: workers }, () => worker()));
+  return out;
+}
+
+/** Related rows for many workers. Slices stay short enough for the request URL, and they run together. */
 async function rowsForEmployees<T>(
   load: (ids: string[], from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
   ids: string[],
 ): Promise<T[]> {
-  const out: T[] = [];
-  for (let i = 0; i < ids.length; i += 40) {
-    const slice = ids.slice(i, i + 40);
+  const slices: string[][] = [];
+  for (let i = 0; i < ids.length; i += 100) slices.push(ids.slice(i, i + 100));
+  const batches = await mapPool(slices, 6, async (slice) => {
+    const out: T[] = [];
     for (let from = 0; ; from += 1000) {
       const { data, error } = await load(slice, from, from + 999);
       if (error || !data?.length) break;
       out.push(...data);
       if (data.length < 1000) break;
     }
-  }
-  return out;
+    return out;
+  });
+  return batches.flat();
 }
 
 async function loadCardCompletion(
@@ -404,57 +437,56 @@ export async function nextHrMatricule(hiredAt?: string): Promise<ActionResult<{ 
 
 export async function listHrEmployeeFiches(): Promise<ActionResult<HrEmployeeFiche[]>> {
   const supabase = await createClient();
-  const { data: emps, error } = await supabase
-    .from("hr_employees")
-    .select(EMP_CORE_SELECT)
-    .not("fiche_done_at", "is", null)
-    .limit(2000);
-  if (error) {
+  const loaded = await loadEmployeeSource(supabase, true, EMP_CORE_SELECT);
+  if ("error" in loaded) {
     return {
       ok: false,
       error:
-        error.message.includes("permission") || error.code === "42501"
+        loaded.error.message.includes("permission") || loaded.error.code === "42501"
           ? "Accès refusé à l'écran Employés (RBAC)."
-          : error.message,
+          : loaded.error.message,
     };
   }
-  const rows = (emps ?? []) as Array<HrEmployeeRow & { attrs?: unknown }>;
+  const rows = loaded.source;
   const ids = rows.map((r) => r.id);
   if (!ids.length) return { ok: true, data: [] };
 
-  const [civil, contacts, bank, social, qual, files] = await Promise.all([
-    supabase.from("hr_employee_civil").select("*").in("employee_id", ids),
-    supabase.from("hr_employee_contacts").select("*").in("employee_id", ids),
-    supabase.from("hr_employee_bank").select("*").in("employee_id", ids),
-    supabase.from("hr_employee_social").select("*").in("employee_id", ids),
-    supabase.from("hr_employee_qualifications").select("*").in("employee_id", ids),
-    supabase
-      .from("hr_employee_files")
-      .select("employee_id, doc_type_code")
-      .in("employee_id", ids),
+  const related = (table: "hr_employee_civil" | "hr_employee_contacts" | "hr_employee_bank" | "hr_employee_social" | "hr_employee_qualifications") =>
+    rowsForEmployees(
+      (slice, from, to) => supabase.from(table).select("*").in("employee_id", slice).range(from, to),
+      ids,
+    );
+  const [civil, contacts, bank, social, qual, files, periods] = await Promise.all([
+    related("hr_employee_civil"),
+    related("hr_employee_contacts"),
+    related("hr_employee_bank"),
+    related("hr_employee_social"),
+    related("hr_employee_qualifications"),
+    rowsForEmployees(
+      (slice, from, to) =>
+        supabase.from("hr_employee_files").select("employee_id, doc_type_code").in("employee_id", slice).range(from, to),
+      ids,
+    ),
+    loadCardPeriods(supabase),
   ]);
-  if (files.error) return { ok: false, error: files.error.message };
   const docsByEmployee = new Map<string, string[]>();
-  for (const file of (files.data ?? []) as Array<{ employee_id: string; doc_type_code: string }>) {
+  for (const file of files as Array<{ employee_id: string; doc_type_code: string }>) {
     const list = docsByEmployee.get(file.employee_id) ?? [];
     list.push(file.doc_type_code);
     docsByEmployee.set(file.employee_id, list);
   }
 
-  const mapBy = (list: Array<Record<string, unknown>> | null) => {
+  const mapBy = (list: Array<Record<string, unknown>>) => {
     const m = new Map<string, Record<string, unknown>>();
-    for (const row of list ?? []) {
-      m.set(String(row.employee_id), row);
-    }
+    for (const row of list) m.set(String(row.employee_id), row);
     return m;
   };
-  const civils = mapBy(civil.data as Array<Record<string, unknown>> | null);
-  const ks = mapBy(contacts.data as Array<Record<string, unknown>> | null);
-  const banks = mapBy(bank.data as Array<Record<string, unknown>> | null);
-  const socials = mapBy(social.data as Array<Record<string, unknown>> | null);
-  const quals = mapBy(qual.data as Array<Record<string, unknown>> | null);
+  const civils = mapBy(civil);
+  const ks = mapBy(contacts);
+  const banks = mapBy(bank);
+  const socials = mapBy(social);
+  const quals = mapBy(qual);
 
-  const periods = await loadCardPeriods(supabase);
   return {
     ok: true,
     data: withCardPeriods(
@@ -480,22 +512,27 @@ export async function listHrEmployeeFiches(): Promise<ActionResult<HrEmployeeFic
 const EMPLOYEE_LIST_SELECT =
   "id, matricule, last_name, first_name, last_name_ar, first_name_ar, nss, nin, birth_date, hired_at, photo_url, irg_category, status, created_at, updated_at, fiche_done_at, attrs";
 
+/** Names and identity only. Dialogs and contracts do not need the card's extra JSON. */
+const EMPLOYEE_PICKER_SELECT =
+  "id, matricule, last_name, first_name, last_name_ar, first_name_ar, nss, nin, birth_date, hired_at, photo_url, irg_category, status, created_at, updated_at, fiche_done_at";
+
 /** PostgREST returns at most 1000 rows. A single limit drops workers past that cut. */
 async function loadEmployeeSource(
   supabase: Awaited<ReturnType<typeof createClient>>,
   completedOnly: boolean,
+  columns = EMPLOYEE_LIST_SELECT,
 ): Promise<{ source: Array<HrEmployeeRow & { attrs?: unknown }> } | { error: { message: string; code?: string } }> {
   const pageSize = 1000;
   const source: Array<HrEmployeeRow & { attrs?: unknown }> = [];
   for (let from = 0; ; from += pageSize) {
     const query = supabase
       .from("hr_employees")
-      .select(EMPLOYEE_LIST_SELECT)
+      .select(columns)
       .order("id", { ascending: true })
       .range(from, from + pageSize - 1);
     const { data, error } = await (completedOnly ? query.not("fiche_done_at", "is", null) : query);
     if (error) return { error };
-    const page = (data ?? []) as Array<HrEmployeeRow & { attrs?: unknown }>;
+    const page = (data ?? []) as unknown as Array<HrEmployeeRow & { attrs?: unknown }>;
     source.push(...page);
     if (page.length < pageSize) return { source };
   }
@@ -506,9 +543,15 @@ export async function listHrEmployeeRows(options?: {
   withCompletion?: boolean;
   /** Fiche register: every completed card, not the first thousand workers. */
   completedOnly?: boolean;
+  /** Skip the card JSON. Enough for a name list, a mission, a leave or a contract. */
+  picker?: boolean;
 }): Promise<ActionResult<HrEmployeeRow[]>> {
   const supabase = await createClient();
-  const loaded = await loadEmployeeSource(supabase, options?.completedOnly === true);
+  const loaded = await loadEmployeeSource(
+    supabase,
+    options?.completedOnly === true,
+    options?.picker ? EMPLOYEE_PICKER_SELECT : EMPLOYEE_LIST_SELECT,
+  );
 
   if ("error" in loaded) {
     return {
@@ -521,12 +564,13 @@ export async function listHrEmployeeRows(options?: {
   }
 
   const source = loaded.source;
-  const completion = options?.withCompletion
-    ? await loadCardCompletion(
-        supabase,
-        source.filter((row) => row.fiche_done_at),
-      )
-    : null;
+  const completion =
+    options?.withCompletion && !options.picker
+      ? await loadCardCompletion(
+          supabase,
+          source.filter((row) => row.fiche_done_at),
+        )
+      : null;
   const mapped = source.map((row) => {
     const { attrs, ...rest } = row;
     return {
@@ -543,9 +587,10 @@ export async function listHrEmployeeRows(options?: {
       card_completion: completion?.get(row.id),
     };
   });
-  const rows = options?.withCardPeriods
-    ? withCardPeriods(mapped, await loadCardPeriods(supabase))
-    : mapped;
+  const rows =
+    options?.withCardPeriods && !options.picker
+      ? withCardPeriods(mapped, await loadCardPeriods(supabase))
+      : mapped;
 
   return {
     ok: true,

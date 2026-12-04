@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getHrCompanyProfile } from "@/lib/actions/hr-company";
 import { listMissionContractHints } from "@/lib/actions/hr-contracts";
 import { listCustomDocDefs, listIssuedCustomDocs } from "@/lib/actions/hr-custom-docs";
@@ -48,7 +49,7 @@ async function headCount(
   return count ?? 0;
 }
 
-export async function loadDocumentCounts(): Promise<DocumentCounts> {
+export const loadDocumentCounts = cache(async function loadDocumentCounts(): Promise<DocumentCounts> {
   const supabase = await createClient();
   const [fiches, contrats, missions, conges, autres] = await Promise.all([
     headCount(
@@ -64,7 +65,7 @@ export async function loadDocumentCounts(): Promise<DocumentCounts> {
     headCount(supabase.from("hr_doc_issued").select("id", { count: "exact", head: true }).eq("status", "ISSUED")),
   ]);
   return { fiches, contrats, missions, conges, bulletins: null, autres };
-}
+});
 
 /** One document register: its own rows, plus the counts shown on the other cards. */
 export async function loadDocumentScreen(tab: DocumentsTab): Promise<DocumentScreenData> {
@@ -85,7 +86,9 @@ export async function loadDocumentScreen(tab: DocumentsTab): Promise<DocumentScr
           : Promise.resolve({ ok: true as const, data: [] }),
       needsPeople
         ? listHrEmployeeRows(
-            tab === "fiches" ? { withCardPeriods: true, withCompletion: true, completedOnly: true } : undefined,
+            tab === "fiches"
+              ? { withCompletion: true, completedOnly: true }
+              : { picker: true },
           )
         : Promise.resolve({ ok: true as const, data: [] as HrEmployeeRow[] }),
       needsLookups ? loadHrLookups() : Promise.resolve(null),

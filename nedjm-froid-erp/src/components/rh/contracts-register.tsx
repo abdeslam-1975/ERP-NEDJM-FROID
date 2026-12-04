@@ -27,7 +27,7 @@ export async function ContractsRegister() {
     clientContracts,
   ] = await Promise.all([
     listHrContracts(),
-    listHrEmployeeRows(),
+    listHrEmployeeRows({ picker: true }),
     loadHrLookups(),
     listSalaryRubriques(),
     listSalaryAssignments(),

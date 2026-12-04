@@ -1,10 +1,8 @@
-import { DocumentsFrame } from "@/app/rh/documents/documents-frame";
 import { BulletinsRegister } from "@/components/rh/bulletins-register";
-import { loadDocumentScreen } from "@/lib/hr/document-screen";
 
 export const dynamic = "force-dynamic";
 
-export default async function BulletinsPage() {
-  const data = await loadDocumentScreen("bulletins");
-  return <DocumentsFrame data={data} register={<BulletinsRegister />} />;
+/** The register starts at once. Card counts live in the documents layout. */
+export default function BulletinsPage() {
+  return <BulletinsRegister />;
 }

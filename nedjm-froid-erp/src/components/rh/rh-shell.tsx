@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { HrAssistant } from "@/components/rh/hr-assistant";
 import { RhBandGate } from "@/components/rh/rh-band-gate";
@@ -20,7 +20,9 @@ export async function RhShell({
     <AppShell title={title} nav={<RhSectionTabs />} subnav={<RhSubTabs />} tools={<HrAssistant />}>
       {band ? (
         <RhBandGate>
-          <RhSenseBand />
+          <Suspense fallback={null}>
+            <RhSenseBand />
+          </Suspense>
         </RhBandGate>
       ) : null}
       {children}
