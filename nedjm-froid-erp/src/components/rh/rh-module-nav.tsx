@@ -71,8 +71,8 @@ export function RhSectionTabs() {
       <ul className="flex items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
         {sections.map((section) => {
           const Icon = RH_SECTION_ICONS[section.key] ?? (section.custom ? FolderOpen : LayoutDashboard);
-          const active = pending ? first.href === pending : section.key === current?.key;
           const first = section.items[0];
+          const active = pending ? first?.href === pending : section.key === current?.key;
           if (!first) {
             return (
               <li key={section.key}>
