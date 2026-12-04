@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { RhShell } from "@/components/rh/rh-shell";
 import { DeclarationsRegister } from "@/components/rh/declarations-register";
 import { getDeclarationDecisionScope, listDeclarationExports } from "@/lib/actions/hr-declarations";
 import { loadHrLookups } from "@/lib/actions/hr-lookups";
@@ -22,8 +21,7 @@ export default async function DeclarationsRegisterPage({
     Number.isInteger(y) && y >= 2000 && y <= 2100 ? y : decision?.ok ? decision.data.year : new Date().getFullYear();
   const [exports, lookups] = await Promise.all([listDeclarationExports({ year }), loadHrLookups()]);
   return (
-    <RhShell title="Registre des déclarations">
-      <DeclarationsRegister
+    <DeclarationsRegister
         exports={exports.ok ? exports.data : []}
         year={year}
         sites={lookups.sites}
@@ -31,6 +29,5 @@ export default async function DeclarationsRegisterPage({
         decision={decision?.ok ? decision.data : null}
         loadError={(!exports.ok && exports.error) || (decision && !decision.ok && decision.error) || lookups.error || undefined}
       />
-    </RhShell>
   );
 }

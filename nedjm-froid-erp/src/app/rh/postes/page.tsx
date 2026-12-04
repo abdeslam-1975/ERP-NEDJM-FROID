@@ -1,4 +1,3 @@
-import { RhShell } from "@/components/rh/rh-shell";
 import { PostesManager } from "@/components/rh/postes-manager";
 import { listPostes } from "@/lib/actions/hr-postes";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
@@ -10,12 +9,10 @@ export default async function PostesPage() {
   const [rows, workspace] = await Promise.all([listPostes(), getWorkspaceProfile()]);
   const canEdit = workspace ? workspaceHasRole(workspace, HR_SALARY_VALUE_ROLES) : false;
   return (
-    <RhShell title="Postes & grille salariale">
-      <PostesManager
+    <PostesManager
         initialRows={rows.ok ? rows.data : []}
         canEdit={canEdit}
         loadError={(!rows.ok && rows.error) || undefined}
       />
-    </RhShell>
   );
 }

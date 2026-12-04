@@ -1,4 +1,3 @@
-import { RhShell } from "@/components/rh/rh-shell";
 import { ExitsManager } from "@/components/rh/exits-manager";
 import { listExitReasons, listExits } from "@/lib/actions/hr-exits";
 import { listLeaveEmployees } from "@/lib/actions/hr-leave";
@@ -16,8 +15,7 @@ export default async function ExitsPage() {
   ]);
   const canEdit = workspace ? workspaceHasRole(workspace, HR_SALARY_VALUE_ROLES) : false;
   return (
-    <RhShell title="Sorties & solde de tout compte">
-      <ExitsManager
+    <ExitsManager
         initialRows={rows.ok ? rows.data : []}
         employees={employees.ok ? employees.data : []}
         reasons={reasons.ok ? reasons.data : []}
@@ -26,6 +24,5 @@ export default async function ExitsPage() {
           (!rows.ok && rows.error) || (!employees.ok && employees.error) || (!reasons.ok && reasons.error) || undefined
         }
       />
-    </RhShell>
   );
 }

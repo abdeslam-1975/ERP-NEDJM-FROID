@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { CalendarPlus, Upload } from "lucide-react";
-import { RhShell } from "@/components/rh/rh-shell";
 import { AttendanceManager } from "@/components/rh/attendance-manager";
 import { RhPage, RhPageHeader } from "@/components/rh/rh-ui";
 import { listAttendanceRoster } from "@/lib/actions/hr-ops";
@@ -38,8 +37,7 @@ export default async function PresencePage({
   ];
 
   return (
-    <RhShell title="Pointage">
-      <RhPage>
+    <RhPage>
         <RhPageHeader
           eyebrow="Pointage des équipes"
           title="Temps & présence"
@@ -78,6 +76,5 @@ export default async function PresencePage({
           }
         />
       </RhPage>
-    </RhShell>
   );
 }

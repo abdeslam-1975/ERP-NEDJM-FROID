@@ -1,4 +1,3 @@
-import { RhShell } from "@/components/rh/rh-shell";
 import { ExceptionsManager } from "@/components/rh/exceptions-manager";
 import { listSalaryExceptions } from "@/lib/actions/hr-exceptions";
 import { listHrEmployeeRows } from "@/lib/actions/hr-employees";
@@ -20,8 +19,7 @@ export default async function ExceptionsPage() {
     ? workspaceHasRole(workspace, HR_SALARY_VALUE_ROLES)
     : false;
   return (
-    <RhShell title="Rubriques exceptionnelles">
-      <ExceptionsManager
+    <ExceptionsManager
         initialRows={rows.ok ? rows.data : []}
         employees={(employees.ok ? employees.data : []).map((e) => ({
           id: e.id,
@@ -39,6 +37,5 @@ export default async function ExceptionsPage() {
           undefined
         }
       />
-    </RhShell>
   );
 }

@@ -809,7 +809,7 @@ export function EmployeesManager({
             columnToggle={false}
             pageSize={0}
             maxHeight="70vh"
-            emptyTitle={registerRows ? "Aucune période" : "Chargement du registre…"}
+            emptyTitle={registerRows ? "Aucune période" : ""}
             emptyBody={registerFilter.emptyHint ?? undefined}
             onRowClick={setRegisterDetail}
           />

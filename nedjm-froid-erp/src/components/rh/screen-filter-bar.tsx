@@ -30,11 +30,14 @@ export function useScreenFilter<T>({
   rows,
   describe,
   initialText = "",
+  enabled = true,
 }: {
   screen: string;
   rows: T[];
   describe: (row: T) => FilterRow;
   initialText?: string;
+  /** Inactive registers skip the saved-filter request and the row scan. */
+  enabled?: boolean;
 }) {
   const [snapshot, setSnapshot] = useState<FilterSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +48,7 @@ export function useScreenFilter<T>({
   const [askNormal, setAskNormal] = useState(false);
   const seeded = useRef(false);
   const listId = useId();
-  const described = rows.map((row) => describe(row));
+  const described = enabled ? rows.map((row) => describe(row)) : [];
   const view = snapshot ? resolveFilter(snapshot) : { source: "normal" as const, chips: [] as FilterChip[] };
   const typed = draft.trim();
   const chips = typed
@@ -55,6 +58,7 @@ export function useScreenFilter<T>({
   const suggestions = open ? suggestFilters(draft, described) : [];
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     loadScreenFilter(screen).then((result) => {
       if (cancelled) return;
@@ -69,7 +73,7 @@ export function useScreenFilter<T>({
     return () => {
       cancelled = true;
     };
-  }, [screen]);
+  }, [enabled, screen]);
 
   useEffect(() => {
     if (!snapshot || seeded.current) return;

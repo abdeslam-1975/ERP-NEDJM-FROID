@@ -1,4 +1,3 @@
-import { RhShell } from "@/components/rh/rh-shell";
 import { AdvancesManager } from "@/components/rh/advances-manager";
 import { listAdvances } from "@/lib/actions/hr-advances";
 import { listHrEmployeeRows } from "@/lib/actions/hr-employees";
@@ -16,8 +15,7 @@ export default async function AdvancesPage() {
   ]);
   const canEdit = workspace ? workspaceHasRole(workspace, HR_SALARY_VALUE_ROLES) : false;
   return (
-    <RhShell title="Avances & prêts">
-      <AdvancesManager
+    <AdvancesManager
         initialRows={rows.ok ? rows.data : []}
         employees={(employees.ok ? employees.data : []).map((e) => ({
           id: e.id,
@@ -28,6 +26,5 @@ export default async function AdvancesPage() {
         month={now.getMonth() + 1}
         loadError={(!rows.ok && rows.error) || undefined}
       />
-    </RhShell>
   );
 }

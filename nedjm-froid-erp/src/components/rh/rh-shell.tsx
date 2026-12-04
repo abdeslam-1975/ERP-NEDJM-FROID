@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { HrAssistant } from "@/components/rh/hr-assistant";
+import { RhBandGate } from "@/components/rh/rh-band-gate";
 import { RhSenseBand } from "@/components/rh/rh-sense-band";
 import { RhSectionTabs, RhSubTabs } from "@/components/rh/rh-module-nav";
 
@@ -17,7 +18,11 @@ export async function RhShell({
 }) {
   return (
     <AppShell title={title} nav={<RhSectionTabs />} subnav={<RhSubTabs />} tools={<HrAssistant />}>
-      {band ? <RhSenseBand /> : null}
+      {band ? (
+        <RhBandGate>
+          <RhSenseBand />
+        </RhBandGate>
+      ) : null}
       {children}
     </AppShell>
   );

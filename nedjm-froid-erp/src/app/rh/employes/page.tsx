@@ -1,4 +1,3 @@
-import { RhShell } from "@/components/rh/rh-shell";
 import { EmployeesManager } from "@/components/rh/employees-manager";
 import {
   listHrEmployeeFiches,
@@ -39,8 +38,7 @@ export default async function EmployesPage() {
   }
 
   return (
-    <RhShell title="Employés RH">
-      <EmployeesManager
+    <EmployeesManager
         initialEmployees={result.ok ? result.data : []}
         fields={fields.ok ? fields.data : []}
         catalogs={lookups.catalogs}
@@ -57,6 +55,5 @@ export default async function EmployesPage() {
           result.ok ? (fields.ok ? lookups.error : fields.error) : result.error
         }
       />
-    </RhShell>
   );
 }

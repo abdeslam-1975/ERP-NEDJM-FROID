@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { RhShell } from "@/components/rh/rh-shell";
 import { RhAlert } from "@/components/rh/rh-ui";
 import { LegalAiExtractionManager } from "@/components/rules/legal-ai-extraction-manager";
 import { getLegalAiAccess, getLegalAiWorkspace } from "@/lib/actions/legal-ai-extraction";
@@ -14,12 +13,12 @@ export default async function LegalAiExtractionPage({ searchParams }: { searchPa
   const workspace = await getLegalAiWorkspace(sp.document ?? null);
 
   return (
-    <RhShell title="Extraction IA">
-      {workspace.ok ? (
+    <>
+    {workspace.ok ? (
         <LegalAiExtractionManager workspace={workspace.data} access={access.data} />
       ) : (
         <RhAlert tone="danger">{workspace.error}</RhAlert>
       )}
-    </RhShell>
+    </>
   );
 }

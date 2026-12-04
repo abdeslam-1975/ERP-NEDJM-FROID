@@ -1,4 +1,3 @@
-import { RhShell } from "@/components/rh/rh-shell";
 import { RhAlert } from "@/components/rh/rh-ui";
 import { PayrollPreparationManager } from "@/components/rh/payroll-preparation-manager";
 import { loadMonthPreparation } from "@/lib/actions/hr-payroll-preparation";
@@ -21,8 +20,8 @@ export default async function PayrollPreparationPage({
   const r = await loadMonthPreparation({ period_year: year, period_month: month, site_id: siteId });
 
   return (
-    <RhShell title="Préparation de la paie">
-      {r.ok ? (
+    <>
+    {r.ok ? (
         <PayrollPreparationManager
           key={`${year}-${month}-${siteId ?? ""}`}
           preparation={r.data.preparation}
@@ -34,6 +33,6 @@ export default async function PayrollPreparationPage({
       ) : (
         <RhAlert tone="danger">{r.error}</RhAlert>
       )}
-    </RhShell>
+    </>
   );
 }

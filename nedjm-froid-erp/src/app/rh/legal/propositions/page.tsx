@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { RhShell } from "@/components/rh/rh-shell";
 import { RhAlert } from "@/components/rh/rh-ui";
 import { RuleProposalsManager } from "@/components/rules/rule-proposals-manager";
 import { getRuleAccess, listRuleProposals } from "@/lib/actions/rule-proposals";
@@ -23,8 +22,8 @@ export default async function RuleProposalsPage({
     : {};
 
   return (
-    <RhShell title="Propositions légales">
-      {proposals.ok ? (
+    <>
+    {proposals.ok ? (
         <RuleProposalsManager
           proposals={proposals.data}
           aiInfo={aiInfo}
@@ -36,6 +35,6 @@ export default async function RuleProposalsPage({
       ) : (
         <RhAlert tone="danger">{proposals.error}</RhAlert>
       )}
-    </RhShell>
+    </>
   );
 }

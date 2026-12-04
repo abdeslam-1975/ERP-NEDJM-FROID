@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   ArrowUpRight,
@@ -47,12 +47,14 @@ function useRhNav() {
   const tabs = useMemo(() => resolveTabset(layout, "rh"), [layout]);
   const activeKey = useMemo(() => activeItemKey(tabs, pathname), [tabs, pathname]);
   const current = sections.find((s) => s.items.some((i) => i.key === activeKey)) ?? null;
-  return { sections, tabs, activeKey, current };
+  return { sections, tabs, activeKey, current, pathname };
 }
 
 /** Sections of the HR module, shown in the top bar. */
 export function RhSectionTabs() {
-  const { sections, tabs, current } = useRhNav();
+  const { sections, tabs, current, pathname } = useRhNav();
+  const [pressed, setPressed] = useState<string | null>(null);
+  const pending = pressed && pressed.split("?")[0] !== pathname ? pressed : null;
   const { start } = useArrange();
   useArrangeableList(
     "rh",
@@ -69,7 +71,7 @@ export function RhSectionTabs() {
       <ul className="flex items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
         {sections.map((section) => {
           const Icon = RH_SECTION_ICONS[section.key] ?? (section.custom ? FolderOpen : LayoutDashboard);
-          const active = section.key === current?.key;
+          const active = pending ? first.href === pending : section.key === current?.key;
           const first = section.items[0];
           if (!first) {
             return (
@@ -90,7 +92,8 @@ export function RhSectionTabs() {
             <li key={section.key}>
               <Link
                 href={first.href ?? "/rh"}
-                prefetch
+                prefetch={false}
+                onPointerDown={() => setPressed(first.href ?? "/rh")}
                 title={section.titleAr}
                 aria-current={active ? "page" : undefined}
                 className={cn(
@@ -122,7 +125,9 @@ export function RhSectionTabs() {
 
 /** Pages of the current section, as a second row under the top bar (or the arrange editor while arranging). */
 export function RhSubTabs() {
-  const { activeKey, current } = useRhNav();
+  const { activeKey, current, pathname } = useRhNav();
+  const [pressed, setPressed] = useState<string | null>(null);
+  const pending = pressed && pressed.split("?")[0] !== pathname ? pressed : null;
   const { active: arranging } = useArrange();
   const marker = useId();
 
@@ -138,12 +143,13 @@ export function RhSubTabs() {
   return (
     <ul className="flex items-center gap-0.5 overflow-x-auto border-t border-border/60 px-2 [scrollbar-width:none]">
       {current.items.map((item) => {
-        const active = item.key === activeKey;
+        const active = pending ? item.href === pending : item.key === activeKey;
         return (
           <li key={item.key}>
             <Link
               href={item.href ?? "/rh"}
-              prefetch
+              prefetch={false}
+              onPointerDown={() => setPressed(item.href ?? "/rh")}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative inline-flex h-10 items-center gap-1 px-3 text-[13px] whitespace-nowrap transition-colors outline-none focus-visible:text-brand",

@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { RhShell } from "@/components/rh/rh-shell";
 import { RhAlert } from "@/components/rh/rh-ui";
 import { LegalDocumentsManager } from "@/components/rules/legal-documents-manager";
 import { getLegalDocAccess, listLegalDocuments } from "@/lib/actions/legal-documents";
@@ -17,12 +16,12 @@ export default async function LegalDocumentsPage({ searchParams }: { searchParam
   const documents = await listLegalDocuments({ year });
 
   return (
-    <RhShell title="Documents juridiques">
-      {documents.ok ? (
+    <>
+    {documents.ok ? (
         <LegalDocumentsManager documents={documents.data} access={access.data} year={year} />
       ) : (
         <RhAlert tone="danger">{documents.error}</RhAlert>
       )}
-    </RhShell>
+    </>
   );
 }

@@ -9,15 +9,18 @@ export type DocumentTypeCard = {
   summary: string;
   /** Cards with a register select it in place; the others link to their own page. */
   href?: string;
+  /** Dynamic registers stay unloaded until the card is chosen. */
+  prefetch?: boolean;
   selected?: boolean;
   onSelect?: () => void;
+  onPointerDown?: () => void;
 };
 
 /** The HR documents, one compact card each: selecting a card shows its register below. */
 export function DocumentTypeCards({ cards }: { cards: DocumentTypeCard[] }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-      {cards.map(({ key, title, icon: Icon, color, summary, href, selected, onSelect }) => {
+      {cards.map(({ key, title, icon: Icon, color, summary, href, prefetch = true, selected, onSelect, onPointerDown }) => {
         const body = (
           <>
             <span
@@ -45,11 +48,11 @@ export function DocumentTypeCards({ cards }: { cards: DocumentTypeCard[] }) {
           background: selected ? `${color}14` : undefined,
         };
         return href ? (
-          <Link key={key} href={href} className={className} style={style}>
+          <Link key={key} href={href} prefetch={prefetch} className={className} style={style} onPointerDown={onPointerDown}>
             {body}
           </Link>
         ) : (
-          <button key={key} type="button" className={className} style={style} aria-pressed={selected} onClick={onSelect}>
+          <button key={key} type="button" className={className} style={style} aria-pressed={selected} onClick={onSelect} onPointerDown={onPointerDown}>
             {body}
           </button>
         );

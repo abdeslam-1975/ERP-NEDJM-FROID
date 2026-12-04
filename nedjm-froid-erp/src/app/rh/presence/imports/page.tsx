@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { RhShell } from "@/components/rh/rh-shell";
 import { RhAlert } from "@/components/rh/rh-ui";
 import { AttendanceImportsManager } from "@/components/rh/attendance-imports-manager";
 import {
@@ -38,8 +37,8 @@ export default async function AttendanceImportsPage({
   ]);
 
   return (
-    <RhShell title="Imports de présences">
-      {batches.ok ? (
+    <>
+    {batches.ok ? (
         <AttendanceImportsManager
           key={`${lotId ?? ""}|${view}`}
           access={access.data}
@@ -55,6 +54,6 @@ export default async function AttendanceImportsPage({
       ) : (
         <RhAlert tone="danger">{batches.error}</RhAlert>
       )}
-    </RhShell>
+    </>
   );
 }

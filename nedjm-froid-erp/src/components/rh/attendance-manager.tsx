@@ -1676,7 +1676,7 @@ export function AttendanceManager({
       <div className="print:hidden">
         <AttendanceKpis
           snapshot={workshopSnapshot}
-          emptyLabel={loadedAt ? "Aucun pointage sur ce mois" : "Chargement du mois…"}
+          emptyLabel={loadedAt ? "Aucun pointage sur ce mois" : ""}
         />
       </div>
       <div className="hidden print:block">
@@ -2063,7 +2063,6 @@ export function AttendanceManager({
                   <div className="attendance-empty text-sm text-foreground/45">
                     <span className="inline-flex items-center gap-2">
                       <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand/30 border-t-brand" />
-                      Chargement…
                     </span>
                   </div>
                 </td>

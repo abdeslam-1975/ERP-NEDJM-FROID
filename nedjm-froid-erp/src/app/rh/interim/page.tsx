@@ -1,4 +1,3 @@
-import { RhShell } from "@/components/rh/rh-shell";
 import { InterimManager } from "@/components/rh/interim-manager";
 import { listAgencies, listInterimStatements } from "@/lib/actions/hr-interim";
 import { loadHrLookups } from "@/lib/actions/hr-lookups";
@@ -17,8 +16,7 @@ export default async function InterimPage({ searchParams }: { searchParams: Prom
     loadHrLookups(),
   ]);
   return (
-    <RhShell title="Intérim">
-      <InterimManager
+    <InterimManager
         initialAgencies={agencies.ok ? agencies.data : []}
         initialStatements={statements.ok ? statements.data : []}
         sites={lookups.sites}
@@ -27,6 +25,5 @@ export default async function InterimPage({ searchParams }: { searchParams: Prom
         canEdit={workspaceHasRole(workspace, HR_SALARY_VALUE_ROLES)}
         loadError={(!agencies.ok && agencies.error) || (!statements.ok && statements.error) || lookups.error || undefined}
       />
-    </RhShell>
   );
 }

@@ -1,4 +1,3 @@
-import { RhShell } from "@/components/rh/rh-shell";
 import { PayrollManager } from "@/components/rh/payroll-manager";
 import { listPayrollRuns, listPayrollSlips, loadPayrollIrgScales } from "@/lib/actions/hr-ops";
 import { listSites } from "@/lib/actions/sites";
@@ -24,8 +23,7 @@ export default async function PaiePage({
     listBulletinArchives(year, month),
   ]);
   return (
-    <RhShell title="Paie">
-      <PayrollManager
+    <PayrollManager
         initialSlips={slips.ok ? slips.data : []}
         initialRuns={runs.ok ? runs.data.runs : []}
         generationRequests={runs.ok ? runs.data.generation_requests : []}
@@ -43,6 +41,5 @@ export default async function PaiePage({
         bulletinArchives={archives}
         loadError={(!slips.ok && slips.error) || (!runs.ok && runs.error) || (!sites.ok && sites.error) || bulletin.error || (!irgScales.ok ? irgScales.error : undefined)}
       />
-    </RhShell>
   );
 }

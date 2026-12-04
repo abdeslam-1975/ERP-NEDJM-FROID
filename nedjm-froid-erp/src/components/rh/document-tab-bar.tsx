@@ -1,0 +1,60 @@
+"use client";
+
+import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { CalendarCheck, ClipboardList, FilePenLine, FileStack, Plane, Receipt, type LucideIcon } from "lucide-react";
+import { useUiLayout } from "@/components/layout/ui-layout-context";
+import { DocumentTypeCards } from "@/components/rh/document-type-cards";
+import { documentPath, type DocumentsTab } from "@/lib/hr/document-tabs";
+import type { DocumentCounts } from "@/lib/hr/document-screen";
+import { itemKey } from "@/lib/ui/registry";
+import { isKeyHidden } from "@/lib/ui/resolve";
+
+const CARDS: Array<{
+  tab: DocumentsTab;
+  title: string;
+  icon: LucideIcon;
+  color: string;
+  singular?: string;
+  plural?: string;
+  summary?: string;
+}> = [
+  { tab: "fiches", title: "Fiche de renseignements", icon: ClipboardList, color: "#6366f1", singular: "fiche", plural: "fiches" },
+  { tab: "contrats", title: "Contrat de travail", icon: FilePenLine, color: "#14b8a6", singular: "contrat", plural: "contrats" },
+  { tab: "missions", title: "Ordre de mission", icon: Plane, color: "#0ea5e9", singular: "ordre", plural: "ordres" },
+  { tab: "conges", title: "Titre de congé", icon: CalendarCheck, color: "#22a06b", singular: "titre", plural: "titres" },
+  { tab: "bulletins", title: "Bulletin de paie", icon: Receipt, color: "#f59e0b", summary: "Par période de paie" },
+  { tab: "autres", title: "Autres documents", icon: FileStack, color: "#8b5cf6", singular: "document", plural: "documents" },
+];
+
+function countLabel(count: number | null, singular: string, plural: string) {
+  if (count === null) return "—";
+  if (count === 0) return `Aucun ${singular}`;
+  return `${count.toLocaleString("fr-FR")} ${count > 1 ? plural : singular}`;
+}
+
+function cardHref(tab: DocumentsTab) {
+  return tab === "missions" ? documentPath("missions", { nouveau: "om" }) : documentPath(tab);
+}
+
+/** Document cards stay in the layout. The pressed card is selected before the register arrives. */
+export function DocumentTabBar({ counts }: { counts: DocumentCounts }) {
+  const pathname = usePathname();
+  const layout = useUiLayout();
+  const [pressed, setPressed] = useState<DocumentsTab | null>(null);
+  const routeTab = CARDS.find((card) => pathname === `/rh/documents/${card.tab}` || pathname.startsWith(`/rh/documents/${card.tab}/`))?.tab ?? null;
+  const selected = pressed && pressed !== routeTab ? pressed : routeTab;
+
+  const cards = CARDS.filter((card) => !isKeyHidden(layout, itemKey("hr_documents", card.tab))).map((card) => ({
+    key: card.tab,
+    title: card.title,
+    icon: card.icon,
+    color: card.color,
+    summary: card.summary ?? countLabel(counts[card.tab], card.singular ?? "document", card.plural ?? "documents"),
+    href: cardHref(card.tab),
+    prefetch: false,
+    selected: selected === card.tab,
+    onPointerDown: () => setPressed(card.tab),
+  }));
+  return <DocumentTypeCards cards={cards} />;
+}

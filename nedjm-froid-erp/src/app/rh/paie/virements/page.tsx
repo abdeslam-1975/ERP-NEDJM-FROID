@@ -1,4 +1,3 @@
-import { RhShell } from "@/components/rh/rh-shell";
 import { TransfersManager } from "@/components/rh/transfers-manager";
 import { listTransferBatches, listTransferDecisions } from "@/lib/actions/hr-transfers";
 import { loadHrLookups } from "@/lib/actions/hr-lookups";
@@ -42,8 +41,7 @@ export default async function TransfersPage({
   ]);
   const canEdit = workspace ? workspaceHasRole(workspace, HR_SALARY_VALUE_ROLES) : false;
   return (
-    <RhShell title="Virements des salaires">
-      <TransfersManager
+    <TransfersManager
         initialBatches={batches.ok ? batches.data : []}
         initialDecisions={decisions.ok ? decisions.data : []}
         highlightDecision={decision}
@@ -53,6 +51,5 @@ export default async function TransfersPage({
         canEdit={canEdit}
         loadError={(!batches.ok && batches.error) || (!decisions.ok && decisions.error) || lookups.error || undefined}
       />
-    </RhShell>
   );
 }

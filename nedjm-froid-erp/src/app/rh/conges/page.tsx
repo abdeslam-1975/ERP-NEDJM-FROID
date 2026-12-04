@@ -1,4 +1,3 @@
-import { RhShell } from "@/components/rh/rh-shell";
 import { LeaveManager } from "@/components/rh/leave-manager";
 import {
   listLeaveAdjustments,
@@ -24,8 +23,7 @@ export default async function LeavePage() {
   const canDecide = workspace ? workspaceHasRole(workspace, HR_SALARY_VALUE_ROLES) : false;
   const loadError = [requests, balances, adjustments, employees, kinds].find((r) => !r.ok);
   return (
-    <RhShell title="Congés & absences">
-      <LeaveManager
+    <LeaveManager
         initialRequests={requests.ok ? requests.data : []}
         initialBalances={balances.ok ? balances.data : []}
         initialAdjustments={adjustments.ok ? adjustments.data : []}
@@ -35,6 +33,5 @@ export default async function LeavePage() {
         canRequest={Boolean(workspace)}
         loadError={loadError && !loadError.ok ? loadError.error : undefined}
       />
-    </RhShell>
   );
 }

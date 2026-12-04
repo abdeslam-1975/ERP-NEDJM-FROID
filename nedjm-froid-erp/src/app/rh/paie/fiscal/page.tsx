@@ -1,4 +1,3 @@
-import { RhShell } from "@/components/rh/rh-shell";
 import { PayrollManager } from "@/components/rh/payroll-manager";
 import { listPayrollRuns, listPayrollSlips, loadPayrollIrgScales } from "@/lib/actions/hr-ops";
 import { listSites } from "@/lib/actions/sites";
@@ -22,8 +21,7 @@ export default async function FiscalPage({
     loadPayrollIrgScales({ year, month }),
   ]);
   return (
-    <RhShell title="Retenue IRG">
-      <PayrollManager
+    <PayrollManager
         initialSlips={slips.ok ? slips.data : []}
         initialRuns={runs.ok ? runs.data.runs : []}
         chainDecisionId={runs.ok ? runs.data.chain_decision_id : null}
@@ -39,6 +37,5 @@ export default async function FiscalPage({
         irgScales={irgScales.ok ? irgScales.data : null}
         loadError={(!slips.ok && slips.error) || (!runs.ok && runs.error) || (!sites.ok && sites.error) || bulletin.error || (!irgScales.ok ? irgScales.error : undefined)}
       />
-    </RhShell>
   );
 }

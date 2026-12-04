@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { RhShell } from "@/components/rh/rh-shell";
 import { RhAlert } from "@/components/rh/rh-ui";
 import { LegalWatchManager } from "@/components/rules/legal-watch-manager";
 import { getLegalWatchAccess, getLegalWatchWorkspace } from "@/lib/actions/legal-watch";
@@ -17,12 +16,12 @@ export default async function LegalWatchPage({ searchParams }: { searchParams: P
   const tab = (TABS as readonly string[]).includes(sp.onglet ?? "") ? (sp.onglet as (typeof TABS)[number]) : "textes";
 
   return (
-    <RhShell title="Veille juridique">
-      {workspace.ok ? (
+    <>
+    {workspace.ok ? (
         <LegalWatchManager workspace={workspace.data} access={access.data} initialTab={tab} />
       ) : (
         <RhAlert tone="danger">{workspace.error}</RhAlert>
       )}
-    </RhShell>
+    </>
   );
 }

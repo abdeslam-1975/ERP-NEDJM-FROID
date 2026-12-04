@@ -1,9 +1,6 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { useUiLayout } from "@/components/layout/ui-layout-context";
-import { isKeyHidden } from "@/lib/ui/resolve";
-import { itemKey } from "@/lib/ui/registry";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,14 +10,10 @@ import {
   ClipboardList,
   Eye,
   ExternalLink,
-  FilePenLine,
-  FileStack,
   Pencil,
   Plane,
   Plus,
   Printer,
-  Loader2,
-  Receipt,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -89,14 +82,6 @@ import {
   type MissionDraft,
 } from "@/components/rh/mission-order-dialog";
 import { LeaveTitleDialog, emptyLeaveTitleDraft, type LeaveTitleDraft } from "@/components/rh/leave-title-dialog";
-import { DocumentTypeCards, type DocumentTypeCard } from "@/components/rh/document-type-cards";
-
-function openDocumentCards(
-  open: (id: DocumentsTab) => boolean,
-  cards: Array<DocumentTypeCard & { tab: DocumentsTab }>,
-) {
-  return cards.filter((card) => open(card.tab));
-}
 import { Button } from "@/components/ui/button";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
 import { useScreenFilter } from "@/components/rh/screen-filter-bar";
@@ -295,12 +280,6 @@ function isPageRegister(tab: DocumentsTab) {
   return tab === "contrats" || tab === "bulletins";
 }
 
-function countLabel(count: number | null, singular: string, plural: string) {
-  if (count === null) return "—";
-  if (count === 0) return `Aucun ${singular}`;
-  return `${count.toLocaleString("fr-FR")} ${count > 1 ? plural : singular}`;
-}
-
 function documentYear(value: string | null | undefined) {
   const year = (value ?? "").slice(0, 4);
   return /^\d{4}$/.test(year) ? year : "";
@@ -365,7 +344,6 @@ export function DocumentsManager({
   sites,
   catalogs,
   contracts,
-  contractCount,
   company,
   letterheadUrl = null,
   employeeFields,
@@ -373,10 +351,8 @@ export function DocumentsManager({
   ficheSettings,
   openMission = false,
   initialTab = "missions",
-  counts,
   register = null,
   customRegister = null,
-  customCount = null,
   openTitleId,
   loadError,
   allowPastMissions = false,
@@ -387,7 +363,6 @@ export function DocumentsManager({
   sites: readonly SiteOpt[];
   catalogs: CatalogItem[];
   contracts: MissionContractHint[];
-  contractCount: number | null;
   /** Company identity: document references and default « donneur d'ordre » / « fait à ». */
   company: HrCompanyProfile;
   letterheadUrl?: string | null;
@@ -397,13 +372,10 @@ export function DocumentsManager({
   ficheSettings: HrFicheSettings;
   openMission?: boolean;
   initialTab?: DocumentsTab;
-  /** Head counts of every register, so a card stays honest without loading the other documents. */
-  counts?: Partial<Record<DocumentsTab, number | null>>;
   /** Contracts or payslips register of `initialTab`, rendered by the page. */
   register?: ReactNode;
   /** Register of the documents created from the interface (« Autres documents »). */
   customRegister?: ReactNode;
-  customCount?: number | null;
   /** LEAVE correspondence whose titre de congé opens on arrival. */
   openTitleId?: string;
   loadError?: string;
@@ -431,14 +403,6 @@ export function DocumentsManager({
   const [error, setError] = useState<string | null>(loadError ?? null);
   const [info, setInfo] = useState<string | null>(null);
   const [pointageHref, setPointageHref] = useState<string | null>(null);
-  const [, startNavigation] = useTransition();
-  const layout = useUiLayout();
-  const documentOpen = (id: DocumentsTab) => !isKeyHidden(layout, itemKey("hr_documents", id));
-
-  function selectTab(next: DocumentsTab) {
-    if (next === tab) return;
-    startNavigation(() => router.push(documentPath(next), { scroll: false }));
-  }
 
   function closeMission() {
     setMissionOpen(false);
@@ -1046,17 +1010,20 @@ export function DocumentsManager({
     screen: "rh.documents.missions",
     rows: omRows,
     describe: (row) => describeCorrespondence(row, "Année de la mission"),
+    enabled: tab === "missions",
   });
   const leaveTitleFilter = useScreenFilter({
     screen: "rh.documents.conges",
     rows: leaveRows,
     describe: (row) => describeCorrespondence(row, "Année du titre"),
+    enabled: tab === "conges",
   });
   const ficheEmployees = employees.filter((row) => row.fiche_done_at);
   const ficheFilter = useScreenFilter({
     screen: "rh.documents.fiches",
     rows: ficheEmployees,
     describe: describeFicheEmployee,
+    enabled: tab === "fiches",
   });
   const ficheRows = [...ficheFilter.rows].sort(
     ficheSort === "hired" ? compareByHired : ficheSort === "alpha" ? compareByName : compareBySerial,
@@ -1069,77 +1036,6 @@ export function DocumentsManager({
 
   return (
     <div className="space-y-5">
-      <DocumentTypeCards
-        cards={openDocumentCards(documentOpen, [
-          {
-            key: "fiches",
-            tab: "fiches",
-            title: "Fiche de renseignements",
-            icon: ClipboardList,
-            color: "#6366f1",
-            summary: countLabel(counts?.fiches ?? ficheEmployees.length, "fiche", "fiches"),
-            selected: tab === "fiches",
-            onSelect: () => selectTab("fiches"),
-          },
-          {
-            key: "contrat",
-            tab: "contrats",
-            title: "Contrat de travail",
-            icon: FilePenLine,
-            color: "#14b8a6",
-            summary: countLabel(counts?.contrats ?? contractCount, "contrat", "contrats"),
-            selected: tab === "contrats",
-            onSelect: () => selectTab("contrats"),
-          },
-          {
-            key: "missions",
-            tab: "missions",
-            title: "Ordre de mission",
-            icon: Plane,
-            color: "#0ea5e9",
-            summary: countLabel(counts?.missions ?? omRows.length, "ordre", "ordres"),
-            selected: tab === "missions",
-            onSelect: () => {
-              if (tab === "missions") {
-                newMission();
-                return;
-              }
-              setTab("missions");
-              startNavigation(() => router.push(documentPath("missions", { nouveau: "om" }), { scroll: false }));
-            },
-          },
-          {
-            key: "conges",
-            tab: "conges",
-            title: "Titre de congé",
-            icon: CalendarCheck,
-            color: "#22a06b",
-            summary: countLabel(counts?.conges ?? leaveRows.length, "titre", "titres"),
-            selected: tab === "conges",
-            onSelect: () => selectTab("conges"),
-          },
-          {
-            key: "bulletin",
-            tab: "bulletins",
-            title: "Bulletin de paie",
-            icon: Receipt,
-            color: "#f59e0b",
-            summary: "Par période de paie",
-            selected: tab === "bulletins",
-            onSelect: () => selectTab("bulletins"),
-          },
-          {
-            key: "autres",
-            tab: "autres",
-            title: "Autres documents",
-            icon: FileStack,
-            color: "#8b5cf6",
-            summary: countLabel(counts?.autres ?? customCount, "document", "documents"),
-            selected: tab === "autres",
-            onSelect: () => selectTab("autres"),
-          },
-        ])}
-      />
       {error ? <RhAlert tone="danger">{error}</RhAlert> : null}
       {info && !error ? (
         <RhAlert tone="success">
@@ -1156,17 +1052,7 @@ export function DocumentsManager({
       ) : null}
 
       {isPageRegister(tab) ? (
-        tab === initialTab && register ? (
-          register
-        ) : (
-          <div
-            role="status"
-            className="flex items-center justify-center gap-2 rounded-2xl border border-border/60 bg-surface px-4 py-16 text-sm text-foreground/55"
-          >
-            <Loader2 className="size-4 animate-spin" aria-hidden />
-            Chargement du registre…
-          </div>
-        )
+        register
       ) : tab === "autres" ? (
         customRegister
       ) : tab === "missions" ? (

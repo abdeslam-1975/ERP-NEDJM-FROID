@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { RhShell } from "@/components/rh/rh-shell";
 import { ExternalOperationsManager } from "@/components/rh/external-operations-manager";
 import { getExternalAccess, listExternalOperations } from "@/lib/actions/hr-external-ops";
 import { loadHrLookups } from "@/lib/actions/hr-lookups";
@@ -27,8 +26,7 @@ export default async function ExternalOperationsPage({
       : Promise.resolve({ data: [] as { id: string; matricule: string | null; last_name: string | null; first_name: string | null }[] }),
   ]);
   return (
-    <RhShell title="Opérations externes">
-      <ExternalOperationsManager
+    <ExternalOperationsManager
         operations={operations.ok ? operations.data : []}
         access={access.data}
         sites={lookups.sites}
@@ -39,6 +37,5 @@ export default async function ExternalOperationsPage({
         year={year}
         loadError={(!operations.ok && operations.error) || lookups.error || undefined}
       />
-    </RhShell>
   );
 }
