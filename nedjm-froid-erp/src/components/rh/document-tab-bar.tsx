@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { CalendarCheck, ClipboardList, FilePenLine, FileStack, Plane, Receipt, type LucideIcon } from "lucide-react";
 import { useUiLayout } from "@/components/layout/ui-layout-context";
 import { DocumentTypeCards } from "@/components/rh/document-type-cards";
@@ -40,9 +40,13 @@ function cardHref(tab: DocumentsTab) {
 /** Document cards stay in the layout. The pressed card is selected before the register arrives. */
 export function DocumentTabBar({ counts }: { counts: DocumentCounts }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const warmed = useRef(new Set<string>());
   const layout = useUiLayout();
   const [pressed, setPressed] = useState<DocumentsTab | null>(null);
-  const routeTab = CARDS.find((card) => pathname === `/rh/documents/${card.tab}` || pathname.startsWith(`/rh/documents/${card.tab}/`))?.tab ?? null;
+  const routeTab =
+    CARDS.find((card) => pathname === `/rh/documents/${card.tab}` || pathname.startsWith(`/rh/documents/${card.tab}/`))?.tab ??
+    (pathname === "/rh/documents" ? "missions" : null);
   const selected = pressed && pressed !== routeTab ? pressed : routeTab;
 
   const cards = CARDS.filter((card) => !isKeyHidden(layout, itemKey("hr_documents", card.tab))).map((card) => ({
@@ -55,6 +59,12 @@ export function DocumentTabBar({ counts }: { counts: DocumentCounts }) {
     prefetch: false,
     selected: selected === card.tab,
     onPointerDown: () => setPressed(card.tab),
+    onPointerEnter: () => {
+      const href = cardHref(card.tab);
+      if (warmed.current.has(href)) return;
+      warmed.current.add(href);
+      router.prefetch(href, { kind: "full" as never });
+    },
   }));
   return <DocumentTypeCards cards={cards} />;
 }

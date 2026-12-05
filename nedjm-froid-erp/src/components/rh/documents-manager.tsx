@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -37,6 +37,7 @@ import { COMPLETION_LABELS } from "@/lib/hr/fiche-completion";
 import { valuesFromFicheRecord } from "@/lib/hr/employee-field-utils";
 import type { HrFicheSettings } from "@/lib/hr/fiche-settings";
 import { emptyFicheValues, ficheWindowValues, valuesFromFiche } from "@/components/rh/employee-fiche-save";
+import { loadDocumentExtras, type DocumentExtras } from "@/lib/actions/hr-document-extras";
 import { documentPath, type DocumentsTab } from "@/lib/hr/document-tabs";
 
 const EmployeeCardPreview = dynamic(() =>
@@ -340,22 +341,22 @@ function describeFicheEmployee(row: HrEmployeeRow): FilterRow {
 export function DocumentsManager({
   files,
   correspondences,
-  employees,
-  sites,
-  catalogs,
-  contracts,
+  employees: employeesProp,
+  sites: sitesProp,
+  catalogs: catalogsProp,
+  contracts: contractsProp,
   company,
-  letterheadUrl = null,
-  employeeFields,
-  ficheCatalogs,
-  ficheSettings,
+  letterheadUrl: letterheadProp = null,
+  employeeFields: fieldsProp,
+  ficheCatalogs: ficheCatalogsProp,
+  ficheSettings: ficheSettingsProp,
   openMission = false,
   initialTab = "missions",
   register = null,
   customRegister = null,
   openTitleId,
   loadError,
-  allowPastMissions = false,
+  allowPastMissions: allowPastProp = false,
 }: {
   files: HrFileRow[];
   correspondences: HrCorrespondenceRow[];
@@ -403,6 +404,27 @@ export function DocumentsManager({
   const [error, setError] = useState<string | null>(loadError ?? null);
   const [info, setInfo] = useState<string | null>(null);
   const [pointageHref, setPointageHref] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<DocumentExtras | null>(null);
+  const employees = loaded?.employees.length ? loaded.employees : employeesProp;
+  const sites = loaded?.sites ?? sitesProp;
+  const catalogs = loaded?.catalogs ?? catalogsProp;
+  const contracts = loaded?.contracts.length ? loaded.contracts : contractsProp;
+  const letterheadUrl = loaded?.letterheadUrl ?? letterheadProp;
+  const employeeFields = loaded?.employeeFields.length ? loaded.employeeFields : fieldsProp;
+  const ficheCatalogs = loaded?.ficheCatalogs.length ? loaded.ficheCatalogs : ficheCatalogsProp;
+  const ficheSettings = loaded?.ficheSettings ?? ficheSettingsProp;
+  const allowPastMissions = loaded?.allowPastMissions ?? allowPastProp;
+
+  useEffect(() => {
+    if (tab !== "fiches" && tab !== "missions" && tab !== "conges") return;
+    let cancel = false;
+    loadDocumentExtras(tab).then((extra) => {
+      if (!cancel) setLoaded(extra);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [tab]);
 
   function closeMission() {
     setMissionOpen(false);

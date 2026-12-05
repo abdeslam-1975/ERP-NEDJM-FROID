@@ -1,12 +1,18 @@
-import { redirect } from "next/navigation";
+import { DocumentsFrame } from "@/app/rh/documents/documents-frame";
+import { loadDocumentScreen } from "@/lib/hr/document-screen";
 import { documentPath, isDocumentsTab } from "@/lib/hr/document-tabs";
+import { redirect } from "next/navigation";
 
+/** The register opens here. A redirect would leave the page blank for a second round trip. */
 export default async function DocumentsPage({
   searchParams,
 }: {
   searchParams: Promise<{ onglet?: string; nouveau?: string; titre?: string; year?: string; month?: string }>;
 }) {
   const sp = await searchParams;
-  const tab = isDocumentsTab(sp.onglet) ? sp.onglet : "missions";
-  redirect(documentPath(tab, { nouveau: sp.nouveau, titre: sp.titre, year: sp.year, month: sp.month }));
+  if (sp.onglet && isDocumentsTab(sp.onglet) && sp.onglet !== "missions") {
+    redirect(documentPath(sp.onglet, { nouveau: sp.nouveau, titre: sp.titre, year: sp.year, month: sp.month }));
+  }
+  const data = await loadDocumentScreen("missions");
+  return <DocumentsFrame data={data} nouveau={sp.nouveau} titre={sp.titre} />;
 }

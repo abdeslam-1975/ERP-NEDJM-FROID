@@ -388,7 +388,17 @@ export function ContractsManager({
   const [scan, setScan] = useState<(ContractPdfScan & { warnings: string[]; matched: boolean }) | null>(null);
   const [showOriginal, setShowOriginal] = useState(true);
   const [asgRows, setAsgRows] = useState(assignments);
+  const [seenAssignments, setSeenAssignments] = useState(assignments);
+  if (seenAssignments !== assignments) {
+    setSeenAssignments(assignments);
+    setAsgRows(assignments);
+  }
   const [catalogs, setCatalogs] = useState(initialCatalogs);
+  const [seenCatalogs, setSeenCatalogs] = useState(initialCatalogs);
+  if (seenCatalogs !== initialCatalogs) {
+    setSeenCatalogs(initialCatalogs);
+    setCatalogs(initialCatalogs);
+  }
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm());
   const [selectedLines, setSelectedLines] = useState<Record<string, SelectedSalaryLine>>({});

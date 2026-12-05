@@ -1,12 +1,9 @@
 import { cache } from "react";
 import { getHrCompanyProfile } from "@/lib/actions/hr-company";
-import { listMissionContractHints } from "@/lib/actions/hr-contracts";
 import { listCustomDocDefs, listIssuedCustomDocs } from "@/lib/actions/hr-custom-docs";
 import { listHrCorrespondences, listHrFiles } from "@/lib/actions/hr-documents";
-import { listHrEmployeeFields, listHrEmployeeRows } from "@/lib/actions/hr-employees";
-import { getHrFicheSettings } from "@/lib/actions/hr-fiche";
+import { listHrEmployeeRows } from "@/lib/actions/hr-employees";
 import { loadHrLookups } from "@/lib/actions/hr-lookups";
-import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import type { CatalogItem } from "@/lib/actions/hr-catalogs";
 import type { HrCorrespondenceRow, HrFileRow } from "@/lib/actions/hr-documents";
 import type { CustomDocRow, IssuedCustomDoc } from "@/lib/actions/hr-custom-docs";
@@ -70,36 +67,25 @@ export const loadDocumentCounts = cache(async function loadDocumentCounts(): Pro
 /** One document register: its own rows, plus the counts shown on the other cards. */
 export async function loadDocumentScreen(tab: DocumentsTab): Promise<DocumentScreenData> {
   const counts = await loadDocumentCounts();
-  const needsPeople = tab === "fiches" || tab === "missions" || tab === "conges" || tab === "autres";
-  const needsLookups = tab === "fiches" || tab === "missions" || tab === "conges" || tab === "autres";
-  const needsContracts = tab === "missions" || tab === "conges";
+  // The table waits only on its own rows. Dialog data (people, sites, completion) follows in the browser.
+  const needsPeople = tab === "fiches" || tab === "autres";
   const needsCompany = tab === "missions" || tab === "conges";
-  const needsFiche = tab === "fiches" || tab === "missions";
 
-  const [files, correspondences, employees, lookups, hints, company, fiche, fields, customDefs, issued, workspace] =
-    await Promise.all([
-      tab === "fiches" ? listHrFiles("FICHE_RENSEIGNEMENTS") : Promise.resolve({ ok: true as const, data: [] }),
-      tab === "missions"
-        ? listHrCorrespondences("OM")
-        : tab === "conges"
-          ? listHrCorrespondences("LEAVE")
-          : Promise.resolve({ ok: true as const, data: [] }),
-      needsPeople
-        ? listHrEmployeeRows(
-            tab === "fiches"
-              ? { withCompletion: true, completedOnly: true }
-              : { picker: true },
-          )
-        : Promise.resolve({ ok: true as const, data: [] as HrEmployeeRow[] }),
-      needsLookups ? loadHrLookups() : Promise.resolve(null),
-      needsContracts ? listMissionContractHints() : Promise.resolve({ ok: true as const, data: [] }),
-      needsCompany ? getHrCompanyProfile() : Promise.resolve(null),
-      needsFiche ? getHrFicheSettings() : Promise.resolve(null),
-      tab === "fiches" ? listHrEmployeeFields() : Promise.resolve({ ok: true as const, data: [] as HrEmployeeField[] }),
-      tab === "autres" ? listCustomDocDefs() : Promise.resolve(null),
-      tab === "autres" ? listIssuedCustomDocs() : Promise.resolve({ ok: true as const, data: [] as IssuedCustomDoc[] }),
-      tab === "missions" ? getWorkspaceProfile() : Promise.resolve(null),
-    ]);
+  const [files, correspondences, employees, lookups, company, customDefs, issued] = await Promise.all([
+    tab === "fiches" ? listHrFiles("FICHE_RENSEIGNEMENTS") : Promise.resolve({ ok: true as const, data: [] as HrFileRow[] }),
+    tab === "missions"
+      ? listHrCorrespondences("OM")
+      : tab === "conges"
+        ? listHrCorrespondences("LEAVE")
+        : Promise.resolve({ ok: true as const, data: [] as HrCorrespondenceRow[] }),
+    needsPeople
+      ? listHrEmployeeRows(tab === "fiches" ? { completedOnly: true } : { picker: true })
+      : Promise.resolve({ ok: true as const, data: [] as HrEmployeeRow[] }),
+    tab === "autres" ? loadHrLookups() : Promise.resolve(null),
+    needsCompany ? getHrCompanyProfile() : Promise.resolve(null),
+    tab === "autres" ? listCustomDocDefs() : Promise.resolve(null),
+    tab === "autres" ? listIssuedCustomDocs() : Promise.resolve({ ok: true as const, data: [] as IssuedCustomDoc[] }),
+  ]);
 
   const catalogs = lookups?.catalogs ?? [];
   const sites = lookups?.sites ?? [];
@@ -108,10 +94,7 @@ export async function loadDocumentScreen(tab: DocumentsTab): Promise<DocumentScr
     !correspondences.ok ? correspondences.error : undefined,
     !employees.ok ? employees.error : undefined,
     lookups?.error,
-    !hints.ok ? hints.error : undefined,
     company && !company.ok ? company.error : undefined,
-    fiche && !fiche.ok ? fiche.error : undefined,
-    !fields.ok ? fields.error : undefined,
   ].filter((item): item is string => Boolean(item));
 
   const customError =
@@ -127,19 +110,19 @@ export async function loadDocumentScreen(tab: DocumentsTab): Promise<DocumentScr
     employees: employees.ok ? employees.data : [],
     sites,
     catalogs,
-    contracts: hints.ok ? hints.data : [],
+    contracts: [],
     company: company && company.ok ? company.data.profile : EMPTY_COMPANY_PROFILE,
-    letterheadUrl: fiche && fiche.ok ? fiche.data.letterhead_url : null,
-    employeeFields: fields.ok ? fields.data : [],
+    letterheadUrl: null,
+    employeeFields: [],
     ficheCatalogs: mergeAffectationCatalog(catalogs, sites),
-    ficheSettings: fiche && fiche.ok ? fiche.data : DEFAULT_FICHE_SETTINGS,
+    ficheSettings: DEFAULT_FICHE_SETTINGS,
     customDefs:
       customDefs && customDefs.ok
         ? customDefs.data.defs.filter((def) => def.is_active && def.approved_version != null)
         : [],
     issued: issued.ok ? issued.data : [],
     customError,
-    allowPastMissions: workspace?.isSuperAdmin === true,
+    allowPastMissions: false,
     loadError: errors[0] || customError,
   };
 }

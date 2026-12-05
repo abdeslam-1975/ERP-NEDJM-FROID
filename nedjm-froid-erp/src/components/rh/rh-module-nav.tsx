@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useId, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   ArrowUpRight,
@@ -51,8 +51,19 @@ function useRhNav() {
 }
 
 /** Sections of the HR module, shown in the top bar. */
+function useWarmLink() {
+  const router = useRouter();
+  const warmed = useRef(new Set<string>());
+  return (href: string) => {
+    if (warmed.current.has(href)) return;
+    warmed.current.add(href);
+    router.prefetch(href, { kind: "full" as never });
+  };
+}
+
 export function RhSectionTabs() {
   const { sections, tabs, current, pathname } = useRhNav();
+  const warm = useWarmLink();
   const [pressed, setPressed] = useState<string | null>(null);
   const pending = pressed && pressed.split("?")[0] !== pathname ? pressed : null;
   const { start } = useArrange();
@@ -93,6 +104,7 @@ export function RhSectionTabs() {
               <Link
                 href={first.href ?? "/rh"}
                 prefetch={false}
+                onPointerEnter={() => warm(first.href ?? "/rh")}
                 onPointerDown={() => setPressed(first.href ?? "/rh")}
                 title={section.titleAr}
                 aria-current={active ? "page" : undefined}
@@ -126,6 +138,7 @@ export function RhSectionTabs() {
 /** Pages of the current section, as a second row under the top bar (or the arrange editor while arranging). */
 export function RhSubTabs() {
   const { activeKey, current, pathname } = useRhNav();
+  const warm = useWarmLink();
   const [pressed, setPressed] = useState<string | null>(null);
   const pending = pressed && pressed.split("?")[0] !== pathname ? pressed : null;
   const { active: arranging } = useArrange();
@@ -149,6 +162,7 @@ export function RhSubTabs() {
             <Link
               href={item.href ?? "/rh"}
               prefetch={false}
+              onPointerEnter={() => warm(item.href ?? "/rh")}
               onPointerDown={() => setPressed(item.href ?? "/rh")}
               aria-current={active ? "page" : undefined}
               className={cn(
