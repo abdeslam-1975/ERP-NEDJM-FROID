@@ -1,4 +1,4 @@
-import { DocumentsFrame } from "@/app/rh/documents/documents-frame";
+import { DocumentsFrame } from "@/app/(erp)/rh/documents/documents-frame";
 import { loadDocumentScreen } from "@/lib/hr/document-screen";
 
 export const dynamic = "force-dynamic";

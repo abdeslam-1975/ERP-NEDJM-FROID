@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useSyncExternalStore, useTransition } from "react";
+import { warmInTurn, warmRoute } from "@/components/layout/warm-route";
 import { motion } from "motion/react";
 import { useTheme } from "next-themes";
 import {
@@ -85,7 +86,8 @@ export function Sidebar({
   const router = useRouter();
   const layout = useUiLayout();
   useEffect(() => {
-    router.prefetch("/rh", { kind: "full" as never });
+    const prefetch = (href: string) => router.prefetch(href, { kind: "full" as never });
+    return warmInTurn(prefetch, ["/rh"]);
   }, [router]);
   const { active: arranging } = useArrange();
   const navGroups = useMemo(() => resolveNav(layout), [layout]);
@@ -155,7 +157,7 @@ export function Sidebar({
                   <li key={item.key}>
                     <Link
                       href={item.href}
-                      prefetch
+                      onPointerEnter={() => warmRoute((href) => router.prefetch(href, { kind: "full" as never }), item.href)}
                       title={collapsed ? item.label : item.labelAr}
                       aria-current={active ? "page" : undefined}
                       className={cn(

@@ -1,7 +1,5 @@
 import { AccueilVitrine } from "@/components/dashboard/accueil-vitrine";
 import { AppShell } from "@/components/layout/app-shell";
-import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
-import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +14,6 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const workspace = await getWorkspaceProfile();
-  if (!workspace) redirect("/login");
   const { error } = await searchParams;
   const notice = error ? REDIRECT_NOTICES[error] : undefined;
 

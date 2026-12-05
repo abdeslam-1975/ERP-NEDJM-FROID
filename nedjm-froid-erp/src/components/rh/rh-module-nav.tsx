@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { warmInTurn, warmRoute } from "@/components/layout/warm-route";
 import { motion } from "motion/react";
 import {
   ArrowUpRight,
@@ -53,17 +54,19 @@ function useRhNav() {
 /** Sections of the HR module, shown in the top bar. */
 function useWarmLink() {
   const router = useRouter();
-  const warmed = useRef(new Set<string>());
-  return (href: string) => {
-    if (warmed.current.has(href)) return;
-    warmed.current.add(href);
-    router.prefetch(href, { kind: "full" as never });
-  };
+  return (href: string) => warmRoute((target) => router.prefetch(target, { kind: "full" as never }), href);
 }
 
 export function RhSectionTabs() {
   const { sections, tabs, current, pathname } = useRhNav();
+  const router = useRouter();
   const warm = useWarmLink();
+  const targetKey = sections.map((section) => section.items[0]?.href ?? "").filter(Boolean).join("|");
+  useEffect(() => {
+    const prefetch = (href: string) => router.prefetch(href, { kind: "full" as never });
+    const hrefs = targetKey.split("|").filter((href) => href.split("?")[0] !== pathname);
+    return warmInTurn(prefetch, hrefs);
+  }, [pathname, router, targetKey]);
   const [pressed, setPressed] = useState<string | null>(null);
   const pending = pressed && pressed.split("?")[0] !== pathname ? pressed : null;
   const { start } = useArrange();
@@ -138,7 +141,14 @@ export function RhSectionTabs() {
 /** Pages of the current section, as a second row under the top bar (or the arrange editor while arranging). */
 export function RhSubTabs() {
   const { activeKey, current, pathname } = useRhNav();
+  const router = useRouter();
   const warm = useWarmLink();
+  const targetKey = current?.items.map((item) => item.href ?? "").filter(Boolean).join("|") ?? "";
+  useEffect(() => {
+    const prefetch = (href: string) => router.prefetch(href, { kind: "full" as never });
+    const hrefs = targetKey.split("|").filter((href) => href && href.split("?")[0] !== pathname);
+    return warmInTurn(prefetch, hrefs);
+  }, [pathname, router, targetKey]);
   const [pressed, setPressed] = useState<string | null>(null);
   const pending = pressed && pressed.split("?")[0] !== pathname ? pressed : null;
   const { active: arranging } = useArrange();
