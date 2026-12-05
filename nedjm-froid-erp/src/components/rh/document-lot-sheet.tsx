@@ -317,7 +317,7 @@ export function DocumentLotSheet({
         </div>
         <button
           type="button"
-          onClick={submit}
+          onClick={() => submit()}
           disabled={pending}
           className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm shadow-brand/20 hover:bg-brand-hover disabled:opacity-50"
         >
