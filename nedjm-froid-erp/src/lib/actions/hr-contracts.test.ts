@@ -12,7 +12,7 @@ vi.mock("@/lib/hr/payroll-input-signal", () => ({
   signalPayrollInputChange: async () => ({ ok: true, data: { flagged_runs: 0, generation_decision: null } }),
 }));
 
-import { deleteHrContract, upsertHrContract } from "./hr-contracts";
+import { deleteHrContract, renewHrContract, upsertHrContract } from "./hr-contracts";
 
 const ID = "33333333-3333-4333-8333-333333333333";
 const AGENCY = "11111111-1111-4111-8111-111111111111";
@@ -133,6 +133,79 @@ describe("upsertHrContract — principal contract", () => {
     const r = await upsertHrContract({ ...base, affectation_principale: true, contract_type_code: "CDD" });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toMatch(/Un seul contrat principal/);
+  });
+});
+
+describe("renewHrContract", () => {
+  const source = {
+    id: PREVIOUS,
+    employee_id: base.employee_id,
+    site_id: base.site_id,
+    activity_code_id: base.activity_code_id,
+    contract_type_code: "CDD",
+    work_regime_code: null,
+    cnas_regime_code: null,
+    poste_ar: null,
+    poste_fr: "Frigoriste",
+    qualification_code: null,
+    poste_id: null,
+    grade: null,
+    agency_id: null,
+    interim_daily_rate: null,
+    affectation_principale: true,
+    salaire_base_monthly: 30000,
+    salaire_net_ref_monthly: 45000,
+    salaire_net_recup_monthly: null,
+    start_date: "2026-01-01",
+    end_date: "2026-08-31",
+    status: "ACTIVE",
+    client_contract_id: null,
+    client_terms: null,
+  };
+
+  it("keeps the ending contract and creates the next one with a new number", async () => {
+    h.fake = createSupabaseFake({
+      onQuery: (q) => {
+        if (q.table === "hr_employees") return { data: { fiche_done_at: "2026-01-01" }, error: null };
+        if (q.table === "hr_contracts") return { data: [source], error: null };
+        if (q.table === "hr_salary_assignments" && q.op === "select") {
+          return { data: [{ rubrique_id: AGENCY, amount: 1000, unit: "month", period_scope: "WORK" }], error: null };
+        }
+        return { data: q.single ? null : [], error: null };
+      },
+      onRpc: (r) => {
+        if (r.fn === "hr_contract_assign_number") return { data: "2026/009", error: null };
+        if (r.fn === "hr_contract_save") return { data: ID, error: null };
+        return { data: null, error: null };
+      },
+    });
+    const r = await renewHrContract({
+      employee_id: base.employee_id,
+      start_date: "2026-09-01",
+      end_date: "2027-08-31",
+      salaire_net_ref_monthly: 48000,
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.contract_number).toBe("2026/009");
+    expect(r.data.closed_end).toBe("2026-08-31");
+    expect(r.data.kept_end).toBe(true);
+    expect(saveArgs()).toMatchObject({
+      p_id: null,
+      p_close: [{ id: PREVIOUS, end_date: "2026-08-31" }],
+    });
+    expect(saveArgs().p_payload).toMatchObject({
+      start_date: "2026-09-01",
+      end_date: "2027-08-31",
+      poste_fr: "Frigoriste",
+      salaire_net_ref_monthly: 48000,
+      status: "ACTIVE",
+    });
+    expect(saveArgs().p_payload).not.toHaveProperty("id");
+    const copied = h.fake!.queries.find((q) => q.table === "hr_salary_assignments" && q.op === "insert");
+    expect(copied?.payload).toEqual([
+      expect.objectContaining({ contract_id: ID, rubrique_id: AGENCY, amount: 1000, period_scope: "WORK" }),
+    ]);
   });
 });
 

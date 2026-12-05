@@ -1,0 +1,954 @@
+"use client";
+
+import { cloneElement, isValidElement, useId, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, Trash2, X } from "lucide-react";
+import { DayMonthYearField } from "@/components/rh/day-month-year-field";
+import { produceDocumentLot } from "@/lib/actions/hr-document-lot";
+import { typedDigits } from "@/lib/hr/day-first-date";
+import { eligibleEmployeeIds, lotCrew, lotHeadcount, lotPeriods, lotSpan, pickRenewalSource, suggestContractDates, type LotDateSpan, type LotKind, type LotSpan } from "@/lib/hr/document-lot";
+import { calendarDays } from "@/lib/hr/leave";
+import { showsMissionAffectation, showsMissionPoste, type PointageCode } from "@/lib/hr/mission-order";
+import { cn } from "@/lib/utils";
+
+export type LotEmployee = {
+  id: string;
+  matricule: string;
+  last_name: string;
+  first_name: string;
+  last_name_ar: string | null;
+  first_name_ar: string | null;
+  fiche: boolean;
+};
+
+export type LotContractOption = {
+  id: string;
+  employee_id: string;
+  contract_number: string | null;
+  start_date: string;
+  end_date: string | null;
+  status: string;
+  affectation_principale: boolean;
+  poste_fr: string | null;
+  salaire_base_monthly: number;
+  salaire_net_ref_monthly: number;
+  site_name: string;
+};
+
+type LeaveKind = { code: string; fr: string; ar: string };
+type SiteOption = { id: string; name_fr: string };
+
+type Draft = {
+  key: string;
+  kind: "" | LotKind;
+  employee_id: string;
+  /** Workers who each receive one copy. Absent means the single employee_id still applies. */
+  crew?: string[];
+  /** How many copies a mission or a leave produces. A contract ignores this and stays at one. */
+  count?: number;
+  /** `periods` repeats the dates for one worker. `workers` repeats the worker for one pair of dates. */
+  span?: LotSpan;
+  periods?: LotDateSpan[];
+  query: string;
+  start_date: string;
+  end_date: string;
+  poste_fr: string;
+  salaire_base: string;
+  salaire_net: string;
+  pointageCode: PointageCode;
+  missionSiteId: string;
+  missionPoste: string;
+  dest1: string;
+  dateDepart: string;
+  dateRetour: string;
+  motif: string;
+  leaveKind: string;
+  days: string;
+  confirmBalance: boolean;
+  settled: boolean;
+  result?: { ok: boolean; message: string };
+};
+
+const control =
+  "h-10 w-full rounded-xl border border-border/80 bg-surface px-3 text-sm text-foreground outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:bg-surface-muted";
+const dateControl = "!mt-0 h-10 w-full rounded-xl px-3";
+
+function blank(key: string, leaveKind: string): Draft {
+  return {
+    key,
+    kind: "",
+    employee_id: "",
+    query: "",
+    start_date: "",
+    end_date: "",
+    poste_fr: "",
+    salaire_base: "",
+    salaire_net: "",
+    pointageCode: "MS",
+    missionSiteId: "",
+    missionPoste: "",
+    dest1: "",
+    dateDepart: "",
+    dateRetour: "",
+    motif: "",
+    leaveKind,
+    days: "",
+    confirmBalance: false,
+    settled: false,
+  };
+}
+
+function shown(iso: string | null | undefined) {
+  if (!iso) return "ouverte";
+  const [y, m, d] = iso.split("-");
+  return d && m && y ? `${d}/${m}/${y}` : iso;
+}
+
+function moneyOrNull(value: string) {
+  const text = value.trim().replace(",", ".");
+  if (!text) return null;
+  const amount = Number(text);
+  return Number.isFinite(amount) && amount >= 0 ? amount : undefined;
+}
+
+function personLabel(emp: LotEmployee) {
+  return `${emp.matricule} — ${emp.last_name} ${emp.first_name}`.trim();
+}
+
+export function DocumentLotSheet({
+  employees,
+  contracts,
+  sites,
+  leaveKinds,
+  today,
+  loadError,
+}: {
+  employees: LotEmployee[];
+  contracts: LotContractOption[];
+  sites: SiteOption[];
+  leaveKinds: LeaveKind[];
+  today: string;
+  loadError?: string;
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [seq, setSeq] = useState(1);
+  const defaultKind = leaveKinds[0]?.code ?? "";
+  const [rows, setRows] = useState<Draft[]>(() => [blank("1", defaultKind)]);
+  const [summary, setSummary] = useState("");
+
+  function patch(key: string, next: Partial<Draft>) {
+    setRows((current) => current.map((row) => (row.key === key ? { ...row, ...next, settled: false, result: undefined } : row)));
+  }
+
+  function chooseEmployee(row: Draft, emp: LotEmployee) {
+    if (row.kind !== "contrat") {
+      const span = lotSpan(row.kind, row.count, row.span);
+      const limit = span === "periods" ? 1 : lotHeadcount(row.kind, row.count);
+      const crew = lotCrew(row.kind, row.employee_id, row.crew, row.count, span);
+      if (crew.includes(emp.id)) {
+        patch(row.key, { query: "" });
+        return;
+      }
+      const nextCrew = limit === 1 ? [emp.id] : crew.length >= limit ? crew : [...crew, emp.id];
+      patch(row.key, {
+        crew: nextCrew,
+        employee_id: nextCrew[0] ?? "",
+        query: limit === 1 ? personLabel(emp) : "",
+      });
+      return;
+    }
+    const source = pickRenewalSource(contracts.filter((contract) => contract.employee_id === emp.id));
+    const dates = source ? suggestContractDates(source, today) : { start_date: "", end_date: "" };
+    patch(row.key, {
+      employee_id: emp.id,
+      query: personLabel(emp),
+      start_date: dates.start_date,
+      poste_fr: source?.poste_fr ?? "",
+      salaire_base: source ? String(source.salaire_base_monthly) : "",
+      salaire_net: source ? String(source.salaire_net_ref_monthly) : "",
+    });
+  }
+
+  function changeFields(row: Draft, next: Partial<Draft>) {
+    const merged = { ...row, ...next };
+    if (merged.kind && merged.kind !== "contrat") {
+      const allowed = eligibleFor(merged);
+      const crew = lotCrew(merged.kind, merged.employee_id, merged.crew, merged.count, merged.span).filter((id) => allowed.has(id));
+      const previous = lotCrew(row.kind, row.employee_id, row.crew, merged.count, merged.span);
+      if (crew.join("|") !== previous.join("|")) next = { ...next, crew, employee_id: crew[0] ?? "" };
+    }
+    patch(row.key, next);
+  }
+
+  function removeEmployee(row: Draft, id: string) {
+    const span = lotSpan(row.kind, row.count, row.span);
+    const crew = lotCrew(row.kind, row.employee_id, row.crew, row.count, span).filter((item) => item !== id);
+    const many = span === "workers" && lotHeadcount(row.kind, row.count) > 1;
+    const only = crew.length === 1 ? employees.find((emp) => emp.id === crew[0]) : undefined;
+    patch(row.key, {
+      crew,
+      employee_id: crew[0] ?? "",
+      query: !many && only ? personLabel(only) : "",
+    });
+  }
+
+  function eligibleFor(row: Draft) {
+    if (!row.kind) return new Set<string>();
+    if (lotSpan(row.kind, row.count, row.span) !== "periods") {
+      return eligibleEmployeeIds(row.kind, employees, contracts, periodFor(row));
+    }
+    const ranges = rowRanges(row).filter((range) => /^\d{4}-\d{2}-\d{2}$/.test(range.start));
+    if (!ranges.length) return eligibleEmployeeIds(row.kind, employees, contracts);
+    return ranges.reduce<Set<string> | null>((ids, range) => {
+      const end = range.end >= range.start ? range.end : range.start;
+      const set = eligibleEmployeeIds(row.kind as LotKind, employees, contracts, { start: range.start, end });
+      if (!ids) return set;
+      return new Set([...ids].filter((id) => set.has(id)));
+    }, null) ?? new Set<string>();
+  }
+
+  function submit(onlyKey?: string) {
+    setSummary("");
+    const active = rows.filter((row) => (onlyKey ? row.key === onlyKey : row.kind || row.employee_id));
+    if (!active.length) {
+      setSummary("Choisissez un document et un employé sur au moins une ligne.");
+      return;
+    }
+    const problems = new Map<string, string>();
+    const payload: unknown[] = [];
+    const slots: { key: string; employeeId: string; periodIndex: number }[] = [];
+    for (const row of active) {
+      if (row.settled) continue;
+      const problem = problemOf(row);
+      if (problem) {
+        problems.set(row.key, problem);
+        continue;
+      }
+      if (row.kind !== "contrat" && lotSpan(row.kind, row.count, row.span) === "periods") {
+        rowRanges(row).forEach((range, periodIndex) => {
+          slots.push({ key: row.key, employeeId: row.employee_id, periodIndex });
+          payload.push(payloadOf(row, range));
+        });
+        continue;
+      }
+      const ids = row.kind === "contrat" ? [row.employee_id] : lotCrew(row.kind, row.employee_id, row.crew, row.count, "workers");
+      for (const employeeId of ids) {
+        slots.push({ key: row.key, employeeId, periodIndex: 0 });
+        payload.push(payloadOf({ ...row, employee_id: employeeId }));
+      }
+    }
+    if (payload.length > 40) {
+      setSummary("40 documents au maximum par enregistrement.");
+      return;
+    }
+    setRows((current) =>
+      current.map((row) => (problems.has(row.key) ? { ...row, result: { ok: false, message: problems.get(row.key) ?? "" } } : row)),
+    );
+    if (!payload.length) {
+      setSummary(problems.size ? "Corrigez les lignes signalées." : "Ces lignes sont déjà établies.");
+      return;
+    }
+    start(async () => {
+      const result = await produceDocumentLot({ rows: payload });
+      if (!result.ok) {
+        setSummary(result.error);
+        return;
+      }
+      const done = result.data.results.filter((item) => item.ok).length;
+      const failed = result.data.results.length - done;
+      setRows((current) =>
+        current.map((row) => {
+          const mine = result.data.results.filter((item) => slots[item.index]?.key === row.key);
+          if (!mine.length) return row;
+          const message = mine.map((item) => item.message).join(" ");
+          if (lotSpan(row.kind, row.count, row.span) === "periods") {
+            const failedIndexes = new Set(mine.filter((item) => !item.ok).map((item) => slots[item.index]?.periodIndex));
+            if (!failedIndexes.size) return { ...row, settled: true, result: { ok: true, message } };
+            const kept = rowRanges(row).filter((_, index) => failedIndexes.has(index));
+            const count = Math.max(kept.length, 1);
+            const first = kept[0] ?? { start: "", end: "" };
+            if (count < 2) {
+              return {
+                ...row,
+                settled: false,
+                span: "workers" as const,
+                count: 1,
+                periods: undefined,
+                dateDepart: row.kind === "mission" ? first.start : row.dateDepart,
+                dateRetour: row.kind === "mission" ? first.end : row.dateRetour,
+                start_date: row.kind === "conge" ? first.start : row.start_date,
+                end_date: row.kind === "conge" ? first.end : row.end_date,
+                result: { ok: false, message },
+              };
+            }
+            return { ...row, settled: false, count, periods: kept, result: { ok: false, message } };
+          }
+          const failedIds = mine.filter((item) => !item.ok).map((item) => slots[item.index]?.employeeId ?? "").filter(Boolean);
+          if (!failedIds.length) return { ...row, settled: true, result: { ok: true, message } };
+          return {
+            ...row,
+            settled: false,
+            crew: failedIds,
+            employee_id: failedIds[0] ?? "",
+            count: Math.max(failedIds.length, 1),
+            query: "",
+            result: { ok: false, message },
+          };
+        }),
+      );
+      setSummary(`${done} document${done > 1 ? "s" : ""} établi${done > 1 ? "s" : ""}${failed ? `, ${failed} refusé${failed > 1 ? "s" : ""}` : ""}.`);
+      if (done) router.refresh();
+    });
+  }
+
+  return (
+    <section className="ui-panel overflow-visible rounded-[calc(var(--radius-2xl)+0.5rem)] border">
+      <div className="flex flex-col gap-3 border-b border-border/70 px-4 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6">
+        <div className="max-w-3xl space-y-1">
+          <h3 className="font-display text-lg font-semibold text-foreground">Préparation groupée</h3>
+          <p className="text-sm leading-relaxed text-foreground/65">
+            Chaque document ne propose que les employés qui remplissent sa condition. Indiquez d&apos;abord la période : la liste se limite
+            au contrat qui la couvre.
+          </p>
+          <p className="text-sm leading-relaxed text-foreground/55" dir="rtl">
+            كل وثيقة تعرض فقط العمال الذين تتوفر فيهم شروطها. حدّدوا الفترة أولاً فيظهر من يغطي عقده تلك الفترة.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={submit}
+          disabled={pending}
+          className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm shadow-brand/20 hover:bg-brand-hover disabled:opacity-50"
+        >
+          {pending ? "Établissement…" : "Établir la sélection"}
+        </button>
+      </div>
+      {loadError ? <p className="px-4 py-3 text-sm text-alert-critical sm:px-6">{loadError}</p> : null}
+      {summary ? <p className="px-4 pt-3 text-sm text-foreground/75 sm:px-6">{summary}</p> : null}
+      <div className="space-y-3 px-4 py-4 sm:px-6">
+        {rows.map((row) => {
+          const source = row.employee_id
+            ? pickRenewalSource(contracts.filter((contract) => contract.employee_id === row.employee_id))
+            : null;
+          const allowed = row.kind ? eligibleFor(row) : new Set<string>();
+          const choices = employees.filter((emp) => allowed.has(emp.id));
+          return (
+            <article
+              key={row.key}
+              className={cn("rounded-2xl border border-border/70 bg-surface-muted/30 p-3 sm:p-4", row.settled && "opacity-70")}
+            >
+              <div className="flex items-start gap-2">
+                <select
+                  aria-label="Document"
+                  className={cn(control, "w-52 shrink-0")}
+                  value={row.kind}
+                  disabled={row.settled}
+                  onChange={(event) => {
+                    const kind = event.target.value as Draft["kind"];
+                    const still = kind ? eligibleFor({ ...row, kind }) : new Set<string>();
+                    const crew = lotCrew(kind, row.employee_id, row.crew, row.count, row.span).filter((id) => still.has(id));
+                    const kept = crew[0] ? employees.find((emp) => emp.id === crew[0]) : undefined;
+                    const many = lotSpan(kind, row.count, row.span) === "workers" && lotHeadcount(kind, row.count) > 1;
+                    patch(row.key, {
+                      kind,
+                      count: kind === "contrat" ? 1 : row.count,
+                      crew: kind === "contrat" ? undefined : crew,
+                      employee_id: crew[0] ?? "",
+                      query: kept && !many ? personLabel(kept) : "",
+                    });
+                  }}
+                >
+                  <option value="">Document</option>
+                  <option value="contrat">Contrat de travail</option>
+                  <option value="mission">Ordre de mission</option>
+                  <option value="conge">Titre de congé</option>
+                </select>
+                <div className="min-w-0 flex-1">
+                  {row.kind ? (
+                    <VariableCells
+                      row={row}
+                      source={source}
+                      sites={sites}
+                      leaveKinds={leaveKinds}
+                      choices={choices}
+                      people={employees}
+                      disabled={row.settled}
+                      onChange={(next) => changeFields(row, next)}
+                      onQuery={(query) =>
+                        patch(
+                          row.key,
+                          lotSpan(row.kind, row.count, row.span) === "workers" && lotHeadcount(row.kind, row.count) > 1
+                            ? { query }
+                            : { query, employee_id: "", crew: [] },
+                        )
+                      }
+                      onPick={(emp) => chooseEmployee(row, emp)}
+                      onRemove={(id) => removeEmployee(row, id)}
+                    />
+                  ) : (
+                    <p className="flex h-10 items-center text-sm text-foreground/45">Choisissez d&apos;abord le document.</p>
+                  )}
+                  {row.result ? (
+                    <p className={cn("mt-2 text-xs", row.result.ok ? "text-emerald-700 dark:text-emerald-300" : "text-alert-critical")}>
+                      {row.result.message}
+                    </p>
+                  ) : null}
+                  {row.kind ? (
+                    <div className="mt-3 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => submit(row.key)}
+                        disabled={pending || row.settled}
+                        className="inline-flex h-10 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm shadow-brand/20 hover:bg-brand-hover disabled:opacity-50"
+                      >
+                        {row.settled ? "Enregistré" : pending ? "Enregistrement…" : lotHeadcount(row.kind, row.count) > 1 ? `Enregistrer (${lotHeadcount(row.kind, row.count)})` : "Enregistrer"}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  aria-label="Retirer la ligne"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-foreground/45 hover:bg-surface hover:text-foreground"
+                  onClick={() =>
+                    setRows((current) => (current.length === 1 ? [blank(`n${seq + 1}`, defaultKind)] : current.filter((item) => item.key !== row.key)))
+                  }
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      <div className="px-4 pb-4 sm:px-6">
+        <button
+          type="button"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-brand hover:bg-brand-muted"
+          onClick={() => {
+            setSeq((value) => value + 1);
+            setRows((current) => [...current, blank(`n${seq + 1}`, defaultKind)]);
+          }}
+        >
+          <Plus className="size-4" aria-hidden />
+          Ajouter une ligne
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function rowRanges(row: Draft): LotDateSpan[] {
+  const shared = row.kind === "conge" ? { start: row.start_date, end: row.end_date } : { start: row.dateDepart, end: row.dateRetour };
+  return lotPeriods(row.kind, row.count, row.span, shared, row.periods);
+}
+
+function periodFor(row: Draft): { start: string; end: string } | undefined {
+  if (row.kind === "mission" && /^\d{4}-\d{2}-\d{2}$/.test(row.dateDepart)) {
+    const end = row.dateRetour && row.dateRetour >= row.dateDepart ? row.dateRetour : row.dateDepart;
+    return { start: row.dateDepart, end };
+  }
+  if (
+    row.kind === "conge" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(row.start_date) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(row.end_date) &&
+    row.end_date >= row.start_date
+  ) {
+    return { start: row.start_date, end: row.end_date };
+  }
+  return undefined;
+}
+
+function listHint(row: Draft) {
+  if (row.kind === "contrat") return "Fiche enregistrée et contrat principal.";
+  if (periodFor(row)) return "Contrat ouvert qui couvre cette période.";
+  return "Contrat ouvert. Les dates limitent ensuite la liste à la période.";
+}
+
+function emptyHint(row: Draft) {
+  if (row.kind === "contrat") return "Aucun employé avec une fiche et un contrat principal.";
+  if (periodFor(row)) return "Aucun contrat ne couvre cette période.";
+  return "Aucun employé sous contrat ouvert.";
+}
+
+function problemOf(row: Draft) {
+  if (!row.kind) return "Choisissez le document.";
+  const copies = lotHeadcount(row.kind, row.count);
+  const span = lotSpan(row.kind, row.count, row.span);
+  const crew = lotCrew(row.kind, row.employee_id, row.crew, row.count, span);
+  if (row.kind === "contrat" && !row.employee_id) return "Choisissez l'employé par son nom ou son matricule.";
+  if (row.kind !== "contrat" && span === "periods" && crew.length !== 1) return "Choisissez l'employé par son nom ou son matricule.";
+  if (row.kind !== "contrat" && span === "workers" && crew.length !== copies) {
+    return copies === 1
+      ? "Choisissez l'employé par son nom ou son matricule."
+      : `Choisissez ${copies} employés. ${crew.length} pour l'instant.`;
+  }
+  if (row.kind === "contrat") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(row.start_date)) return "Date de début requise.";
+    if (row.end_date && row.end_date < row.start_date) return "La fin précède le début.";
+    if (moneyOrNull(row.salaire_base) === undefined || moneyOrNull(row.salaire_net) === undefined) return "Montant de salaire invalide.";
+  }
+  if (row.kind === "mission") {
+    if (!row.dest1.trim()) return "La destination est obligatoire.";
+    const ranges = rowRanges(row);
+    for (let index = 0; index < ranges.length; index += 1) {
+      const range = ranges[index];
+      const label = ranges.length > 1 ? `Période ${index + 1} : ` : "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(range.start)) return `${label}Date de départ obligatoire.`;
+      if (range.end && range.end <= range.start) return `${label}Le retour doit suivre le départ.`;
+    }
+    if (showsMissionAffectation(row.pointageCode) && !row.missionSiteId) return "Choisissez le chantier de la mission.";
+    if (showsMissionPoste(row.pointageCode) && !row.missionPoste.trim()) return "Indiquez le poste de la mission.";
+  }
+  if (row.kind === "conge") {
+    if (!row.leaveKind) return "Choisissez la nature du congé.";
+    const ranges = rowRanges(row);
+    for (let index = 0; index < ranges.length; index += 1) {
+      const range = ranges[index];
+      const label = ranges.length > 1 ? `Période ${index + 1} : ` : "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(range.start) || !/^\d{4}-\d{2}-\d{2}$/.test(range.end)) return `${label}Dates du congé requises.`;
+      if (range.end < range.start) return `${label}La fin précède le début.`;
+    }
+  }
+  return "";
+}
+
+function payloadOf(row: Draft, range?: LotDateSpan) {
+  if (row.kind === "contrat") {
+    return {
+      kind: "contrat" as const,
+      employee_id: row.employee_id,
+      start_date: row.start_date,
+      end_date: row.end_date,
+      poste_fr: row.poste_fr,
+      salaire_base_monthly: moneyOrNull(row.salaire_base),
+      salaire_net_ref_monthly: moneyOrNull(row.salaire_net),
+    };
+  }
+  if (row.kind === "mission") {
+    return {
+      kind: "mission" as const,
+      employee_id: row.employee_id,
+      pointageCode: row.pointageCode,
+      missionSiteId: row.missionSiteId,
+      missionPoste: row.missionPoste,
+      dest1: row.dest1.trim(),
+      dateDepart: range?.start ?? row.dateDepart,
+      dateRetour: range?.end ?? row.dateRetour,
+      motif: row.motif,
+    };
+  }
+  return {
+    kind: "conge" as const,
+    employee_id: row.employee_id,
+    leaveKind: row.leaveKind,
+    start_date: range?.start ?? row.start_date,
+    end_date: range?.end ?? row.end_date,
+    days: range?.start && range?.end ? String(calendarDays(range.start, range.end)) : row.days,
+    confirmBalance: row.confirmBalance,
+  };
+}
+
+function EmployeePick({
+  row,
+  choices,
+  people,
+  disabled,
+  onQuery,
+  onPick,
+  onRemove,
+}: {
+  row: Draft;
+  choices: LotEmployee[];
+  people: LotEmployee[];
+  disabled: boolean;
+  onQuery: (query: string) => void;
+  onPick: (emp: LotEmployee) => void;
+  onRemove: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const span = lotSpan(row.kind, row.count, row.span);
+  const many = span === "workers" && lotHeadcount(row.kind, row.count) > 1;
+  const crew = lotCrew(row.kind, row.employee_id, row.crew, row.count, span);
+  const needle = row.query.trim().toLocaleLowerCase("fr");
+  const selected = choices.find((emp) => emp.id === row.employee_id);
+  const browsing = !needle || (!many && selected && needle === personLabel(selected).toLocaleLowerCase("fr"));
+  const pool = many ? choices.filter((emp) => !crew.includes(emp.id)) : choices;
+  const matches = (browsing ? pool : pool.filter((emp) => personHay(emp).includes(needle))).slice(0, 12);
+  const named = (id: string) => people.find((emp) => emp.id === id);
+  return (
+    <Mini label="Employé" className="col-span-full">
+      <div className="relative">
+        {many && crew.length ? (
+          <ul className="mb-2 flex flex-wrap gap-1.5">
+            {crew.map((id) => {
+              const emp = named(id);
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    className="inline-flex max-w-full items-center gap-1 rounded-full bg-brand-muted px-2.5 py-1 text-left text-xs font-semibold text-foreground disabled:opacity-60"
+                    onClick={() => onRemove(id)}
+                  >
+                    <span className="truncate">{emp ? personLabel(emp) : id}</span>
+                    <X className="size-3 shrink-0" aria-hidden />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        <input
+          aria-label="Employé"
+          className={control}
+          placeholder={many ? "Ajouter un nom ou un matricule" : "Nom ou matricule"}
+          value={row.query}
+          disabled={disabled || (many && crew.length >= lotHeadcount(row.kind, row.count))}
+          onFocus={() => setOpen(true)}
+          onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+          onChange={(event) => {
+            onQuery(event.target.value);
+            setOpen(true);
+          }}
+        />
+        <p className="mt-1 text-[11px] font-normal text-foreground/45">
+          {span === "periods"
+            ? `Même employé, un document par période. ${listHint(row)}`
+            : many
+              ? `${crew.length} / ${lotHeadcount(row.kind, row.count)} · même dates, un document par employé. ${listHint(row)}`
+              : listHint(row)}
+        </p>
+        {open && !disabled ? (
+          <ul className="mt-1 max-h-56 w-full overflow-auto rounded-xl border border-border/80 bg-surface shadow-lg">
+            {matches.length ? (
+              matches.map((emp) => (
+                <li key={emp.id}>
+                  <button
+                    type="button"
+                    className="block w-full px-3 py-2 text-left text-sm hover:bg-brand-muted"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      onPick(emp);
+                      setOpen(false);
+                    }}
+                  >
+                    {personLabel(emp)}
+                  </button>
+                </li>
+              ))
+            ) : (
+              <li className="px-3 py-2 text-sm text-foreground/55">
+                {choices.length ? "Aucun employé ne correspond." : emptyHint(row)}
+              </li>
+            )}
+          </ul>
+        ) : null}
+      </div>
+    </Mini>
+  );
+}
+
+function personHay(emp: LotEmployee) {
+  return [emp.matricule, emp.last_name, emp.first_name, emp.last_name_ar, emp.first_name_ar]
+    .filter(Boolean)
+    .join(" ")
+    .toLocaleLowerCase("fr");
+}
+
+function VariableCells({
+  row,
+  source,
+  sites,
+  leaveKinds,
+  choices,
+  people,
+  disabled,
+  onChange,
+  onQuery,
+  onPick,
+  onRemove,
+}: {
+  row: Draft;
+  source: LotContractOption | null;
+  sites: SiteOption[];
+  leaveKinds: LeaveKind[];
+  choices: LotEmployee[];
+  people: LotEmployee[];
+  disabled: boolean;
+  onChange: (next: Partial<Draft>) => void;
+  onQuery: (query: string) => void;
+  onPick: (emp: LotEmployee) => void;
+  onRemove: (id: string) => void;
+}) {
+  const employee = (
+    <EmployeePick row={row} choices={choices} people={people} disabled={disabled} onQuery={onQuery} onPick={onPick} onRemove={onRemove} />
+  );
+  const count = lotHeadcount(row.kind, row.count);
+  const span = lotSpan(row.kind, row.count, row.span);
+  function sharedDates(): LotDateSpan {
+    return row.kind === "conge" ? { start: row.start_date, end: row.end_date } : { start: row.dateDepart, end: row.dateRetour };
+  }
+  function sized(nextSpan: LotSpan, nextCount: number): Partial<Draft> {
+    const shared = sharedDates();
+    if (nextSpan === "periods" && nextCount > 1) {
+      const periods = lotPeriods(row.kind, nextCount, "periods", shared, row.periods);
+      const id = row.employee_id || lotCrew(row.kind, row.employee_id, row.crew, nextCount, "workers")[0] || "";
+      const emp = people.find((person) => person.id === id);
+      const first = periods[0] ?? { start: "", end: "" };
+      return {
+        count: nextCount,
+        span: "periods",
+        periods,
+        crew: id ? [id] : [],
+        employee_id: id,
+        query: emp ? personLabel(emp) : "",
+        dateDepart: row.kind === "mission" ? first.start : row.dateDepart,
+        dateRetour: row.kind === "mission" ? first.end : row.dateRetour,
+        start_date: row.kind === "conge" ? first.start : row.start_date,
+        end_date: row.kind === "conge" ? first.end : row.end_date,
+      };
+    }
+    const first = lotPeriods(row.kind, row.count, row.span, shared, row.periods)[0] ?? shared;
+    const crew = lotCrew(row.kind, row.employee_id, row.crew, nextCount, "workers");
+    const only = nextCount === 1 ? people.find((person) => person.id === crew[0]) : undefined;
+    const start = first.start || shared.start;
+    const end = first.end || shared.end;
+    return {
+      count: nextCount,
+      span: "workers",
+      periods: undefined,
+      crew,
+      employee_id: crew[0] ?? "",
+      query: only ? personLabel(only) : "",
+      ...(row.kind === "conge"
+        ? { start_date: start, end_date: end, days: start && end ? String(calendarDays(start, end)) : row.days }
+        : { dateDepart: start, dateRetour: end }),
+    };
+  }
+  function setPeriod(index: number, patchDates: Partial<LotDateSpan>) {
+    const periods = lotPeriods(row.kind, row.count, "periods", sharedDates(), row.periods).map((period, position) =>
+      position === index ? { ...period, ...patchDates } : period,
+    );
+    const first = periods[0] ?? { start: "", end: "" };
+    onChange({
+      periods,
+      span: "periods",
+      ...(row.kind === "conge"
+        ? {
+            start_date: first.start,
+            end_date: first.end,
+            days: first.start && first.end ? String(calendarDays(first.start, first.end)) : row.days,
+          }
+        : { dateDepart: first.start, dateRetour: first.end }),
+    });
+  }
+  const copies = (
+    <Mini label="Nombre" className="max-w-24">
+      <input
+        aria-label="Nombre"
+        className={control}
+        value={String(count)}
+        disabled={disabled}
+        onFocus={(event) => event.currentTarget.select()}
+        onChange={(event) => {
+          const digits = typedDigits(event.target.value, 2);
+          onChange(sized(span, lotHeadcount(row.kind, digits ? Number(digits) : 1)));
+        }}
+      />
+    </Mini>
+  );
+  const mode = count > 1 ? (
+    <div className="col-span-full flex flex-wrap items-end gap-3">
+      {copies}
+      <div className="flex h-10 items-center rounded-xl border border-border/80 bg-surface p-1" role="group" aria-label="Répartition">
+        <button
+          type="button"
+          aria-pressed={span === "workers"}
+          disabled={disabled}
+          className={cn("h-8 rounded-lg px-3 text-xs font-semibold", span === "workers" ? "bg-brand text-white" : "text-foreground/70")}
+          onClick={() => onChange(sized("workers", count))}
+        >
+          Employés
+        </button>
+        <button
+          type="button"
+          aria-pressed={span === "periods"}
+          disabled={disabled}
+          className={cn("h-8 rounded-lg px-3 text-xs font-semibold", span === "periods" ? "bg-brand text-white" : "text-foreground/70")}
+          onClick={() => onChange(sized("periods", count))}
+        >
+          Périodes
+        </button>
+      </div>
+    </div>
+  ) : (
+    copies
+  );
+  const periodRows = span === "periods" ? lotPeriods(row.kind, row.count, "periods", sharedDates(), row.periods) : [];
+  if (row.kind === "contrat") {
+    return (
+      <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6">{employee}</div>
+        <p className="text-xs text-foreground/55">
+          {source
+            ? `Contrat ${source.contract_number ?? "sans numéro"} · ${source.site_name || "—"} · ${shown(source.start_date)} → ${shown(source.end_date)}. L'ancien reste enregistré.`
+            : "Choisissez l'employé pour reprendre son contrat principal."}
+        </p>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <Mini label="Début">
+            <DayMonthYearField className={dateControl} value={row.start_date} disabled={disabled || !source} onChange={(start_date) => onChange({ start_date })} />
+          </Mini>
+          <Mini label="Fin">
+            <DayMonthYearField className={dateControl} value={row.end_date} disabled={disabled || !source} onChange={(end_date) => onChange({ end_date })} />
+          </Mini>
+          <Mini label="Poste">
+            <input className={control} value={row.poste_fr} disabled={disabled || !source} onChange={(event) => onChange({ poste_fr: event.target.value })} />
+          </Mini>
+          <Mini label="Base">
+            <input className={control} inputMode="decimal" value={row.salaire_base} disabled={disabled || !source} onChange={(event) => onChange({ salaire_base: event.target.value })} />
+          </Mini>
+          <Mini label="Net">
+            <input className={control} inputMode="decimal" value={row.salaire_net} disabled={disabled || !source} onChange={(event) => onChange({ salaire_net: event.target.value })} />
+          </Mini>
+        </div>
+      </div>
+    );
+  }
+  if (row.kind === "mission") {
+    return (
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {mode}
+        {span === "periods" ? (
+          <div className="col-span-full space-y-3">
+            {periodRows.map((range, index) => (
+              <div key={index} className="grid grid-cols-2 gap-3">
+                <p className="col-span-full text-xs font-semibold text-foreground/70">Période {index + 1}</p>
+                <Mini label="Départ" className="col-span-1 min-w-0">
+                  <DayMonthYearField className={dateControl} value={range.start} disabled={disabled} onChange={(start) => setPeriod(index, { start })} />
+                </Mini>
+                <Mini label="Retour" className="col-span-1 min-w-0">
+                  <DayMonthYearField className={dateControl} value={range.end} disabled={disabled} onChange={(end) => setPeriod(index, { end })} />
+                </Mini>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <>
+            <Mini label="Départ" className="col-span-2">
+              <DayMonthYearField className={dateControl} value={row.dateDepart} disabled={disabled} onChange={(dateDepart) => onChange({ dateDepart })} />
+            </Mini>
+            <Mini label="Retour" className="col-span-2">
+              <DayMonthYearField className={dateControl} value={row.dateRetour} disabled={disabled} onChange={(dateRetour) => onChange({ dateRetour })} />
+            </Mini>
+          </>
+        )}
+        <Mini label="Destination">
+          <input className={control} value={row.dest1} disabled={disabled} onChange={(event) => onChange({ dest1: event.target.value })} />
+        </Mini>
+        <Mini label="Code">
+          <select className={control} value={row.pointageCode} disabled={disabled} onChange={(event) => onChange({ pointageCode: event.target.value as PointageCode })}>
+            <option value="MS">MS</option>
+            <option value="CH">CH</option>
+            <option value="HP">HP</option>
+            <option value="CH-HP">CH-HP</option>
+          </select>
+        </Mini>
+        {showsMissionAffectation(row.pointageCode) ? (
+          <Mini label="Chantier">
+            <select className={control} value={row.missionSiteId} disabled={disabled} onChange={(event) => onChange({ missionSiteId: event.target.value })}>
+              <option value="">—</option>
+              {sites.map((site) => (
+                <option key={site.id} value={site.id}>
+                  {site.name_fr}
+                </option>
+              ))}
+            </select>
+          </Mini>
+        ) : null}
+        {showsMissionPoste(row.pointageCode) ? (
+          <Mini label="Poste mission">
+            <input className={control} value={row.missionPoste} disabled={disabled} onChange={(event) => onChange({ missionPoste: event.target.value })} />
+          </Mini>
+        ) : null}
+        <Mini label="Motif">
+          <input className={control} value={row.motif} disabled={disabled} onChange={(event) => onChange({ motif: event.target.value })} />
+        </Mini>
+        {employee}
+      </div>
+    );
+  }
+  return (
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      {mode}
+      {span === "periods" ? (
+        <div className="col-span-full space-y-3">
+          {periodRows.map((range, index) => (
+            <div key={index} className="grid grid-cols-2 gap-3">
+              <p className="col-span-full text-xs font-semibold text-foreground/70">Période {index + 1}</p>
+              <Mini label="Du">
+                <DayMonthYearField className={dateControl} value={range.start} disabled={disabled} onChange={(start) => setPeriod(index, { start })} />
+              </Mini>
+              <Mini label="Au">
+                <DayMonthYearField className={dateControl} value={range.end} disabled={disabled} onChange={(end) => setPeriod(index, { end })} />
+              </Mini>
+              {range.start && range.end && range.end >= range.start ? (
+                <p className="col-span-full text-[11px] font-normal text-foreground/50">{calendarDays(range.start, range.end)} j</p>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <>
+          <Mini label="Du" className="col-span-2">
+            <DayMonthYearField
+              className={dateControl}
+              value={row.start_date}
+              disabled={disabled}
+              onChange={(start_date) => onChange({ start_date, days: start_date && row.end_date ? String(calendarDays(start_date, row.end_date)) : row.days })}
+            />
+          </Mini>
+          <Mini label="Au" className="col-span-2">
+            <DayMonthYearField
+              className={dateControl}
+              value={row.end_date}
+              disabled={disabled}
+              onChange={(end_date) => onChange({ end_date, days: row.start_date && end_date ? String(calendarDays(row.start_date, end_date)) : row.days })}
+            />
+          </Mini>
+        </>
+      )}
+      <Mini label="Nature">
+        <select className={control} value={row.leaveKind} disabled={disabled} onChange={(event) => onChange({ leaveKind: event.target.value })}>
+          {leaveKinds.map((kind) => (
+            <option key={kind.code} value={kind.code}>
+              {kind.ar && kind.ar !== kind.fr ? `${kind.fr} — ${kind.ar}` : kind.fr}
+            </option>
+          ))}
+        </select>
+      </Mini>
+      {span === "periods" ? null : (
+        <Mini label="Jours">
+          <input className={control} value={row.days} disabled={disabled} onChange={(event) => onChange({ days: event.target.value })} />
+        </Mini>
+      )}
+      <label className="flex h-10 items-end gap-2 pb-2 text-xs text-foreground/70 sm:col-span-2">
+        <input type="checkbox" checked={row.confirmBalance} disabled={disabled} onChange={(event) => onChange({ confirmBalance: event.target.checked })} />
+        malgré le solde
+      </label>
+      {employee}
+    </div>
+  );
+}
+
+function Mini({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  const id = useId();
+  const field = isValidElement(children) ? cloneElement(children as React.ReactElement<{ id?: string }>, { id }) : children;
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-foreground/50", className)}>
+      <label htmlFor={id}>{label}</label>
+      {field}
+    </div>
+  );
+}

@@ -11,7 +11,7 @@ export const HR_GUIDE: GuideTopic[] = [
     path: "/rh",
     title: "Vue d'ensemble",
     body: `Page d'accueil du module RH : effectif actif, contrats par type, alertes (contrats qui arrivent à échéance…), actions rapides et carte « Tableau de présence » qui ouvre directement la grille de pointage du mois.
-La barre du haut regroupe les sections du module ; la recherche (Ctrl K) trouve un employé par nom ou matricule, ou une page.`,
+La barre du haut : Vue d'ensemble (tableau de bord, puis coûts), Personnel (employés en premier), Temps & présence (présence, puis congés, puis imports), Paie (calcul en premier, puis préparation, avances, exceptions, virements, déclarations, opérations externes), Documents, Juridique (documents juridiques en premier), Paramètres (réglages, puis qualité des données). Le simulateur est dans le menu latéral. La recherche (Ctrl K) trouve un employé par nom ou matricule, ou une page.`,
   },
   {
     path: "/rh/employes",

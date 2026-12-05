@@ -236,7 +236,7 @@ describe("resolveNav", () => {
   it("sends the RH entry to the first visible RH page when the dashboard is hidden", () => {
     const nav = resolveNav(layout({ hidden: ["rh.dashboard", "rh.employes"] }));
     const rh = nav.flatMap((g) => g.items).find((i) => i.key === "nav.rh");
-    expect(rh).toMatchObject({ href: "/rh/candidats", activeHref: "/rh" });
+    expect(rh).toMatchObject({ href: "/rh/couts", activeHref: "/rh" });
   });
 });
 
@@ -244,6 +244,41 @@ describe("resolveRhSections / activeItemKey", () => {
   it("files every RH tab under a declared section", () => {
     const sections = new Set(RH_SECTIONS.map((s) => s.key));
     for (const item of findTabset("rh")!.items) expect(sections.has(item.section ?? "")).toBe(true);
+  });
+
+  it("opens each HR section on its daily page, with no empty Autres tab", () => {
+    const sections = resolveRhSections(DEFAULT_LAYOUT);
+    expect(sections.map((s) => s.key)).toEqual([
+      "overview",
+      "people",
+      "time",
+      "payroll",
+      "documents",
+      "legal",
+      "settings",
+    ]);
+    const keys = (section: string) => sections.find((s) => s.key === section)?.items.map((i) => i.key);
+    expect(keys("overview")).toEqual(["rh.dashboard", "rh.couts"]);
+    expect(keys("people")).toEqual(["rh.employes", "rh.candidats", "rh.postes", "rh.interim", "rh.sorties"]);
+    expect(keys("time")).toEqual(["rh.presence", "rh.conges", "rh.presence_imports"]);
+    expect(keys("payroll")).toEqual([
+      "rh.paie",
+      "rh.preparation",
+      "rh.avances",
+      "rh.exceptions",
+      "rh.virements",
+      "rh.declarations",
+      "rh.operations_externes",
+    ]);
+    expect(keys("documents")).toEqual(["rh.documents"]);
+    expect(keys("legal")).toEqual([
+      "rh.legal_documents",
+      "rh.legal_veille",
+      "rh.legal_extraction",
+      "rh.legal_propositions",
+    ]);
+    expect(keys("settings")).toEqual(["rh.parametres", "rh.qualite"]);
+    expect(resolveTabset(DEFAULT_LAYOUT, "rh").some((i) => i.key === "rh.simulateur")).toBe(false);
   });
 
   it("groups visible tabs, drops empty sections and honours a section override", () => {

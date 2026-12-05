@@ -323,6 +323,27 @@ const emptyForm = (): FormState => ({
   terms: [],
 });
 
+/** Year then sequence. Accepts 2024/109 and 113/2024. */
+function compareContractNumbers(a: string, b: string) {
+  const parts = (value: string) => {
+    const match = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(value);
+    if (!match) return null;
+    const left = Number(match[1]);
+    const right = Number(match[2]);
+    if (match[2].length === 4 && match[1].length !== 4) return [right, left] as const;
+    return [left, right] as const;
+  };
+  const yearSeqA = parts(a);
+  const yearSeqB = parts(b);
+  if (yearSeqA && yearSeqB) {
+    if (yearSeqA[0] !== yearSeqB[0]) return yearSeqA[0] - yearSeqB[0];
+    return yearSeqA[1] - yearSeqB[1];
+  }
+  if (yearSeqA) return -1;
+  if (yearSeqB) return 1;
+  return a.localeCompare(b, "fr", { numeric: true });
+}
+
 function describeContract(row: HrContractRow): FilterRow {
   const status = STATUS_OPTIONS.find((item) => item.value === row.status)?.label ?? row.status;
   const year = row.start_date.slice(0, 4);
@@ -984,19 +1005,26 @@ export function ContractsManager({
   const columns = [
     col.accessor((r) => r.contract_number ?? "", {
       id: "number",
-      header: bi("N°", "الرقم"),
+      header: bi("N° contrat", "رقم العقد"),
+      sortFn: (a, b, id) => compareContractNumbers(String(a.getValue(id) ?? ""), String(b.getValue(id) ?? "")),
       cell: ({ row }) => row.original.contract_number || "—",
     }),
-    col.accessor((r) => `${r.matricule} ${r.employee_name}`, {
-      id: "employee",
-      header: bi("Employé", "العامل"),
-      cell: ({ row }) => (
-        <>
-          <span className="font-mono text-xs">{row.original.matricule}</span> {row.original.employee_name}
-        </>
-      ),
+    col.accessor("matricule", {
+      header: bi("Matricule", "الرقم التسلسلي"),
+      cell: ({ row }) => <span className="font-mono text-xs">{row.original.matricule || "—"}</span>,
+    }),
+    col.accessor("employee_name", {
+      header: bi("Nom", "الاسم"),
+      cell: ({ row }) => row.original.employee_name || "—",
     }),
     col.accessor("site_name", { header: bi("Affectation", "التعيين") }),
+    col.accessor((r) => r.poste_fr || r.poste_ar || "", {
+      id: "poste",
+      header: bi("Poste", "المنصب"),
+      sortFn: (a, b, id) =>
+        String(a.getValue(id) ?? "").localeCompare(String(b.getValue(id) ?? ""), "fr", { sensitivity: "base" }),
+      cell: ({ row }) => row.original.poste_fr || row.original.poste_ar || "—",
+    }),
     col.accessor((r) => r.contract_type_code ?? "", {
       id: "type",
       header: bi("Type", "النوع"),
@@ -1143,6 +1171,7 @@ export function ContractsManager({
         columns={columns}
         getRowId={(r) => r.id}
         searchable={false}
+        initialSorting={[{ id: "number", desc: false }]}
         emptyTitle="Aucun contrat"
         emptyBody={contractFilter.emptyHint ?? undefined}
       />

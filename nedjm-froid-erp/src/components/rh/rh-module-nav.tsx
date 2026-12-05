@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { RhArrange } from "@/components/layout/arrange";
 import { useArrange, useArrangeableList, useUiLayout } from "@/components/layout/ui-layout-context";
-import { RH_OTHERS_SECTION, RH_SECTIONS_TABSET } from "@/lib/ui/registry";
+import { RH_SECTIONS_TABSET } from "@/lib/ui/registry";
 import { activeItemKey, resolveRhSections, resolveTabset } from "@/lib/ui/resolve";
 import { cn } from "@/lib/utils";
 
@@ -40,11 +40,8 @@ const SPRING = { type: "spring", stiffness: 520, damping: 42 } as const;
 function useRhNav() {
   const pathname = usePathname();
   const layout = useUiLayout();
-  // « Autres » stays in sight even when empty: it is where tabs are put away.
-  const sections = useMemo(
-    () => resolveRhSections(layout, { includeEmpty: true }).filter((s) => s.items.length || s.key === RH_OTHERS_SECTION),
-    [layout],
-  );
+  // Empty sections stay out of the bar. « Autres » is only a drop target while rearranging.
+  const sections = useMemo(() => resolveRhSections(layout), [layout]);
   const tabs = useMemo(() => resolveTabset(layout, "rh"), [layout]);
   const activeKey = useMemo(() => activeItemKey(tabs, pathname), [tabs, pathname]);
   const current = sections.find((s) => s.items.some((i) => i.key === activeKey)) ?? null;

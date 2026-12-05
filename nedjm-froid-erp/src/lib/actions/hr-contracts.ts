@@ -6,6 +6,7 @@ import { hrContractSchema } from "@/lib/validations/hr";
 import { replaceContractSalaryLines } from "@/lib/actions/hr-salary";
 import { signalPayrollInputChange } from "@/lib/hr/payroll-input-signal";
 import { payrollSignalNotice } from "@/lib/decisions/catalog";
+import { pickRenewalSource, renewalPlan } from "@/lib/hr/document-lot";
 import {
   isPrincipalExclusionError,
   planPrincipalClose,
@@ -382,7 +383,10 @@ export async function upsertHrContract(input: unknown): Promise<ActionResult<Sav
   }
 }
 
-async function saveWorkContract(input: unknown): Promise<ActionResult<SavedContract>> {
+async function saveWorkContract(
+  input: unknown,
+  explicitClose?: { id: string; end_date: string }[],
+): Promise<ActionResult<SavedContract>> {
   const parsed = hrContractSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Données invalides" };
@@ -406,29 +410,42 @@ async function saveWorkContract(input: unknown): Promise<ActionResult<SavedContr
     };
   }
   let closePlan: { id: string; end_date: string }[] = [];
-  if (p.affectation_principale) {
+  const requestedClose = (explicitClose ?? []).map((item) => ({ id: item.id, end_date: item.end_date }));
+  if (p.affectation_principale || requestedClose.length) {
     const { data: existing, error: existingErr } = await supabase
       .from("hr_contracts")
       .select("id, start_date, end_date, status")
       .eq("employee_id", p.employee_id)
       .eq("affectation_principale", true);
     if (existingErr) return { ok: false, error: existingErr.message };
-    const plan = planPrincipalClose(
-      (existing ?? []).map((row) => ({
-        id: row.id,
-        start_date: String(row.start_date).slice(0, 10),
-        end_date: row.end_date ? String(row.end_date).slice(0, 10) : null,
-        status: row.status,
-      })),
-      {
+    const spans = (existing ?? []).map((row) => ({
+      id: row.id,
+      start_date: String(row.start_date).slice(0, 10),
+      end_date: row.end_date ? String(row.end_date).slice(0, 10) : null,
+      status: row.status,
+    }));
+    if (requestedClose.some((item) => !spans.some((row) => row.id === item.id))) {
+      return {
+        ok: false,
+        error: "Le contrat à clôturer est introuvable pour cet employé. · العقد المراد إقفاله غير موجود لهذا العامل.",
+      };
+    }
+    const simulated = spans.map((row) => {
+      const close = requestedClose.find((item) => item.id === row.id);
+      return close ? { ...row, status: "ENDED", end_date: close.end_date } : row;
+    });
+    if (p.affectation_principale) {
+      const plan = planPrincipalClose(simulated, {
         id: p.id,
         start_date: p.start_date,
         end_date: p.end_date,
         status: p.status,
-      },
-    );
-    if (!plan.ok) return plan;
-    closePlan = plan.close;
+      });
+      if (!plan.ok) return plan;
+      closePlan = requestedClose.length ? requestedClose : plan.close;
+    } else {
+      closePlan = requestedClose;
+    }
   }
   let previousKey = "";
   if (p.id) {
@@ -535,6 +552,140 @@ async function saveWorkContract(input: unknown): Promise<ActionResult<SavedContr
       payroll_notice: signal.ok ? payrollSignalNotice(signal.data) : null,
       warning,
       reissue_notice: reissueNotice,
+    },
+  };
+}
+
+const SALARY_UNITS = new Set(["day", "month", "percent", "presence_day", "month_days"]);
+
+function clauseIdsOf(value: unknown) {
+  if (!value || typeof value !== "object") return [];
+  const clauses = (value as { clauses?: unknown }).clauses;
+  if (!Array.isArray(clauses)) return [];
+  return clauses.flatMap((clause) => {
+    if (!clause || typeof clause !== "object") return [];
+    const id = (clause as { id?: unknown }).id;
+    return typeof id === "string" && id.trim() ? [id.trim()] : [];
+  });
+}
+
+function moneyOf(value: unknown) {
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+/**
+ * Keeps the current principal contract and writes a new one.
+ * An open contract is closed on its own end date, or the day before the new start when it has none.
+ * Salary rubrics tied to the old contract are copied onto the new one.
+ */
+export async function renewHrContract(input: {
+  employee_id: string;
+  start_date: string;
+  end_date?: string | null;
+  poste_fr?: string | null;
+  salaire_base_monthly?: number | null;
+  salaire_net_ref_monthly?: number | null;
+}): Promise<
+  ActionResult<{ id: string; contract_number: string | null; closed_end: string | null; kept_end: boolean; warning: string | null }>
+> {
+  const supabase = await createClient();
+  const { data: rows, error } = await supabase
+    .from("hr_contracts")
+    .select(
+      `
+      id, employee_id, site_id, activity_code_id, contract_type_code, work_regime_code, cnas_regime_code,
+      poste_ar, poste_fr, qualification_code, poste_id, grade, agency_id, interim_daily_rate, affectation_principale,
+      salaire_base_monthly, salaire_net_ref_monthly, salaire_net_recup_monthly,
+      start_date, end_date, status, client_contract_id, client_terms
+    `,
+    )
+    .eq("employee_id", input.employee_id);
+  if (error) return { ok: false, error: error.message };
+  const contracts = (rows ?? []).map((row) => ({
+    ...row,
+    start_date: String(row.start_date).slice(0, 10),
+    end_date: row.end_date ? String(row.end_date).slice(0, 10) : null,
+    affectation_principale: Boolean(row.affectation_principale),
+    status: String(row.status),
+  }));
+  const source = pickRenewalSource(contracts);
+  if (!source) {
+    return { ok: false, error: "Aucun contrat principal à renouveler. · لا يوجد عقد رئيسي للتجديد." };
+  }
+  const plan = renewalPlan(source, input.start_date);
+  if (!plan.ok) return plan;
+  const poste = input.poste_fr?.trim() ? input.poste_fr.trim() : source.poste_fr;
+  const saved = await saveWorkContract(
+    {
+      employee_id: source.employee_id,
+      site_id: source.site_id,
+      activity_code_id: source.activity_code_id,
+      contract_type_code: source.contract_type_code,
+      work_regime_code: source.work_regime_code,
+      cnas_regime_code: source.cnas_regime_code,
+      poste_ar: source.poste_ar,
+      poste_fr: poste,
+      qualification_code: source.qualification_code,
+      poste_id: source.poste_id,
+      grade: source.grade,
+      agency_id: source.agency_id,
+      interim_daily_rate: source.interim_daily_rate == null ? null : Number(source.interim_daily_rate),
+      affectation_principale: true,
+      salaire_base_monthly: input.salaire_base_monthly ?? moneyOf(source.salaire_base_monthly),
+      salaire_net_ref_monthly: input.salaire_net_ref_monthly ?? moneyOf(source.salaire_net_ref_monthly),
+      salaire_net_recup_monthly:
+        source.salaire_net_recup_monthly == null ? null : Number(source.salaire_net_recup_monthly),
+      start_date: input.start_date,
+      end_date: input.end_date || null,
+      status: "ACTIVE",
+      client_contract_id: source.client_contract_id,
+      clause_ids: clauseIdsOf(source.client_terms),
+    },
+    plan.close ? [{ id: plan.close.id, end_date: plan.close.end_date }] : undefined,
+  );
+  if (!saved.ok) return saved;
+
+  const warnings = [saved.data.warning, saved.data.reissue_notice].filter((item): item is string => Boolean(item));
+  const copied = await supabase
+    .from("hr_salary_assignments")
+    .select("rubrique_id, amount, unit, period_scope")
+    .eq("contract_id", source.id)
+    .eq("is_active", true);
+  if (copied.error) {
+    warnings.push(`Contrat créé, mais les rubriques n'ont pas été recopiées : ${copied.error.message}`);
+  } else if (copied.data?.length) {
+    const inserted = await supabase.from("hr_salary_assignments").insert(
+      copied.data.flatMap((line) => {
+        const unit = typeof line.unit === "string" && SALARY_UNITS.has(line.unit) ? line.unit : null;
+        const scope = line.period_scope === "CRP" ? "CRP" : "WORK";
+        return [
+          {
+            rubrique_id: line.rubrique_id,
+            employee_id: null,
+            site_id: null,
+            contract_id: saved.data.id,
+            amount: Number(line.amount),
+            unit,
+            is_active: true,
+            period_scope: scope,
+          },
+        ];
+      }),
+    );
+    if (inserted.error) warnings.push(`Contrat créé, mais les rubriques n'ont pas été recopiées : ${inserted.error.message}`);
+  }
+
+  const numbered = await supabase.rpc("hr_contract_assign_number", { p_contract: saved.data.id });
+  if (numbered.error) warnings.push(`Contrat créé sans numéro : ${numbered.error.message}`);
+  return {
+    ok: true,
+    data: {
+      id: saved.data.id,
+      contract_number: typeof numbered.data === "string" ? numbered.data : null,
+      closed_end: plan.close?.end_date ?? null,
+      kept_end: plan.close?.keptEnd ?? false,
+      warning: warnings.length ? warnings.join("\n") : null,
     },
   };
 }

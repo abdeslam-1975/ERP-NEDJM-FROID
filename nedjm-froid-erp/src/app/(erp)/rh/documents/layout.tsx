@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DocumentLotLink } from "@/components/rh/document-lot-link";
 import { DocumentTabBar } from "@/components/rh/document-tab-bar";
 import { RhPage, RhPageHeader } from "@/components/rh/rh-ui";
 import { loadDocumentCounts } from "@/lib/hr/document-screen";
@@ -11,6 +12,7 @@ export default async function DocumentsLayout({ children }: { children: ReactNod
       <RhPageHeader
         title="Documents"
         description="Chaque document reçoit une référence unique, jamais réutilisée."
+        actions={<DocumentLotLink />}
       />
       <DocumentTabBar counts={counts} />
       {children}

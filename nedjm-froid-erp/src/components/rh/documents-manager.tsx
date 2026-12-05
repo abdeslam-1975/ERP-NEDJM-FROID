@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -338,6 +338,35 @@ function describeFicheEmployee(row: HrEmployeeRow): FilterRow {
   };
 }
 
+const PAGE_WIDTH = 794;
+const PAGE_HEIGHT = 1123;
+
+function MissionPreviewFrame({ html }: { html: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => setScale(Math.min(1, Math.max(0.35, (el.clientWidth - 32) / PAGE_WIDTH)));
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={box} className="min-h-0 flex-1 overflow-auto bg-neutral-100 px-4 py-4">
+      <div className="mx-auto" style={{ width: PAGE_WIDTH * scale, height: PAGE_HEIGHT * scale }}>
+        <iframe
+          title="Aperçu de l'ordre de mission"
+          srcDoc={html}
+          className="origin-top-left bg-white shadow"
+          style={{ width: PAGE_WIDTH, height: PAGE_HEIGHT, transform: `scale(${scale})` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function DocumentsManager({
   files,
   correspondences,
@@ -393,6 +422,7 @@ export function DocumentsManager({
   const emptyMission = () => emptyMissionDraft(company);
   const [missionForm, setMissionForm] = useState<MissionDraft>(emptyMission);
   const [missionError, setMissionError] = useState<string | null>(null);
+  const [missionPreview, setMissionPreview] = useState<{ title: string; html: string | null; error: string | null } | null>(null);
   const [titleForm, setTitleForm] = useState<LeaveTitleDraft | null>(() =>
     titleOnArrival ? titleDraftFromRow(titleOnArrival) : null,
   );
@@ -603,12 +633,27 @@ export function DocumentsManager({
   }
 
   function consultMission(row: HrCorrespondenceRow) {
-    const url = row.archive_url || textPayload(row.payload, "archive_url");
-    if (url) {
-      window.open(url, "_blank", "noopener,noreferrer");
+    const draft = draftFromRow(row);
+    const title = missionReference(row.number, company);
+    setMissionPreview({ title, html: null, error: null });
+    const checked = missionOrderFieldsSchema.safeParse({
+      ...draft,
+      matricule: draft.matricule || "—",
+      nom: draft.nom || "—",
+    });
+    if (!checked.success) {
+      setMissionPreview({ title, html: null, error: checked.error.issues[0]?.message ?? "Données invalides" });
       return;
     }
-    printMission(draftFromRow(row));
+    const fields = { ...checked.data, numero: draft.numero };
+    printFromTemplate(
+      ["ordre_mission"],
+      (kit, origin) =>
+        printFromKit(kit, "ordre_mission", missionDocData(fields, kit.company, companyLetterheadUrl(letterheadUrl, origin), kit.lists), origin),
+      (html) => setMissionPreview({ title, html, error: null }),
+    ).then((problem) => {
+      if (problem) setMissionPreview({ title, html: null, error: problem });
+    });
   }
 
   function titleDraftFromRow(row: HrCorrespondenceRow): LeaveTitleDraft {
@@ -1217,6 +1262,27 @@ export function DocumentsManager({
         />
       ) : null}
 
+      {missionPreview ? (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Aperçu de l'ordre de mission">
+          <div className="flex h-[min(92vh,960px)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-xl">
+            <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
+              <h3 className="font-display text-base font-semibold text-foreground">Aperçu · {missionPreview.title}</h3>
+              <button
+                type="button"
+                className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-semibold text-foreground/70 hover:bg-surface-muted"
+                onClick={() => setMissionPreview(null)}
+              >
+                Fermer
+              </button>
+            </div>
+            {missionPreview.html ? (
+              <MissionPreviewFrame html={missionPreview.html} />
+            ) : (
+              <p className="p-6 text-center text-sm text-foreground/60">{missionPreview.error ?? "Chargement de l'aperçu…"}</p>
+            )}
+          </div>
+        </div>
+      ) : null}
       {missionOpen ? (
         <MissionOrderDialog
           pending={pending}
