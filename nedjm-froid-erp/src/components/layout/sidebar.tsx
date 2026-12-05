@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useMemo, useSyncExternalStore, useTransition } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useSyncExternalStore, useTransition } from "react";
 import { motion } from "motion/react";
 import { useTheme } from "next-themes";
 import {
@@ -82,7 +82,11 @@ export function Sidebar({
   activeSiteId: string | null;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const layout = useUiLayout();
+  useEffect(() => {
+    router.prefetch("/rh", { kind: "full" as never });
+  }, [router]);
   const { active: arranging } = useArrange();
   const navGroups = useMemo(() => resolveNav(layout), [layout]);
   const appName = layout.theme.app_name ?? "Nedjm Froid";

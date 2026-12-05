@@ -13,6 +13,7 @@ import {
   isOpenContract,
   type AttendanceSnapshot,
   type ContractAlert,
+  type DashboardContract,
 } from "@/lib/hr/dashboard-stats";
 import { createClient } from "@/lib/supabase/server";
 
@@ -114,57 +115,104 @@ export async function loadAttendanceSnapshot(siteId?: string): Promise<Attendanc
   return attendanceSnapshot(marks.data ?? [], legends.ok ? legends.data : []);
 }
 
+/** The module opens from these columns, not from every worker and every contract field. */
+async function pageDashboardContracts(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<{ rows: DashboardContract[]; error?: string }> {
+  const rows: DashboardContract[] = [];
+  for (let from = 0; ; from += 1000) {
+    const page = await supabase
+      .from("hr_contracts")
+      .select(
+        "employee_id, status, start_date, end_date, contract_type_code, salaire_base_monthly, poste_fr, affectation_principale, employee:hr_employees(last_name, first_name)",
+      )
+      .order("id")
+      .range(from, from + 999);
+    if (page.error) return { rows, error: page.error.message };
+    for (const row of page.data ?? []) {
+      const emp = Array.isArray(row.employee) ? row.employee[0] : row.employee;
+      rows.push({
+        employee_id: row.employee_id,
+        contract_type_code: row.contract_type_code,
+        salaire_base_monthly: Number(row.salaire_base_monthly) || 0,
+        start_date: String(row.start_date ?? ""),
+        end_date: row.end_date ? String(row.end_date) : null,
+        status: row.status,
+        poste_fr: row.poste_fr,
+        site_name: "",
+        affectation_principale: Boolean(row.affectation_principale),
+        employee_name: `${emp?.last_name ?? ""} ${emp?.first_name ?? ""}`.trim(),
+      });
+    }
+    if ((page.data ?? []).length < 1000) return { rows };
+  }
+}
+
 export async function loadHrDashboardStats(): Promise<HrDashboardStats> {
-  const [employees, contracts, catalogs, attendance] = await Promise.all([
-    listHrEmployeeRows({ picker: true }),
-    listHrContracts({ refresh: false }),
+  const supabase = await createClient();
+  const now = new Date();
+  const iso = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const today = iso(now);
+  const endPrevMonth = iso(new Date(now.getFullYear(), now.getMonth(), 0));
+  const [total, active, activePrev, contracts, catalogs, recent, names, latest, legends] = await Promise.all([
+    supabase.from("hr_employees").select("id", { count: "exact", head: true }),
+    supabase.from("hr_employees").select("id", { count: "exact", head: true }).in("status", ["ACTIVE", "INVITED"]),
+    supabase
+      .from("hr_employees")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["ACTIVE", "INVITED"])
+      .or(`hired_at.is.null,hired_at.lte.${endPrevMonth}`),
+    pageDashboardContracts(supabase),
     listCatalogItems(),
-    loadAttendanceSnapshot(),
+    supabase
+      .from("hr_employees")
+      .select("id, matricule, last_name, first_name, photo_url, hired_at")
+      .order("hired_at", { ascending: false, nullsFirst: false })
+      .limit(4),
+    supabase.from("hr_employees").select("id, last_name, first_name").in("status", ["ACTIVE", "INVITED"]).limit(2000),
+    supabase.from("hr_attendance").select("work_date").lte("work_date", today).order("work_date", { ascending: false }).limit(1),
+    listLegends(),
   ]);
 
-  const empRows = employees.ok ? employees.data : [];
-  const contractRows = contracts.ok ? contracts.data : [];
-  const now = new Date();
-  const endPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-
-  const activeStatuses = new Set(["ACTIVE", "INVITED"]);
-  const activeEmployees = empRows.filter((e) => activeStatuses.has(e.status));
-  const employeesActivePrev = activeEmployees.filter((e) => !e.hired_at || new Date(e.hired_at) <= endPrevMonth).length;
-
+  const contractRows = contracts.rows;
   const open = contractRows.filter(isOpenContract);
   const paid = contractRows.filter((c) => c.status === "ACTIVE");
-  const payrollBase = paid.reduce((s, c) => s + (Number(c.salaire_base_monthly) || 0), 0);
-  const covered = new Set(open.map((c) => c.employee_id));
-  const coverage = activeEmployees.length
-    ? Math.round((activeEmployees.filter((e) => covered.has(e.id)).length / activeEmployees.length) * 100)
-    : 0;
+  const payrollBase = paid.reduce((sum, row) => sum + row.salaire_base_monthly, 0);
+  const covered = new Set(open.map((row) => row.employee_id));
+  const activePeople = (names.data ?? []).map((row) => ({
+    id: row.id,
+    name: `${row.last_name} ${row.first_name}`.trim(),
+  }));
+  const employeesActive = active.count ?? activePeople.length;
+  const coveredActive = activePeople.filter((row) => covered.has(row.id)).length;
+  const coverage = employeesActive ? Math.round((coveredActive / employeesActive) * 100) : 0;
+  const day = latest.data?.[0]?.work_date ? String(latest.data[0].work_date).slice(0, 10) : null;
+  const marks = day
+    ? await supabase.from("hr_attendance").select("employee_id, work_date, legend_code").eq("work_date", day)
+    : { data: [], error: null };
+  const attendance = attendanceSnapshot(
+    (marks.data ?? []).map((row) => ({
+      employee_id: row.employee_id,
+      work_date: String(row.work_date).slice(0, 10),
+      legend_code: row.legend_code,
+    })),
+    legends.ok ? legends.data : [],
+  );
 
   const typeLabels = Object.fromEntries(
     (catalogs.ok ? catalogs.data : []).filter((c) => c.kind === "contract_type").map((c) => [c.code, c.label_fr]),
   );
-
-  const mainContract = new Map<string, (typeof contractRows)[number]>();
-  for (const c of open) {
-    const current = mainContract.get(c.employee_id);
-    if (!current || (c.affectation_principale && !current.affectation_principale)) mainContract.set(c.employee_id, c);
+  const mainContract = new Map<string, DashboardContract>();
+  for (const row of open) {
+    const current = mainContract.get(row.employee_id);
+    if (!current || (row.affectation_principale && !current.affectation_principale)) mainContract.set(row.employee_id, row);
   }
-  const recentHires = empRows
-    .slice()
-    .sort((a, b) => String(b.hired_at ?? b.created_at).localeCompare(String(a.hired_at ?? a.created_at)))
-    .slice(0, 4)
-    .map((e) => ({
-      id: e.id,
-      matricule: e.matricule,
-      name: `${e.last_name} ${e.first_name}`.trim(),
-      photo_url: e.photo_url,
-      poste: mainContract.get(e.id)?.poste_fr ?? null,
-      hired_at: e.hired_at,
-    }));
 
   return {
-    employeesTotal: empRows.length,
-    employeesActive: activeEmployees.length,
-    employeesActivePrev,
+    employeesTotal: total.count ?? 0,
+    employeesActive,
+    employeesActivePrev: activePrev.count ?? 0,
     contractsOpen: open.length,
     payrollBase,
     averageBase: paid.length ? Math.round(payrollBase / paid.length) : 0,
@@ -172,16 +220,26 @@ export async function loadHrDashboardStats(): Promise<HrDashboardStats> {
     headcount: headcountByMonth(contractRows, now, 12),
     contractMix: contractMix(contractRows, typeLabels),
     attendance,
-    alerts: contractAlerts(
-      contractRows,
-      activeEmployees.map((e) => ({ id: e.id, name: `${e.last_name} ${e.first_name}`.trim() })),
-      now,
-    ),
-    recentHires,
+    alerts: contractAlerts(contractRows, activePeople, now),
+    recentHires: (recent.data ?? []).map((row) => ({
+      id: row.id,
+      matricule: row.matricule,
+      name: `${row.last_name} ${row.first_name}`.trim(),
+      photo_url: row.photo_url,
+      poste: mainContract.get(row.id)?.poste_fr ?? null,
+      hired_at: row.hired_at,
+    })),
     error:
-      (!employees.ok && employees.error) ||
-      (!contracts.ok && contracts.error) ||
-      undefined,
+      total.error?.message ||
+      active.error?.message ||
+      activePrev.error?.message ||
+      contracts.error ||
+      (!catalogs.ok && catalogs.error) ||
+      recent.error?.message ||
+      names.error?.message ||
+      latest.error?.message ||
+      marks.error?.message ||
+      (!legends.ok ? legends.error : undefined),
   };
 }
 

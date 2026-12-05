@@ -35,12 +35,19 @@ export async function AppShell({
   fit?: boolean;
   children: ReactNode;
 }) {
-  const workspace = await getWorkspaceProfile();
+  const workspacePromise = getWorkspaceProfile();
+  const layoutPromise = getUiLayout();
+  const headerPromise = headers();
+  const workspace = await workspacePromise;
 
   if (!workspace) {
     redirect("/login");
   }
-  const [layout, requestHeaders] = await Promise.all([getUiLayout(), headers()]);
+  const [layout, requestHeaders, notifications] = await Promise.all([
+    layoutPromise,
+    headerPromise,
+    listMyNotifications().catch(() => null),
+  ]);
   const pathname = requestHeaders.get(PATHNAME_HEADER);
   if (pathname && isPathBlocked(layout, pathname)) {
     redirect("/?error=hidden");
@@ -49,7 +56,6 @@ export async function AppShell({
     pathname && isSettingsPath(pathname)
       ? resolveSettingsGroups(layout, { isSuperAdmin: workspace.isSuperAdmin, roleCodes: workspace.roles.map((r) => r.roleCode) })
       : null;
-  const notifications = await listMyNotifications().catch(() => null);
   const css = designCss(layout.design, layout.prefs) + themeCss(layout.theme);
   const primaryRole = workspace.roles.find((r) => r.siteId === null) ?? workspace.roles[0] ?? null;
   const initials = workspace.fullName
