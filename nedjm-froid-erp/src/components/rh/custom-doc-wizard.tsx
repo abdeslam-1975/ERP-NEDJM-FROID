@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, ImageUp, Plus, Trash2 } from "lucide-react";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import type { CatalogKind } from "@/lib/actions/hr-catalogs";
 import type { HrEmployeeField } from "@/lib/actions/hr-employees";
 import { saveCustomDocDef, type CustomDocRow, type CustomDocStart } from "@/lib/actions/hr-custom-docs";
@@ -157,6 +158,7 @@ export function CustomDocWizard({
   const [copyOf, setCopyOf] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
   const [uploading, setUploading] = useState(false);
   const letterheadRef = useRef<HTMLInputElement>(null);
 
@@ -522,7 +524,11 @@ export function CustomDocWizard({
                           variant="ghost"
                           size="icon"
                           disabled={readOnly}
-                          onClick={() => setRows((list) => list.filter((r) => r.uid !== row.uid))}
+                          onClick={() => {
+                            void confirmDelete("Supprimer ce champ ?").then((ok) => {
+                              if (ok) setRows((list) => list.filter((r) => r.uid !== row.uid));
+                            });
+                          }}
                           aria-label="Supprimer"
                         >
                           <Trash2 aria-hidden />

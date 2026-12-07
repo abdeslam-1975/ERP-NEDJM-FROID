@@ -23,6 +23,7 @@ import {
 } from "@/components/rh/employee-fiche-save";
 import type { CatalogItem, CatalogKind } from "@/lib/actions/hr-catalogs";
 import { activityStatusOptions, workingStatusCodes } from "@/lib/hr/employee-status";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { confirmFicheIdentity } from "@/components/rh/employee-identity";
 import { matriculeKey } from "@/lib/hr/contract-import";
 import { keepsFirstEmploymentNumber, nextMatriculeForHire } from "@/lib/hr/employee-matricule";
@@ -171,6 +172,7 @@ export function EmployeesManager({
   const [busy, setBusy] = useState(false);
   const savingRef = useRef(false);
   const [pending, startTransition] = useTransition();
+  const confirmDelete = useDeleteConfirm();
   useEffect(() => {
     if (!showBase || registerRows || registerFault) return;
     let cancelled = false;
@@ -659,6 +661,8 @@ export function EmployeesManager({
                 variant="ghost"
                 disabled={pending}
                 onClick={() => {
+                  void confirmDelete(`Supprimer « ${field.label_fr} » ?`).then((ok) => {
+                    if (!ok) return;
                   startTransition(async () => {
                     const result = await deleteHrEmployeeField(field.id);
                     if (!result.ok) {
@@ -670,6 +674,7 @@ export function EmployeesManager({
                         ? prev.map((f) => (f.id === field.id ? { ...f, is_active: false } : f))
                         : prev.filter((f) => f.id !== field.id),
                     );
+                  });
                   });
                 }}
               >

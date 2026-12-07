@@ -19,6 +19,7 @@ import {
 import { computeMonthlyIrg } from "@/lib/hr/irg-calc";
 import { submitIrgDraft } from "@/lib/actions/rule-proposals";
 import { frMonth, irgRowStatusLabel, ruleStatusLabel, type IrgRowStatus } from "@/lib/rules/proposals";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { LegalOverrideDialog } from "@/components/rh/legal-override-dialog";
 import {
   PROPOSALS_PATH,
@@ -275,6 +276,7 @@ export function IrgBaremeManager({
   );
   const [info, setInfo] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
 
   const selectedVersion = versions.find((v) => v.id === versionId);
   const selectedSet = ruleSets.find((s) => s.id === setId);
@@ -353,7 +355,9 @@ export function IrgBaremeManager({
   }
 
   function removeDraft(family: "IRG_BAREME" | "IRG_RULES", row: IrgVersion | IrgRuleSet) {
-    if (!canEdit || !window.confirm(`Supprimer le brouillon ${row.code} ?`)) return;
+    if (!canEdit) return;
+    void confirmDelete(`Supprimer le brouillon ${row.code} ?`).then((ok) => {
+      if (!ok) return;
     start(async () => {
       setError(null);
       const result = await deleteIrgDraft({ family, id: row.id });
@@ -363,6 +367,7 @@ export function IrgBaremeManager({
       }
       setInfo(`Brouillon ${row.code} supprimé.`);
       await reload(family === "IRG_BAREME" ? undefined : versionId, family === "IRG_RULES" ? undefined : setId);
+    });
     });
   }
 
@@ -536,19 +541,28 @@ export function IrgBaremeManager({
 
   function removeRule(id: string, authorize = false) {
     if (!editRules) return;
-    start(async () => {
-      const result = await deleteIrgRule(id, authorize);
-      if (!result.ok) {
-        if (isLegalOverrideError(result.error)) {
-          setOverride({ lines: legalOverrideLines(result.error), kind: "delete", ruleId: id });
+    const runDelete = () => {
+      start(async () => {
+        const result = await deleteIrgRule(id, authorize);
+        if (!result.ok) {
+          if (isLegalOverrideError(result.error)) {
+            setOverride({ lines: legalOverrideLines(result.error), kind: "delete", ruleId: id });
+            return;
+          }
+          setError(result.error);
           return;
         }
-        setError(result.error);
-        return;
-      }
-      setOverride(null);
-      setRules((prev) => prev.filter((r) => r.id !== id));
-      setInfo(bi("Règle supprimée.", "تم حذف القاعدة."));
+        setOverride(null);
+        setRules((prev) => prev.filter((r) => r.id !== id));
+        setInfo(bi("Règle supprimée.", "تم حذف القاعدة."));
+      });
+    };
+    if (authorize) {
+      runDelete();
+      return;
+    }
+    void confirmDelete("Supprimer cette règle ?").then((ok) => {
+      if (ok) runDelete();
     });
   }
 
@@ -748,7 +762,14 @@ export function IrgBaremeManager({
                     <td className={rhTd()}>
                       <Button
                         variant="ghost"
-                        onClick={() => setDraft((prev) => prev.filter((_, j) => j !== i))}
+                        onClick={() => {
+                          void confirmDelete({
+                            message: bi("Retirer cette tranche ?", "حذف هذه الشريحة؟"),
+                            confirmLabel: "Retirer",
+                          }).then((ok) => {
+                            if (ok) setDraft((prev) => prev.filter((_, j) => j !== i));
+                          });
+                        }}
                       >
                         {bi("Retirer", "حذف")}
                       </Button>

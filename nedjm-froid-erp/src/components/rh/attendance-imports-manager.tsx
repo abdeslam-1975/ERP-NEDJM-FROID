@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, useTransition, type ReactNode } from "rea
 import { useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import { ToolbarSlot } from "@/components/layout/arrange";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import {
   analyzeArchiveBatch,
   cancelArchiveBatch,
@@ -592,6 +593,7 @@ function BatchDetail({
 }
 
 function NameMatchPanel({ batchId, onDone }: { batchId: string; onDone: (text: string) => void }) {
+  const confirmDelete = useDeleteConfirm();
   const [rows, setRows] = useState<NameReviewRow[]>([]);
   const [employees, setEmployees] = useState<ArchiveEmployeeOption[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -627,15 +629,27 @@ function NameMatchPanel({ batchId, onDone }: { batchId: string; onDone: (text: s
   }
 
   function choose(name: string, employeeId: string | null) {
-    setError(null);
-    start(async () => {
-      const r = await setArchiveNameAlias({ batchId, name, employeeId });
-      if (!r.ok) return setError(r.error);
-      onDone(
-        employeeId
-          ? `« ${name} » rattaché à l'employé choisi ; lot analysé à nouveau. Ce choix vaut aussi pour les imports suivants.`
-          : `Rapprochement de « ${name} » retiré ; lot analysé à nouveau.`,
-      );
+    const run = () => {
+      setError(null);
+      start(async () => {
+        const r = await setArchiveNameAlias({ batchId, name, employeeId });
+        if (!r.ok) return setError(r.error);
+        onDone(
+          employeeId
+            ? `« ${name} » rattaché à l'employé choisi ; lot analysé à nouveau. Ce choix vaut aussi pour les imports suivants.`
+            : `Rapprochement de « ${name} » retiré ; lot analysé à nouveau.`,
+        );
+      });
+    };
+    if (employeeId) {
+      run();
+      return;
+    }
+    void confirmDelete({
+      message: `Retirer le rapprochement de « ${name} » ?`,
+      confirmLabel: "Retirer",
+    }).then((ok) => {
+      if (ok) run();
     });
   }
 

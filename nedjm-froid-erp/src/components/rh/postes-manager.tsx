@@ -14,6 +14,7 @@ import {
 import { slashDateIso } from "@/lib/hr/doc-format";
 import { ToolbarSlot, UiToolbar } from "@/components/layout/arrange";
 import { Button } from "@/components/ui/button";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { RhAlert, RhChip, RhField, RhModal, bi, rhInput } from "@/components/rh/rh-ui";
 
 const CATEGORIES: { code: PosteCategory; label: string }[] = [
@@ -81,6 +82,7 @@ export function PostesManager({
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
 
   async function reload() {
     const r = await listPostes();
@@ -250,7 +252,9 @@ export function PostesManager({
                                 variant="secondary"
                                 disabled={pending}
                                 onClick={() => {
-                                  if (window.confirm(`Supprimer le poste ${p.code} ?`)) run(() => deletePoste(p.id));
+                                  void confirmDelete(`Supprimer le poste ${p.code} ?`).then((ok) => {
+                                    if (ok) run(() => deletePoste(p.id));
+                                  });
                                 }}
                               >
                                 {bi("Supprimer", "حذف")}
@@ -291,7 +295,9 @@ export function PostesManager({
                                         size="sm"
                                         className="text-alert-critical hover:text-alert-critical"
                                         onClick={() => {
-                                          if (window.confirm("Supprimer cette ligne de grille ?")) run(() => deleteGridRow(g.id));
+                                          void confirmDelete("Supprimer cette ligne de grille ?").then((ok) => {
+                                            if (ok) run(() => deleteGridRow(g.id));
+                                          });
                                         }}
                                       >
                                         {bi("Supprimer", "حذف")}

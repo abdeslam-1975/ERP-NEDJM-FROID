@@ -19,6 +19,7 @@ import {
   type LegalVarVersion,
 } from "@/lib/actions/hr-legal-vars";
 import type { ContributionGroup } from "@/lib/hr/compliance-keys";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { IrgBaremeManager } from "@/components/rh/irg-bareme-manager";
 import { LegalOverrideDialog } from "@/components/rh/legal-override-dialog";
 import { isLegalOverrideError, legalOverrideLines, STATUTORY_CNAS, statutoryPercent } from "@/lib/hr/statutory";
@@ -275,6 +276,7 @@ function RubriquesPanel({
   period: LegalPeriod;
 }) {
   const { pending, error, info, run } = useLegalAction();
+  const confirmDelete = useDeleteConfirm();
   const [dialog, setDialog] = useState<
     | { kind: "create" }
     | { kind: "edit"; row: LegalVarRow }
@@ -287,10 +289,12 @@ function RubriquesPanel({
   const colCount = canEdit ? 5 : 4;
 
   function remove(row: LegalVarRow) {
-    if (!window.confirm(`Supprimer définitivement « ${row.label_fr} » ? Elle n'a encore été appliquée à aucune paie.`)) {
-      return;
-    }
-    run(() => deleteContribution({ var_id: row.id }), `« ${row.label_fr} » supprimée.`);
+    void confirmDelete(
+      `Supprimer définitivement « ${row.label_fr} » ? Elle n'a encore été appliquée à aucune paie.`,
+    ).then((ok) => {
+      if (!ok) return;
+      run(() => deleteContribution({ var_id: row.id }), `« ${row.label_fr} » supprimée.`);
+    });
   }
 
   return (
@@ -901,6 +905,7 @@ function RegimesPanel({
   period: LegalPeriod;
 }) {
   const { pending, error, info, run } = useLegalAction();
+  const confirmDelete = useDeleteConfirm();
   const [dialog, setDialog] = useState<{ regime: CnasRegimeRow | null } | null>(null);
   const [verify, setVerify] = useState<{ regime: CnasRegimeRow; version: LegalRateVersion } | null>(null);
   const [openHistory, setOpenHistory] = useState<string | null>(null);
@@ -914,10 +919,12 @@ function RegimesPanel({
     );
 
   function removeRegime(r: CnasRegimeRow) {
-    if (!window.confirm(`Supprimer le régime ${r.code} (${r.label_fr}) ? Les bulletins déjà générés ne changent pas.`)) {
-      return;
-    }
-    run(() => deleteCnasRegime({ id: r.id }), `Régime ${r.code} supprimé.`);
+    void confirmDelete(
+      `Supprimer le régime ${r.code} (${r.label_fr}) ? Les bulletins déjà générés ne changent pas.`,
+    ).then((ok) => {
+      if (!ok) return;
+      run(() => deleteCnasRegime({ id: r.id }), `Régime ${r.code} supprimé.`);
+    });
   }
 
   return (

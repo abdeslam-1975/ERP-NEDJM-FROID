@@ -45,6 +45,7 @@ import {
   saveContractRetenue,
   type ContractPreviewContext,
 } from "@/lib/actions/hr-contract-print";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { confirmAnotherCopy } from "@/lib/hr/document-notice";
 import { contractTypeAllowsFixedIrg } from "@/lib/hr/compliance";
 import { contractPrintDefaults, type ContractPrintSource } from "@/lib/hr/work-contract";
@@ -434,6 +435,7 @@ export function ContractsManager({
   const layout = useUiLayout();
   const showContractAction = (id: string) => !isKeyHidden(layout, itemKey("btn_rh_contract_row", id));
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
   const [printId, setPrintId] = useState<string | null>(null);
   const [viewRow, setViewRow] = useState<HrContractRow | null>(null);
   const [archives, setArchives] = useState(contractArchives);
@@ -975,12 +977,12 @@ export function ContractsManager({
 
   function removeContract(row: HrContractRow) {
     const label = row.contract_number || row.employee_name;
-    const confirmed = window.confirm(
+    void confirmDelete(
       bi(
         `Supprimer le contrat ${label} ? La fiche et le nom du salarié restent dans le dossier du personnel.`,
         `حذف العقد ${label}؟ تبقى بطاقة العامل واسمه في ملف العمال.`,
       ),
-    );
+    ).then((confirmed) => {
     if (!confirmed) return;
     start(async () => {
       const result = await deleteHrContract(row.id);
@@ -997,6 +999,7 @@ export function ContractsManager({
           "تم حذف العقد. بطاقة العامل واسمه باقيان في ملف العمال.",
         ),
       );
+    });
     });
   }
 
@@ -1540,7 +1543,14 @@ export function ContractsManager({
                                 <button
                                   type="button"
                                   className="rounded-md px-2 text-xs text-foreground/60 hover:text-foreground"
-                                  onClick={() => setForm({ ...form, terms: dropPenalty(form.terms, row.id) })}
+                                  onClick={() => {
+                                    void confirmDelete({
+                                      message: bi("Retirer cette sanction ?", "حذف هذه العقوبة؟"),
+                                      confirmLabel: "Retirer",
+                                    }).then((ok) => {
+                                      if (ok) setForm({ ...form, terms: dropPenalty(form.terms, row.id) });
+                                    });
+                                  }}
                                 >
                                   {bi("Retirer", "حذف")}
                                 </button>

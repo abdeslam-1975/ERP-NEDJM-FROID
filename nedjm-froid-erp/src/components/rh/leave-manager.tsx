@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
 import { useScreenFilter } from "@/components/rh/screen-filter-bar";
 import type { FilterRow } from "@/lib/hr/screen-filter";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { RhAlert, RhChip, RhField, bi, rhInput } from "@/components/rh/rh-ui";
 
 const requestCol = dataColumns<LeaveRequestRow>();
@@ -104,6 +105,7 @@ export function LeaveManager({
   const [error, setError] = useState<string | null>(loadError ?? null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
   const kindChoices = activeOptions(leaveKinds);
   const kindOf = (code: string) =>
     leaveKinds.find((k) => k.code === code) ?? { code, fr: code, ar: code, legend: "", annual: false, active: false };
@@ -199,11 +201,13 @@ export function LeaveManager({
   }
 
   function removeAdjustment(row: LeaveAdjustmentRow) {
-    if (!window.confirm(bi(`Supprimer l'ajustement de ${row.days} j ?`, "حذف؟"))) return;
+    void confirmDelete(bi(`Supprimer l'ajustement de ${row.days} j ?`, "حذف؟")).then((ok) => {
+      if (!ok) return;
     start(async () => {
       const r = await deleteLeaveAdjustment(row.id);
       if (!r.ok) setError(r.error);
       await reload();
+    });
     });
   }
 

@@ -28,6 +28,7 @@ import {
   suggestSalaryClass,
 } from "@/lib/hr/payroll-calc";
 import { Button } from "@/components/ui/button";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
 import { RhAlert, RhField, RhPageHeader, RhPanel, RhTabs, RhToolbar, bi, rhInput } from "@/components/rh/rh-ui";
 
@@ -212,6 +213,7 @@ export function SalaryRubricsManager({
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
   const canEdit = isSuperAdmin;
   const canValues = isSuperAdmin || canEditValues;
 
@@ -296,12 +298,10 @@ export function SalaryRubricsManager({
                 variant="ghost"
                 disabled={pending}
                 onClick={() => {
-                  if (
-                    !window.confirm(
-                      bi(`Supprimer ${row.label_fr} / ${row.label_ar} et ses valeurs ?`, `حذف ${row.label_ar} وكل قيمه؟`),
-                    )
-                  )
-                    return;
+                  void confirmDelete(
+                    bi(`Supprimer ${row.label_fr} / ${row.label_ar} et ses valeurs ?`, `حذف ${row.label_ar} وكل قيمه؟`),
+                  ).then((ok) => {
+                    if (!ok) return;
                   start(async () => {
                     const r = await deleteSalaryRubrique(row.id);
                     if (!r.ok) {
@@ -312,6 +312,7 @@ export function SalaryRubricsManager({
                     setValues((prev) => prev.filter((x) => x.rubrique_id !== row.id));
                     if (form.id === row.id) setForm(emptyRubrique());
                     setInfo(bi("Rubrique supprimée.", "تم حذف البند."));
+                  });
                   });
                 }}
               >
@@ -355,7 +356,8 @@ export function SalaryRubricsManager({
               variant="ghost"
               disabled={pending}
               onClick={() => {
-                if (!window.confirm(bi("Supprimer cette valeur ?", "حذف هذه القيمة؟"))) return;
+                void confirmDelete(bi("Supprimer cette valeur ?", "حذف هذه القيمة؟")).then((ok) => {
+                  if (!ok) return;
                 start(async () => {
                   const r = await deleteSalaryAssignment(row.id);
                   if (!r.ok) {
@@ -367,6 +369,7 @@ export function SalaryRubricsManager({
                     setAsg({ ...asg, id: "", target_id: "", amount: "0" });
                   }
                   setInfo(bi("Valeur supprimée.", "تم حذف القيمة."));
+                });
                 });
               }}
             >

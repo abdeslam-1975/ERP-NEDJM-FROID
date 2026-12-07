@@ -9,6 +9,7 @@ import {
   type HrFileRow,
 } from "@/lib/actions/hr-documents";
 import { Button } from "@/components/ui/button";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { RhAlert, rhInput } from "@/components/rh/rh-ui";
 import { sanitizeOcrSuggestion } from "@/lib/hr/ocr/extractors";
 import {
@@ -61,6 +62,7 @@ export function EmployeeDocumentsUpload({
   const [ocrProfile, setOcrProfile] = useState<OcrDocProfile | null>(null);
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState(false);
+  const confirmDelete = useDeleteConfirm();
 
   const slots = useMemo(
     () =>
@@ -117,7 +119,11 @@ export function EmployeeDocumentsUpload({
   }
 
   async function removeDocument(doc: DoneDoc) {
-    if (!window.confirm(`Retirer « ${doc.label} » ? Vous pourrez importer un autre fichier.`)) return;
+    const ok = await confirmDelete({
+      message: `Retirer « ${doc.label} » ? Vous pourrez importer un autre fichier.`,
+      confirmLabel: "Retirer",
+    });
+    if (!ok) return;
     setError(null);
     if (!doc.id) {
       setDoneDocs((prev) => prev.filter((item) => item.code !== doc.code));
@@ -178,11 +184,13 @@ export function EmployeeDocumentsUpload({
     }
     const previous = files.filter((item) => item.doc_type_code === docType);
     const label = slots.find((slot) => slot.code === docType)?.label_fr || docType;
-    if (
-      previous.length &&
-      !window.confirm(`${label} est déjà archivé. Remplacer le fichier ? L'ancien sera supprimé.`)
-    ) {
-      return "cancel";
+    if (previous.length) {
+      const ok = await confirmDelete({
+        title: "Confirmer le remplacement",
+        message: `${label} est déjà archivé. Remplacer le fichier ? L'ancien sera supprimé.`,
+        confirmLabel: "Remplacer",
+      });
+      if (!ok) return "cancel";
     }
     const data = new FormData();
     data.set("file", file);

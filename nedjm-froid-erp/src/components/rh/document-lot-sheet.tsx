@@ -3,6 +3,7 @@
 import { cloneElement, isValidElement, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, X } from "lucide-react";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { DayMonthYearField } from "@/components/rh/day-month-year-field";
 import { produceDocumentLot } from "@/lib/actions/hr-document-lot";
 import { typedDigits } from "@/lib/hr/day-first-date";
@@ -132,6 +133,7 @@ export function DocumentLotSheet({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
   const [seq, setSeq] = useState(1);
   const defaultKind = leaveKinds[0]?.code ?? "";
   const [rows, setRows] = useState<Draft[]>(() => [blank("1", defaultKind)]);
@@ -411,9 +413,15 @@ export function DocumentLotSheet({
                   type="button"
                   aria-label="Retirer la ligne"
                   className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-foreground/45 hover:bg-surface hover:text-foreground"
-                  onClick={() =>
-                    setRows((current) => (current.length === 1 ? [blank(`n${seq + 1}`, defaultKind)] : current.filter((item) => item.key !== row.key)))
-                  }
+                  onClick={() => {
+                    void confirmDelete({
+                      message: "Retirer cette ligne ?",
+                      confirmLabel: "Retirer",
+                    }).then((ok) => {
+                      if (!ok) return;
+                      setRows((current) => (current.length === 1 ? [blank(`n${seq + 1}`, defaultKind)] : current.filter((item) => item.key !== row.key)));
+                    });
+                  }}
                 >
                   <Trash2 className="size-4" aria-hidden />
                 </button>

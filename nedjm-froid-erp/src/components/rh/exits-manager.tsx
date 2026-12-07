@@ -14,6 +14,7 @@ import type { SettlementLine } from "@/lib/hr/leave";
 import { activeOptions, listLabel, type ExitReasonOption } from "@/lib/hr/hr-lists";
 import { slashDateIso } from "@/lib/hr/doc-format";
 import { Button } from "@/components/ui/button";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
 import { RhAlert, RhChip, RhField, RhModal, bi, rhInput } from "@/components/rh/rh-ui";
 
@@ -81,6 +82,7 @@ export function ExitsManager({
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
 
   async function reload() {
     const r = await listExits();
@@ -161,11 +163,13 @@ export function ExitsManager({
   }
 
   function remove(row: ExitRow) {
-    if (!window.confirm(bi("Supprimer ce brouillon ?", "حذف المسودة؟"))) return;
+    void confirmDelete(bi("Supprimer ce brouillon ?", "حذف المسودة؟")).then((ok) => {
+      if (!ok) return;
     start(async () => {
       const r = await deleteExit(row.id);
       if (!r.ok) setError(r.error);
       await reload();
+    });
     });
   }
 
@@ -432,9 +436,14 @@ export function ExitsManager({
                     variant="ghost"
                     size="sm"
                     className="text-alert-critical hover:text-alert-critical"
-                    onClick={() =>
-                      setDraft({ ...draft, settlement_lines: draft.settlement_lines.filter((_, j) => j !== i) })
-                    }
+                    onClick={() => {
+                      void confirmDelete({
+                        message: bi("Retirer cette ligne du décompte ?", "حذف هذا السطر؟"),
+                        confirmLabel: "Retirer",
+                      }).then((ok) => {
+                        if (ok) setDraft({ ...draft, settlement_lines: draft.settlement_lines.filter((_, j) => j !== i) });
+                      });
+                    }}
                   >
                     {bi("Retirer", "حذف")}
                   </Button>

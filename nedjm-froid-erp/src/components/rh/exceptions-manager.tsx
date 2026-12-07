@@ -12,6 +12,7 @@ import {
 import type { SalaryRubrique } from "@/lib/actions/hr-salary";
 import { RETENUE_CATEGORY, class5Withheld, sortBySalaryClass, type SalaryCategory } from "@/lib/hr/payroll-calc";
 import { Button } from "@/components/ui/button";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
 import {
   RhAlert,
@@ -105,6 +106,7 @@ export function ExceptionsManager({
   const [error, setError] = useState<string | null>(loadError ?? null);
   const [info, setInfo] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
 
   const classRubriques = useMemo(
     () =>
@@ -163,15 +165,17 @@ export function ExceptionsManager({
   }
 
   function remove(row: SalaryExceptionRow) {
-    if (!window.confirm(bi("Supprimer ce brouillon ?", "حذف هذه المسودة؟"))) return;
-    setError(null);
-    start(async () => {
-      const r = await deleteSalaryException(row.id);
-      if (!r.ok) {
-        setError(r.error);
-        return;
-      }
-      setRows((prev) => prev.filter((x) => x.id !== row.id));
+    void confirmDelete(bi("Supprimer ce brouillon ?", "حذف هذه المسودة؟")).then((ok) => {
+      if (!ok) return;
+      setError(null);
+      start(async () => {
+        const r = await deleteSalaryException(row.id);
+        if (!r.ok) {
+          setError(r.error);
+          return;
+        }
+        setRows((prev) => prev.filter((x) => x.id !== row.id));
+      });
     });
   }
 

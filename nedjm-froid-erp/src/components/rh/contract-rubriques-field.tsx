@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronsUpDown, X } from "lucide-react";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import type { SalaryRubrique } from "@/lib/actions/hr-salary";
 import { RETENUE_CATEGORY, class5Withheld, sortBySalaryClass } from "@/lib/hr/payroll-calc";
 import {
@@ -63,6 +64,7 @@ export function ContractRubriquesField({
   scope?: "WORK" | "CRP";
 }) {
   const hint = scope === "CRP" ? crpHint : computeHint;
+  const confirmDelete = useDeleteConfirm();
   const lines = sortBySalaryClass(rubriques.filter((r) => selected[r.id]));
 
   function toggle(r: SalaryRubrique, checked: boolean) {
@@ -189,7 +191,14 @@ export function ContractRubriquesField({
                   type="button"
                   title="Retirer"
                   className="justify-self-end rounded-lg p-1.5 text-foreground/45 hover:bg-surface-muted hover:text-alert-critical"
-                  onClick={() => toggle(r, false)}
+                  onClick={() => {
+                    void confirmDelete({
+                      message: `Retirer la rubrique ${r.code} ?`,
+                      confirmLabel: "Retirer",
+                    }).then((ok) => {
+                      if (ok) toggle(r, false);
+                    });
+                  }}
                 >
                   <X className="size-4" aria-hidden />
                 </button>

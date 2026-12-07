@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Check, Plus, Trash2, X } from "lucide-react";
 import { addWorkRegime, removeWorkRegime, type CatalogItem } from "@/lib/actions/hr-catalogs";
 import { Button } from "@/components/ui/button";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { CatalogSelect, RhField, rhInput } from "@/components/rh/rh-ui";
 
 export function WorkRegimeField({
@@ -23,6 +24,7 @@ export function WorkRegimeField({
   const [label, setLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
   const selected = catalogs.find((c) => c.kind === "work_regime" && c.code === value && c.is_active);
 
   function add() {
@@ -42,21 +44,25 @@ export function WorkRegimeField({
 
   function remove() {
     if (!selected) return;
-    if (!window.confirm(`Supprimer le régime « ${selected.label_fr} » ?`)) return;
+    const label = selected.label_fr;
+    const id = selected.id;
+    void confirmDelete(`Supprimer le régime « ${label} » ?`).then((ok) => {
+      if (!ok) return;
     setError(null);
     start(async () => {
-      const res = await removeWorkRegime(selected.id);
+      const res = await removeWorkRegime(id);
       if (!res.ok) {
         setError(res.error);
         return;
       }
       onCatalogsChange(
         res.data.archived
-          ? catalogs.map((c) => (c.id === selected.id ? { ...c, is_active: false } : c))
-          : catalogs.filter((c) => c.id !== selected.id),
+          ? catalogs.map((c) => (c.id === id ? { ...c, is_active: false } : c))
+          : catalogs.filter((c) => c.id !== id),
       );
       onChange("");
       if (res.data.archived) setError("Régime utilisé par des contrats : il est archivé et n'est plus proposé.");
+    });
     });
   }
 

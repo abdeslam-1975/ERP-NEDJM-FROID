@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { DeleteConfirmProvider } from "@/components/rh/delete-confirm";
 import { RhBandGate } from "@/components/rh/rh-band-gate";
 import { RhSenseBand } from "@/components/rh/rh-sense-band";
 
@@ -11,7 +12,7 @@ export function RhShell({
   band?: boolean;
 }) {
   return (
-    <>
+    <DeleteConfirmProvider>
       {band ? (
         <RhBandGate>
           <Suspense fallback={null}>
@@ -20,6 +21,6 @@ export function RhShell({
         </RhBandGate>
       ) : null}
       {children}
-    </>
+    </DeleteConfirmProvider>
   );
 }

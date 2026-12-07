@@ -11,6 +11,7 @@ import {
   type AssignmentPanel,
 } from "@/lib/actions/hr-assignments";
 import { Button } from "@/components/ui/button";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
 import { RhAlert, RhChip, RhField, bi, rhInput } from "@/components/rh/rh-ui";
 
@@ -54,6 +55,7 @@ export function ContractAssignments({
   const [fix, setFix] = useState({ site_id: "", reason: "" });
   const [requested, setRequested] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
   const today = new Date().toISOString().slice(0, 10);
 
   useEffect(() => {
@@ -111,9 +113,10 @@ export function ContractAssignments({
   }
 
   function remove(row: AssignmentHistoryRow) {
-    if (!window.confirm(bi(`Supprimer le changement d'affectation du ${frDate(row.effective_from)} ?`, "حذف هذا التغيير؟"))) {
-      return;
-    }
+    void confirmDelete(
+      bi(`Supprimer le changement d'affectation du ${frDate(row.effective_from)} ?`, "حذف هذا التغيير؟"),
+    ).then((ok) => {
+      if (!ok) return;
     setError(null);
     setNotice(null);
     start(async () => {
@@ -124,6 +127,7 @@ export function ContractAssignments({
       }
       if (r.data.warning) setNotice(r.data.warning);
       await reload();
+    });
     });
   }
 

@@ -14,6 +14,7 @@ import {
   type AttendanceValueType,
 } from "@/lib/hr/attendance-columns";
 import { Button } from "@/components/ui/button";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import {
   RhAlert,
   RhField,
@@ -66,6 +67,7 @@ export function AttendanceColumnsManager({ initial }: { initial: AttendanceColum
     value_type: "text" as Exclude<AttendanceValueType, "catalog">,
   });
   const [error, setError] = useState<string | null>(null);
+  const confirmDelete = useDeleteConfirm();
   const [info, setInfo] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [pending, start] = useTransition();
@@ -144,13 +146,15 @@ export function AttendanceColumnsManager({ initial }: { initial: AttendanceColum
 
   function removeColumn(col: DraftColumn) {
     setError(null);
-    if (!col.id) {
-      setColumns((prev) => prev.filter((c) => c.code !== col.code));
-      return;
-    }
-    if (!window.confirm(`Supprimer la colonne ${col.code} ? Les valeurs saisies ne seront plus affichées.`)) {
-      return;
-    }
+    const message = col.id
+      ? `Supprimer la colonne ${col.code} ? Les valeurs saisies ne seront plus affichées.`
+      : `Supprimer la colonne ${col.code} ?`;
+    void confirmDelete(message).then((ok) => {
+      if (!ok) return;
+      if (!col.id) {
+        setColumns((prev) => prev.filter((c) => c.code !== col.code));
+        return;
+      }
     start(async () => {
       const r = await deleteAttendanceColumn(col.id!);
       if (!r.ok) {
@@ -160,6 +164,7 @@ export function AttendanceColumnsManager({ initial }: { initial: AttendanceColum
       setColumns((prev) => prev.filter((c) => c.code !== col.code));
       setInfo(`Colonne ${col.code} supprimée.`);
       router.refresh();
+    });
     });
   }
 

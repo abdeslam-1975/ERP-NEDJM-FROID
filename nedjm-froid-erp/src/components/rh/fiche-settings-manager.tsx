@@ -10,6 +10,7 @@ import {
   type HrEmployeeField,
 } from "@/lib/actions/hr-employees";
 import { Button } from "@/components/ui/button";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import {
   RhAlert,
   RhField,
@@ -83,6 +84,7 @@ function CodeListEditor({
   fields: HrEmployeeField[];
   onChange: (next: string[]) => void;
 }) {
+  const confirmDelete = useDeleteConfirm();
   return (
     <div className="space-y-2">
       {codes.map((code, index) => (
@@ -98,7 +100,11 @@ function CodeListEditor({
           />
           <Button
             variant="ghost"
-            onClick={() => onChange(codes.filter((_, i) => i !== index))}
+            onClick={() => {
+              void confirmDelete("Supprimer ce champ de la liste ?").then((ok) => {
+                if (ok) onChange(codes.filter((_, i) => i !== index));
+              });
+            }}
           >
             Supprimer
           </Button>
@@ -128,6 +134,7 @@ export function FicheSettingsManager({
   const [form, setForm] = useState(initial);
   const [fieldRows, setFieldRows] = useState(fields);
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -352,12 +359,18 @@ export function FicheSettingsManager({
               </RhField>
               <Button
                 variant="ghost"
-                onClick={() =>
-                  set(
-                    "sections",
-                    form.sections.filter((_, i) => i !== sIndex),
-                  )
-                }
+                onClick={() => {
+                  void confirmDelete(
+                    `Supprimer la section « ${section.title.trim() || "sans titre"} » ?`,
+                  ).then((ok) => {
+                    if (ok) {
+                      set(
+                        "sections",
+                        form.sections.filter((_, i) => i !== sIndex),
+                      );
+                    }
+                  });
+                }}
               >
                 Supprimer la section
               </Button>
@@ -397,11 +410,15 @@ export function FicheSettingsManager({
                   ) : null}
                   <Button
                     variant="ghost"
-                    onClick={() =>
-                      setSection(sIndex, {
-                        rows: section.rows.filter((_, i) => i !== rIndex),
-                      })
-                    }
+                    onClick={() => {
+                      void confirmDelete("Supprimer cette ligne ?").then((ok) => {
+                        if (ok) {
+                          setSection(sIndex, {
+                            rows: section.rows.filter((_, i) => i !== rIndex),
+                          });
+                        }
+                      });
+                    }}
                   >
                     Supprimer la ligne
                   </Button>

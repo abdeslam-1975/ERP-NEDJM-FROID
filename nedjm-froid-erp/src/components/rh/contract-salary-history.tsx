@@ -8,6 +8,7 @@ import {
   type SalaryHistoryRow,
 } from "@/lib/actions/hr-salary-history";
 import { Button } from "@/components/ui/button";
+import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
 import { RhAlert, RhChip, RhField, bi, rhInput } from "@/components/rh/rh-ui";
 
@@ -42,6 +43,7 @@ export function ContractSalaryHistory({
   const [notice, setNotice] = useState<string | null>(null);
   const [draft, setDraft] = useState({ effective_from: firstOfNextMonth(), base: "", net: "", reason: "" });
   const [pending, start] = useTransition();
+  const confirmDelete = useDeleteConfirm();
   const today = new Date().toISOString().slice(0, 10);
 
   useEffect(() => {
@@ -94,8 +96,9 @@ export function ContractSalaryHistory({
   }
 
   function remove(row: SalaryHistoryRow) {
-    if (!window.confirm(bi(`Supprimer la version du ${row.effective_from} ?`, "حذف هذه النسخة؟"))) return;
-    setError(null);
+    void confirmDelete(bi(`Supprimer la version du ${row.effective_from} ?`, "حذف هذه النسخة؟")).then((ok) => {
+      if (!ok) return;
+      setError(null);
     start(async () => {
       const r = await deleteSalaryVersion({ id: row.id, contract_id: contractId });
       if (!r.ok) {
@@ -103,6 +106,7 @@ export function ContractSalaryHistory({
         return;
       }
       await reload();
+    });
     });
   }
 
