@@ -1,13 +1,13 @@
 "use client";
 
-import { cloneElement, isValidElement, useId, useState, useTransition } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2, X } from "lucide-react";
+import { CircleAlert, CircleCheck, Plus, Trash2, TriangleAlert, X } from "lucide-react";
 import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { DayMonthYearField } from "@/components/rh/day-month-year-field";
 import { produceDocumentLot } from "@/lib/actions/hr-document-lot";
 import { typedDigits } from "@/lib/hr/day-first-date";
-import { eligibleEmployeeIds, lotCrew, lotHeadcount, lotPeriods, lotSpan, pickRenewalSource, suggestContractDates, type LotDateSpan, type LotKind, type LotSpan } from "@/lib/hr/document-lot";
+import { eligibleEmployeeIds, lotCrew, lotHeadcount, lotOutcomeLine, lotPeriods, lotSpan, pickRenewalSource, suggestContractDates, type LotDateSpan, type LotKind, type LotOutcomeLine, type LotOutcomeTone, type LotSpan } from "@/lib/hr/document-lot";
 import { calendarDays } from "@/lib/hr/leave";
 import { showsMissionAffectation, showsMissionPoste, type PointageCode } from "@/lib/hr/mission-order";
 import { cn } from "@/lib/utils";
@@ -116,6 +116,20 @@ function personLabel(emp: LotEmployee) {
   return `${emp.matricule} — ${emp.last_name} ${emp.first_name}`.trim();
 }
 
+type SheetNotice =
+  | { kind: "note"; tone: LotOutcomeTone; title: string; body: string }
+  | { kind: "result"; lines: LotOutcomeLine[] };
+
+function rowStatus(lines: LotOutcomeLine[]): { ok: boolean; message: string } {
+  const refused = lines.filter((line) => line.tone === "danger").length;
+  const warned = lines.filter((line) => line.tone === "warning").length;
+  const saved = lines.length - refused;
+  if (refused && !saved) return { ok: false, message: "Refusé." };
+  if (refused) return { ok: false, message: `${saved} enregistré${saved > 1 ? "s" : ""}, ${refused} refusé${refused > 1 ? "s" : ""}.` };
+  if (warned) return { ok: true, message: "Enregistré. L'archive existe déjà." };
+  return { ok: true, message: "Enregistré." };
+}
+
 export function DocumentLotSheet({
   employees,
   contracts,
@@ -137,7 +151,15 @@ export function DocumentLotSheet({
   const [seq, setSeq] = useState(1);
   const defaultKind = leaveKinds[0]?.code ?? "";
   const [rows, setRows] = useState<Draft[]>(() => [blank("1", defaultKind)]);
-  const [summary, setSummary] = useState("");
+  const [notice, setNotice] = useState<SheetNotice | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNotice(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [notice]);
 
   function patch(key: string, next: Partial<Draft>) {
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...next, settled: false, result: undefined } : row)));
@@ -211,10 +233,15 @@ export function DocumentLotSheet({
   }
 
   function submit(onlyKey?: string) {
-    setSummary("");
+    setNotice(null);
     const active = rows.filter((row) => (onlyKey ? row.key === onlyKey : row.kind || row.employee_id));
     if (!active.length) {
-      setSummary("Choisissez un document et un employé sur au moins une ligne.");
+      setNotice({
+        kind: "note",
+        tone: "warning",
+        title: "Ligne incomplète",
+        body: "Choisissez un document et un employé sur au moins une ligne.",
+      });
       return;
     }
     const problems = new Map<string, string>();
@@ -241,32 +268,41 @@ export function DocumentLotSheet({
       }
     }
     if (payload.length > 40) {
-      setSummary("40 documents au maximum par enregistrement.");
+      setNotice({
+        kind: "note",
+        tone: "warning",
+        title: "Trop de documents",
+        body: "40 documents au maximum par enregistrement.",
+      });
       return;
     }
     setRows((current) =>
       current.map((row) => (problems.has(row.key) ? { ...row, result: { ok: false, message: problems.get(row.key) ?? "" } } : row)),
     );
     if (!payload.length) {
-      setSummary(problems.size ? "Corrigez les lignes signalées." : "Ces lignes sont déjà établies.");
+      setNotice(
+        problems.size
+          ? { kind: "note", tone: "warning", title: "Lignes à corriger", body: "Corrigez les lignes signalées avant d'enregistrer." }
+          : { kind: "note", tone: "success", title: "Déjà établi", body: "Ces lignes sont déjà établies." },
+      );
       return;
     }
     start(async () => {
       const result = await produceDocumentLot({ rows: payload });
       if (!result.ok) {
-        setSummary(result.error);
+        setNotice({ kind: "note", tone: "danger", title: "Enregistrement impossible", body: result.error });
         return;
       }
-      const done = result.data.results.filter((item) => item.ok).length;
-      const failed = result.data.results.length - done;
+      const done = result.data.results.some((item) => item.ok);
       setRows((current) =>
         current.map((row) => {
           const mine = result.data.results.filter((item) => slots[item.index]?.key === row.key);
           if (!mine.length) return row;
-          const message = mine.map((item) => item.message).join(" ");
+          const status = rowStatus(mine.map((item) => lotOutcomeLine(item.message, item.ok)));
+          const message = status.message;
           if (lotSpan(row.kind, row.count, row.span) === "periods") {
             const failedIndexes = new Set(mine.filter((item) => !item.ok).map((item) => slots[item.index]?.periodIndex));
-            if (!failedIndexes.size) return { ...row, settled: true, result: { ok: true, message } };
+            if (!failedIndexes.size) return { ...row, settled: status.ok, result: { ok: status.ok, message } };
             const kept = rowRanges(row).filter((_, index) => failedIndexes.has(index));
             const count = Math.max(kept.length, 1);
             const first = kept[0] ?? { start: "", end: "" };
@@ -287,7 +323,7 @@ export function DocumentLotSheet({
             return { ...row, settled: false, count, periods: kept, result: { ok: false, message } };
           }
           const failedIds = mine.filter((item) => !item.ok).map((item) => slots[item.index]?.employeeId ?? "").filter(Boolean);
-          if (!failedIds.length) return { ...row, settled: true, result: { ok: true, message } };
+          if (!failedIds.length) return { ...row, settled: status.ok, result: { ok: status.ok, message } };
           return {
             ...row,
             settled: false,
@@ -299,7 +335,14 @@ export function DocumentLotSheet({
           };
         }),
       );
-      setSummary(`${done} document${done > 1 ? "s" : ""} établi${done > 1 ? "s" : ""}${failed ? `, ${failed} refusé${failed > 1 ? "s" : ""}` : ""}.`);
+      setNotice({
+        kind: "result",
+        lines: result.data.results.map((item) => {
+          const line = lotOutcomeLine(item.message, item.ok);
+          const person = employees.find((emp) => emp.id === slots[item.index]?.employeeId);
+          return person ? { ...line, title: `${line.title} · ${personLabel(person)}` } : line;
+        }),
+      });
       if (done) router.refresh();
     });
   }
@@ -327,7 +370,7 @@ export function DocumentLotSheet({
         </button>
       </div>
       {loadError ? <p className="px-4 py-3 text-sm text-alert-critical sm:px-6">{loadError}</p> : null}
-      {summary ? <p className="px-4 pt-3 text-sm text-foreground/75 sm:px-6">{summary}</p> : null}
+      {notice ? <LotNoticeCard notice={notice} onClose={() => setNotice(null)} /> : null}
       <div className="space-y-3 px-4 py-4 sm:px-6">
         {rows.map((row) => {
           const source = row.employee_id
@@ -444,6 +487,118 @@ export function DocumentLotSheet({
         </button>
       </div>
     </section>
+  );
+}
+
+const NOTICE_TONE = {
+  success: {
+    icon: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-300",
+    count: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    rule: "border-l-emerald-500",
+  },
+  warning: {
+    icon: "bg-amber-500/12 text-amber-600 dark:text-amber-300",
+    count: "bg-amber-500/10 text-amber-800 dark:text-amber-200",
+    rule: "border-l-amber-500",
+  },
+  danger: {
+    icon: "bg-rose-500/12 text-rose-600 dark:text-rose-300",
+    count: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    rule: "border-l-rose-500",
+  },
+} as const;
+
+function LotNoticeCard({ notice, onClose }: { notice: SheetNotice; onClose: () => void }) {
+  const lines = notice.kind === "result" ? notice.lines : [];
+  const saved = lines.filter((line) => line.tone !== "danger").length;
+  const warned = lines.filter((line) => line.tone === "warning").length;
+  const refused = lines.filter((line) => line.tone === "danger").length;
+  const tone: LotOutcomeTone =
+    notice.kind === "note" ? notice.tone : refused && !saved ? "danger" : warned || refused ? "warning" : "success";
+  const Icon = tone === "success" ? CircleCheck : tone === "warning" ? TriangleAlert : CircleAlert;
+  const title =
+    notice.kind === "note"
+      ? notice.title
+      : tone === "success"
+        ? "Documents enregistrés"
+        : tone === "danger"
+          ? "Enregistrement refusé"
+          : "Enregistrement terminé";
+  const arabic =
+    notice.kind === "note"
+      ? ""
+      : tone === "success"
+        ? "تم حفظ الوثائق."
+        : tone === "danger"
+          ? "لم تُحفظ الوثائق."
+          : "حُفظت الوثائق. بعض الأرشيف لم يُضف لأن أرشيفاً من نفس النوع موجود مسبقاً.";
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lot-notice-title"
+        className="flex max-h-[min(82vh,680px)] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/50 bg-surface shadow-[0_28px_80px_-24px_rgba(15,23,42,0.55)] ring-1 ring-black/5"
+      >
+        <div className="h-1 w-full bg-gradient-to-r from-brand via-[#5b8aff] to-brand/40" />
+        <div className="px-6 pt-7 pb-4 text-center">
+          <span className={cn("mx-auto mb-4 inline-flex size-14 items-center justify-center rounded-2xl", NOTICE_TONE[tone].icon)}>
+            <Icon className="size-7" aria-hidden />
+          </span>
+          <h3 id="lot-notice-title" className="font-display text-xl font-semibold tracking-tight text-foreground">
+            {title}
+          </h3>
+          {arabic ? (
+            <p className="mt-1 text-sm text-foreground/55" dir="rtl">
+              {arabic}
+            </p>
+          ) : null}
+          {notice.kind === "note" && notice.body ? <p className="mt-3 text-sm leading-relaxed text-foreground/70">{notice.body}</p> : null}
+          {lines.length ? (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", NOTICE_TONE.success.count)}>
+                {saved} enregistré{saved > 1 ? "s" : ""}
+              </span>
+              {warned ? (
+                <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", NOTICE_TONE.warning.count)}>
+                  {warned} archive{warned > 1 ? "s" : ""} déjà présente{warned > 1 ? "s" : ""}
+                </span>
+              ) : null}
+              {refused ? (
+                <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", NOTICE_TONE.danger.count)}>
+                  {refused} refusé{refused > 1 ? "s" : ""}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        {lines.length ? (
+          <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto px-5 pb-2">
+            {lines.map((line, index) => (
+              <li key={`${line.title}-${index}`} className={cn("rounded-2xl border border-border/60 border-l-4 bg-surface-muted/35 px-3.5 py-3 text-left", NOTICE_TONE[line.tone].rule)}>
+                <p className="text-sm font-semibold text-foreground">{line.title}</p>
+                {line.detail ? <p className="mt-1 text-sm leading-relaxed text-foreground/65">{line.detail}</p> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <div className="px-5 pt-3 pb-5">
+          <button
+            type="button"
+            autoFocus
+            onClick={onClose}
+            className="inline-flex h-11 w-full items-center justify-center rounded-2xl bg-brand text-sm font-semibold text-white shadow-sm shadow-brand/20 hover:bg-brand-hover"
+          >
+            Fermer
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

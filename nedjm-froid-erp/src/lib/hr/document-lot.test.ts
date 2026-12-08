@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { planPrincipalClose } from "@/lib/hr/principal-contract";
-import { eligibleEmployeeIds, lotCrew, lotHeadcount, lotKindRank, lotPeriods, lotSpan, pickRenewalSource, renewalPlan, suggestContractDates } from "@/lib/hr/document-lot";
+import { eligibleEmployeeIds, lotCrew, lotHeadcount, lotKindRank, lotOutcomeLine, lotPeriods, lotSpan, pickRenewalSource, renewalPlan, suggestContractDates } from "@/lib/hr/document-lot";
 
 const open = {
   id: "old",
@@ -113,5 +113,28 @@ describe("renewal plan", () => {
   it("establishes contracts before missions and leaves", () => {
     expect(lotKindRank("contrat")).toBeLessThan(lotKindRank("mission"));
     expect(lotKindRank("mission")).toBeLessThan(lotKindRank("conge"));
+  });
+
+  it("keeps a saved document readable and hides a duplicate-archive error", () => {
+    expect(lotOutcomeLine("Ordre 000002/26 enregistré.", true)).toEqual({
+      title: "Ordre 000002/26 enregistré",
+      detail: null,
+      tone: "success",
+    });
+    const duplicate = lotOutcomeLine(
+      `Ordre 033317/26 enregistré. Archive non créée : duplicate key value violates unique constraint "hr_employee_files_one_type_idx"`,
+      true,
+    );
+    expect(duplicate.tone).toBe("warning");
+    expect(duplicate.title).toBe("Ordre 033317/26 enregistré");
+    expect(duplicate.detail).toContain("existe déjà");
+    expect(duplicate.detail).not.toContain("hr_employee_files");
+  });
+
+  it("keeps a plain refusal and shortens a technical one", () => {
+    expect(lotOutcomeLine("Solde insuffisant (2 j disponibles pour 5 j).", false).detail).toContain("Solde insuffisant");
+    expect(lotOutcomeLine('duplicate key value violates unique constraint "hr_x"', false).detail).toBe(
+      "Ce document n'a pas pu être enregistré.",
+    );
   });
 });

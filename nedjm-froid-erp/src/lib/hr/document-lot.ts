@@ -183,3 +183,43 @@ export function lotKindRank(kind: LotKind) {
   if (kind === "mission") return 1;
   return 2;
 }
+
+export type LotOutcomeTone = "success" | "warning" | "danger";
+
+export type LotOutcomeLine = {
+  title: string;
+  detail: string | null;
+  tone: LotOutcomeTone;
+};
+
+const ARCHIVE_MARK = /archive non créée\s*:\s*/i;
+
+function looksTechnical(text: string) {
+  return /duplicate key|unique constraint|violates|sqlstate|null value in column|hr_employee_files_/i.test(text);
+}
+
+/** Turns a batch result into one readable line. Database errors stay out of the sentence. */
+export function lotOutcomeLine(message: string, ok: boolean): LotOutcomeLine {
+  const text = message.replace(/\s+/g, " ").trim();
+  const splitAt = text.search(ARCHIVE_MARK);
+  const head = (splitAt >= 0 ? text.slice(0, splitAt) : text).replace(/[.\s]+$/, "");
+  const archive = splitAt >= 0 ? text.slice(splitAt).replace(ARCHIVE_MARK, "").trim() : "";
+  if (!ok) {
+    return {
+      title: head || "Document refusé",
+      detail: looksTechnical(text) || text.length > 220 ? "Ce document n'a pas pu être enregistré." : text,
+      tone: "danger",
+    };
+  }
+  if (!archive) return { title: head || "Document enregistré", detail: null, tone: "success" };
+  const duplicate = /duplicate key|unique constraint|hr_employee_files_one_type/i.test(archive);
+  return {
+    title: head || "Document enregistré",
+    detail: duplicate
+      ? "Une archive de ce type existe déjà pour cet employé. Le document est enregistré, et le PDF n'a pas été ajouté une seconde fois."
+      : looksTechnical(archive) || archive.length > 180
+        ? "Le document est enregistré. L'archive PDF n'a pas pu être créée."
+        : archive.replace(/[.\s]+$/, "") + ".",
+    tone: "warning",
+  };
+}
