@@ -68,6 +68,61 @@ function StatuteUpdateRow({ item }: { item: StatuteUpdate }) {
   );
 }
 
+function wordingLabel(wording: StatuteArticle["wording"]) {
+  return wording === "OFFICIAL" ? "نص رسمي" : "التزام منشور من الهيئة";
+}
+
+function articleMark(article: string) {
+  const value = article.trim();
+  return /^[\d\sو]+$/.test(value) ? { kicker: "المادة", value } : { kicker: "", value };
+}
+
+function sharedValue<T>(values: T[]) {
+  const first = values[0];
+  return values.every((value) => value === first) ? first ?? null : null;
+}
+
+function commonText(values: string[]) {
+  const counts = new Map<string, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  let best = "";
+  let count = 0;
+  for (const [value, seen] of counts) {
+    if (seen > count) {
+      best = value;
+      count = seen;
+    }
+  }
+  return count > 1 ? best : null;
+}
+
+function extraReference(reference: string, shared: string | null) {
+  if (!shared || reference === shared) return "";
+  if (reference.startsWith(shared)) return reference.slice(shared.length).replace(/^[\s.،:]+/, "");
+  return reference;
+}
+
+function sourceHost(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "المصدر";
+  }
+}
+
+function SourceLink({ url }: { url: string }) {
+  return (
+    <a
+      className="inline-flex max-w-full items-center rounded-full border border-border/70 bg-surface px-3 py-1 text-sm font-semibold text-brand"
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+    >
+      المصدر · {sourceHost(url)}
+    </a>
+  );
+}
+
 export function StatuteArticles({ articles }: { articles: StatuteArticle[] }) {
   if (!articles.length) return null;
   const groups = new Map<string, StatuteArticle[]>();
@@ -75,28 +130,50 @@ export function StatuteArticles({ articles }: { articles: StatuteArticle[] }) {
     groups.set(article.instrument, [...(groups.get(article.instrument) ?? []), article]);
   }
   return (
-    <div className="space-y-4">
-      {[...groups.entries()].map(([instrument, rows]) => (
-        <section key={instrument} dir="rtl" lang="ar">
-          <h4 className="text-sm font-semibold text-foreground">{instrument}</h4>
-          <ul className="mt-2 space-y-2">
-            {rows.map((article) => (
-              <li key={article.id} className="rounded-xl border border-border/60 px-3.5 py-3">
-                <p className="text-xs font-medium text-foreground/50">
-                  {article.reference} · المادة {article.article}
-                  {article.wording === "OFFICIAL" ? " · نص رسمي" : " · التزام منشور من الهيئة"}
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-foreground/80">{article.body}</p>
-                {article.source_url ? (
-                  <a className="mt-1 block truncate text-xs text-brand underline" href={article.source_url} target="_blank" rel="noreferrer">
-                    {article.source_url}
-                  </a>
+    <div className="space-y-5">
+      {[...groups.entries()].map(([instrument, rows]) => {
+        const reference = commonText(rows.map((row) => row.reference));
+        const source = sharedValue(rows.map((row) => row.source_url));
+        const wording = sharedValue(rows.map((row) => row.wording));
+        return (
+          <section key={instrument} dir="rtl" lang="ar" className="overflow-hidden rounded-2xl border border-border/70 bg-surface">
+            <header className="border-b border-border/60 bg-surface-muted/50 px-5 py-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <h4 className="min-w-0 text-base font-bold leading-snug text-foreground">{instrument}</h4>
+                {wording ? (
+                  <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-foreground">
+                    {wordingLabel(wording)}
+                  </span>
                 ) : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+              </div>
+              {reference ? <p className="mt-2 text-sm font-medium leading-6 text-foreground">{reference}</p> : null}
+              {source ? <div className="mt-3"><SourceLink url={source} /></div> : null}
+            </header>
+            <ol>
+              {rows.map((article) => {
+                const mark = articleMark(article.article);
+                const extra = extraReference(article.reference, reference);
+                return (
+                  <li key={article.id} className="flex items-start gap-4 border-t border-border/50 px-5 py-4 first:border-t-0">
+                    <span className="flex w-24 shrink-0 flex-col items-center rounded-xl bg-surface-muted px-2 py-2 text-center">
+                      {mark.kicker ? <span className="text-[11px] font-semibold text-foreground/70">{mark.kicker}</span> : null}
+                      <span className="text-sm font-bold leading-snug text-foreground">{mark.value}</span>
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      {!wording ? (
+                        <p className="mb-1 text-xs font-bold text-foreground">{wordingLabel(article.wording)}</p>
+                      ) : null}
+                      {extra ? <p className="mb-2 text-sm font-medium leading-6 text-foreground">{extra}</p> : null}
+                      <p className="text-[15px] font-medium leading-8 text-foreground">{article.body}</p>
+                      {!source && article.source_url ? <div className="mt-3"><SourceLink url={article.source_url} /></div> : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
     </div>
   );
 }

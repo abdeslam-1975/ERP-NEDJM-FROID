@@ -120,7 +120,7 @@ Chaque document reçoit une référence unique jamais réutilisée et une copie 
   {
     path: "/rh/legal/cadre",
     title: "Statuts et cadre",
-    body: `Cadre juridique de l'établissement. Cinq cartes : le règlement intérieur, la convention collective, les notes de service, la loi 88-07, puis les autres textes (loi 90-11, CNAS, CACOBATPH, IRG) avec leur référence. Un texte de travail détecté apparaît dans « Textes réglementaires » pour consultation puis ratification. Le courriel envoyé à chahinaz@nedjm-froid.com nomme le texte. La ratification n'a aucun effet sur la paie.`,
+    body: `Cadre juridique de l'établissement. Cinq cartes : le règlement intérieur déposé, la convention collective, les notes de service, la loi 88-07 et son décret 91-05, puis les autres textes (loi 90-11, ordonnance 97-03, lois 83-11, 83-13 et 83-14, CNAS, CACOBATPH, IRG) avec leur référence. Aucun de ces textes ne modifie le calcul de la paie. Un texte de travail détecté apparaît dans « Textes réglementaires » pour consultation puis ratification. Le courriel envoyé à chahinaz@nedjm-froid.com nomme le texte. La ratification n'a aucun effet sur la paie.`,
   },
   {
     path: "/parametres/rh/cotisations",

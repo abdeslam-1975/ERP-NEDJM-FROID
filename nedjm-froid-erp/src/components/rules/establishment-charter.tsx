@@ -65,9 +65,9 @@ export function EstablishmentCharter({
   const Icon = card.icon;
   const shownArticles =
     id === "hygiene"
-      ? articles.filter((article) => article.code.startsWith("L8807"))
+      ? articles.filter((article) => article.code.startsWith("L8807") || article.code.startsWith("D9105"))
       : id === "textes"
-        ? articles.filter((article) => !article.code.startsWith("L8807"))
+        ? articles.filter((article) => !article.code.startsWith("L8807") && !article.code.startsWith("D9105"))
         : [];
   const activeFile = id === "interne" ? desk?.reglement : id === "convention" ? desk?.convention : null;
 
@@ -148,7 +148,9 @@ export function EstablishmentCharter({
           {deskError ? <RhAlert tone="warning">{deskError}</RhAlert> : null}
           {openError ? <RhAlert tone="danger">{openError}</RhAlert> : null}
           {id === "textes" ? <StatuteInbox updates={updates} canReview={canReview} /> : null}
-          {id === "interne" || id === "convention" ? <DepositedFile file={activeFile ?? null} /> : null}
+          {id === "interne" || id === "convention" ? (
+            <DepositedFile file={activeFile ?? null} published={id === "interne" && Boolean(activeFile)} />
+          ) : null}
           {id === "notes" ? <InstructionList instructions={desk?.instructions ?? []} /> : null}
           {shownArticles.length ? <StatuteArticles articles={shownArticles} /> : null}
         </div>
@@ -168,13 +170,16 @@ export function EstablishmentCharter({
   );
 }
 
-function DepositedFile({ file }: { file: CharterReglement | null }) {
+function DepositedFile({ file, published }: { file: CharterReglement | null; published?: boolean }) {
   if (!file) return <p className="text-sm text-foreground/60">Aucun document déposé</p>;
   return (
-    <p className="text-sm text-foreground">
-      <span className="font-semibold">{file.file_name}</span>
-      <span className="text-foreground/60"> · {fileSizeLabel(file.size_bytes)}</span>
-    </p>
+    <div>
+      <p className="text-sm text-foreground">
+        <span className="font-semibold">{file.file_name}</span>
+        <span className="text-foreground/60"> · {fileSizeLabel(file.size_bytes)}</span>
+      </p>
+      {published ? <p className="mt-2 text-sm font-semibold text-foreground" dir="rtl">مودع ومشهُر</p> : null}
+    </div>
   );
 }
 
