@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CatalogItem } from "@/lib/actions/hr-catalogs";
 import type { HrCorrespondenceRow } from "@/lib/actions/hr-documents";
 import type { HrEmployeeRow } from "@/lib/actions/hr-employees";
@@ -25,6 +25,90 @@ import { printFromKit } from "@/lib/doc/print-kit";
 import { companyLetterheadUrl } from "@/lib/hr/company-letterhead";
 import { RhAlert, RhField, RhModal, rhInput } from "@/components/rh/rh-ui";
 import { DayMonthYearField } from "@/components/rh/day-month-year-field";
+
+const PAGE_WIDTH = 794;
+const PAGE_HEIGHT = 1123;
+
+/** Shrinks the form so every field stays visible without a scrollbar. */
+function FittedFields({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const outer = box.current;
+    const content = inner.current;
+    if (!outer || !content) return;
+    const fit = () => {
+      const available = outer.clientHeight;
+      const needed = content.scrollHeight;
+      if (!available || !needed) return;
+      const next = Math.min(1, available / needed);
+      setScale((current) => (Math.abs(current - next) < 0.015 ? current : next));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(outer);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={box} className="h-full min-h-0 overflow-hidden">
+      <div
+        ref={inner}
+        className="origin-top-left"
+        style={{ transform: `scale(${scale})`, width: scale < 1 ? `${100 / scale}%` : "100%" }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Shows one printed page, scaled to the pane, with no scrollbar. */
+function SheetPreview({ html, title }: { html: string; title: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState({ width: PAGE_WIDTH, height: PAGE_HEIGHT });
+  const [scale, setScale] = useState(0.4);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => {
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      if (!width || !height) return;
+      setScale(Math.min(width / frame.width, height / frame.height));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [frame.width, frame.height]);
+  return (
+    <div ref={box} className="relative min-h-0 flex-1 overflow-hidden bg-neutral-100">
+      <iframe
+        title={title}
+        srcDoc={html}
+        scrolling="no"
+        onLoad={(event) => {
+          const doc = event.currentTarget.contentDocument;
+          const height = doc?.documentElement.scrollHeight ?? PAGE_HEIGHT;
+          const width = doc?.documentElement.scrollWidth ?? PAGE_WIDTH;
+          setFrame({
+            width: Math.max(PAGE_WIDTH, width),
+            height: Math.max(PAGE_HEIGHT, height),
+          });
+        }}
+        className="absolute top-0 left-1/2 border-0 bg-white shadow-md"
+        style={{
+          width: frame.width,
+          height: frame.height,
+          transform: `translateX(-50%) scale(${scale})`,
+          transformOrigin: "top center",
+        }}
+      />
+    </div>
+  );
+}
 
 export type MissionDraft = {
   id?: string;
@@ -366,6 +450,7 @@ export function MissionOrderDialog({
   return (
     <RhModal
       size="xl"
+      fit
       title="Ordre de Mission"
       subtitle={value.numero || "Nouveau"}
       onClose={onClose}
@@ -386,13 +471,15 @@ export function MissionOrderDialog({
         </>
       }
     >
+      <div className="flex h-full min-h-0 flex-col">
       {error || localError ? (
-        <div className="mb-3">
+        <div className="mb-2 shrink-0">
           <RhAlert tone="danger">{error || localError}</RhAlert>
         </div>
       ) : null}
-      <div className="grid items-start gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(17rem,0.9fr)]">
-      <div className="space-y-4">
+      <div className="grid min-h-0 flex-1 items-stretch gap-3 min-[900px]:grid-cols-[minmax(0,1.08fr)_minmax(16rem,0.92fr)]">
+      <FittedFields>
+      <div className="space-y-2">
         <div className="flex flex-wrap gap-2">
           <input
             className={`${rhInput} mt-0 min-w-[16rem] flex-1`}
@@ -467,13 +554,6 @@ export function MissionOrderDialog({
             </RhField>
             <RhField label="Affectation — من العقد">
               <input className={rhInput} value={value.affectation} readOnly />
-            </RhField>
-            <RhField label="Code affectation — رمز التعيين">
-              <input
-                className={rhInput}
-                value={value.codeAffectation}
-                onChange={(e) => set({ codeAffectation: e.target.value })}
-              />
             </RhField>
             <RhField label="Fonction / Poste — من العقد">
               <input className={rhInput} value={value.poste} readOnly />
@@ -597,11 +677,6 @@ export function MissionOrderDialog({
               </RhField>
             </div>
           </div>
-          <p className="text-[11px] text-foreground/60">
-            À l&apos;enregistrement, les jours du départ au retour sont proposés en « MS » dans le
-            pointage de l&apos;employé (non validés). · عند الحفظ تُقترح أيام المهمة بالرمز MS في جدول
-            الحضور (غير معتمدة).
-          </p>
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
@@ -660,27 +735,21 @@ export function MissionOrderDialog({
           </div>
         </section>
       </div>
-      <aside className="min-[900px]:sticky min-[900px]:top-0">
-        <div className="flex h-[70vh] flex-col overflow-hidden rounded-2xl border border-border/60 bg-surface-muted/70 shadow-[0_1px_3px_rgba(15,23,42,0.05)] min-[900px]:h-[calc(100dvh-11rem)]">
-          <div className="flex items-center justify-between gap-3 border-b border-border/60 bg-surface px-4 py-3">
-            <span className="font-display text-base font-semibold text-foreground">Aperçu · معاينة الأمر</span>
-            <span className="text-xs text-foreground/60">أثناء الكتابة</span>
-          </div>
-          <div className="min-h-0 flex-1 p-3">
-            {preview?.ok ? (
-              <iframe
-                title="Aperçu de l'ordre de mission"
-                srcDoc={preview.data}
-                className="h-full w-full rounded-lg bg-white shadow-md ring-1 ring-black/5"
-              />
-            ) : (
-              <p className="p-6 text-center text-sm text-foreground/60">
-                {kitError ?? (preview && !preview.ok ? preview.error : "Chargement de l'aperçu…")}
-              </p>
-            )}
-          </div>
+      </FittedFields>
+      <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-surface-muted/70 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/60 bg-surface px-3 py-2">
+          <span className="font-display text-sm font-semibold text-foreground">Aperçu · معاينة الأمر</span>
+          <span className="text-xs text-foreground/60">أثناء الكتابة</span>
         </div>
+        {preview?.ok ? (
+          <SheetPreview html={preview.data} title="Aperçu de l'ordre de mission" />
+        ) : (
+          <p className="p-6 text-center text-sm text-foreground/60">
+            {kitError ?? (preview && !preview.ok ? preview.error : "Chargement de l'aperçu…")}
+          </p>
+        )}
       </aside>
+      </div>
       </div>
     </RhModal>
   );

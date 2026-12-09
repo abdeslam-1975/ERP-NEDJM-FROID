@@ -34,10 +34,6 @@ function countLabel(count: number | null, singular: string, plural: string) {
   return `${count.toLocaleString("fr-FR")} ${count > 1 ? plural : singular}`;
 }
 
-function cardHref(tab: DocumentsTab) {
-  return tab === "missions" ? documentPath("missions", { nouveau: "om" }) : documentPath(tab);
-}
-
 /** Document cards stay in the layout. The pressed card is selected before the register arrives. */
 export function DocumentTabBar({ counts }: { counts: DocumentCounts }) {
   const pathname = usePathname();
@@ -63,12 +59,12 @@ export function DocumentTabBar({ counts }: { counts: DocumentCounts }) {
     summary: card.summary ?? countLabel(count, singular, plural),
     count,
     unit: count === 1 ? singular : plural,
-    href: cardHref(card.tab),
+    href: documentPath(card.tab),
     prefetch: false,
     selected: selected === card.tab,
     onPointerDown: () => setPressed(card.tab),
     onPointerEnter: () => {
-      const href = cardHref(card.tab);
+      const href = documentPath(card.tab);
       if (warmed.current.has(href)) return;
       warmed.current.add(href);
       router.prefetch(href, { kind: "full" as never });

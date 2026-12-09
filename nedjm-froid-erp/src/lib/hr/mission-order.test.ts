@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderDocument } from "@/lib/doc/engine";
 import { SEED_COMPANY, SEED_LISTS } from "@/lib/doc/hr-docs.fixtures";
 import { seededTemplate } from "@/lib/doc/migration-templates";
+import { printFromKit } from "@/lib/doc/print-kit";
 import {
   addDaysIso,
   missionDateBounds,
@@ -116,6 +117,16 @@ describe("mission order print", () => {
     expect(html).toContain("V. SIGNATURE DU MISSIONNAIRE");
     expect(html).toContain("TAHRI CHAHINAZ");
     expect(html).toContain("ADM-01");
+    const printed = printFromKit(
+      { company: SEED_COMPANY, templates: { ordre_mission: seededTemplate("ordre_mission") }, lists: SEED_LISTS },
+      "ordre_mission",
+      missionDocData({ ...parsed.data, numero: "000004/26" }, SEED_COMPANY, "/hr-letterhead.png", SEED_LISTS),
+    );
+    expect(printed.ok).toBe(true);
+    if (!printed.ok) return;
+    expect(printed.data).not.toContain("Code affectation");
+    expect(printed.data).not.toContain("رمز التعيين");
+    expect(printed.data).toContain("Affectation");
     expect(html).toContain('om-check">✓</span><span>Tous moyens de transport');
     expect(html).toContain('om-check"></span><span>Véhicule de service');
     expect(html).not.toContain("Autres");

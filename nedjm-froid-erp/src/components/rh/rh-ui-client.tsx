@@ -20,6 +20,7 @@ export function RhModal({
   onClose,
   wide = false,
   size,
+  fit = false,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -30,6 +31,8 @@ export function RhModal({
   wide?: boolean;
   /** xl = fiche employé / large forms */
   size?: "md" | "lg" | "xl";
+  /** The body fills the window and does not scroll; the content fits inside it. */
+  fit?: boolean;
 }) {
   const maxW =
     size === "xl" || (wide && !size)
@@ -71,8 +74,13 @@ export function RhModal({
               </div>
               {tabs ? <div className="mt-3.5">{tabs}</div> : null}
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[radial-gradient(1200px_400px_at_50%_-10%,color-mix(in_oklab,var(--color-brand-muted)_70%,transparent),transparent)] px-2 py-2 sm:px-4 sm:py-2.5">
-              {children}
+            <div
+              className={cn(
+                "min-h-0 flex-1 bg-[radial-gradient(1200px_400px_at_50%_-10%,color-mix(in_oklab,var(--color-brand-muted)_70%,transparent),transparent)] px-2 py-2 sm:px-4 sm:py-2.5",
+                fit ? "overflow-hidden" : "overflow-y-auto overscroll-contain",
+              )}
+            >
+              {fit ? <div className="h-full min-h-0">{children}</div> : children}
             </div>
             {footer ? (
               <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/50 bg-surface/90 px-3 py-2 backdrop-blur-md sm:px-4">

@@ -90,9 +90,18 @@ export async function loadPrintKit(db: Db, docTypes: readonly DocTypeId[]): Prom
   return { ok: true, data: { company: company.data, templates: templates.data, lists: printListsFrom(lists.data) } };
 }
 
+/** Older approved ordre templates still print this row. The field is no longer collected. */
+const RETIRED_AFFECTATION_CODE_ROW =
+  /\s*<div class="om-row"><div class="om-fr">Code affectation :<\/div><div class="om-val" data-field="code_affectation">[\s\S]*?<\/div><div class="om-ar">رمز التعيين :<\/div><\/div>/g;
+
+export function withoutRetiredMissionRows(docType: DocTypeId, html: string) {
+  if (docType !== "ordre_mission") return html;
+  return html.replace(RETIRED_AFFECTATION_CODE_ROW, "");
+}
+
 /** Print HTML of a document from the kit; `origin` makes the template's relative asset URLs absolute. */
 export function printFromKit(kit: PrintKit, docType: DocTypeId, data: DocData, origin = ""): Result<string> {
   const html = kit.templates[docType];
   if (html == null) return { ok: false, error: missingTemplate(docType) };
-  return { ok: true, data: renderDocument(html, data, origin) };
+  return { ok: true, data: renderDocument(withoutRetiredMissionRows(docType, html), data, origin) };
 }
