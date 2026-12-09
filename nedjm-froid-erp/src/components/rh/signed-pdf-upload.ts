@@ -28,5 +28,11 @@ export async function uploadSignedPdf(correspondenceId: string, file: File): Pro
   if (!slot.ok) return slot;
   const uploaded = await storage().uploadToSignedUrl(slot.data.path, slot.data.token, file, { contentType: mime });
   if (uploaded.error) return { ok: false, error: uploaded.error.message };
-  return attachSignedPdf({ correspondence_id: correspondenceId, path: slot.data.path, file_name: file.name });
+  const attached = await attachSignedPdf({
+    correspondence_id: correspondenceId,
+    path: slot.data.path,
+    file_name: file.name,
+  });
+  if (!attached.ok) return attached;
+  return { ok: true, signed_url: attached.data.signed_url };
 }
