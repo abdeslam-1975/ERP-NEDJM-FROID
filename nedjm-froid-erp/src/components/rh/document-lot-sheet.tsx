@@ -988,54 +988,54 @@ function VariableCells({
       />
     </Mini>
   );
-  const repartition = count > 1 ? (
-    <div className="flex flex-col gap-1.5 sm:col-span-2">
-      <span className={fieldLabel}>Répartition</span>
-      <div className="flex h-11 w-fit items-center rounded-lg border border-slate-300 bg-white p-1 dark:border-slate-600 dark:bg-slate-900" role="group" aria-label="Répartition">
-        <button
-          type="button"
-          aria-pressed={span === "workers"}
-          disabled={disabled}
-          className={cn("h-9 rounded-md px-3 text-sm font-semibold", span === "workers" ? "bg-brand text-white" : "text-black dark:text-white")}
-          onClick={() => onChange(sized("workers", count))}
-        >
-          Employés
-        </button>
-        <button
-          type="button"
-          aria-pressed={span === "periods"}
-          disabled={disabled}
-          className={cn("h-9 rounded-md px-3 text-sm font-semibold", span === "periods" ? "bg-brand text-white" : "text-black dark:text-white")}
-          onClick={() => onChange(sized("periods", count))}
-        >
-          Périodes
-        </button>
+  const countLine = (
+    <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+      {copies}
+      <div className="flex flex-col gap-1.5">
+        <span className={fieldLabel}>Répartition</span>
+        <div className="flex h-11 w-fit items-center rounded-lg border border-slate-300 bg-white p-1 dark:border-slate-600 dark:bg-slate-900" role="group" aria-label="Répartition">
+          <button
+            type="button"
+            aria-pressed={span === "workers"}
+            disabled={disabled}
+            className={cn("h-9 rounded-md px-3 text-sm font-semibold", span === "workers" ? "bg-brand text-white" : "text-black dark:text-white")}
+            onClick={() => onChange(sized("workers", count))}
+          >
+            Employés
+          </button>
+          <button
+            type="button"
+            aria-pressed={span === "periods"}
+            disabled={disabled}
+            className={cn("h-9 rounded-md px-3 text-sm font-semibold", span === "periods" ? "bg-brand text-white" : "text-black dark:text-white")}
+            onClick={() => onChange(sized("periods", Math.max(count, 2)))}
+          >
+            Périodes
+          </button>
+        </div>
       </div>
     </div>
-  ) : null;
-  const mode = (
-    <>
-      {copies}
-      {repartition}
-    </>
   );
   const periodRows = span === "periods" ? lotPeriods(row.kind, row.count, "periods", sharedDates(), row.periods) : [];
+  const missionExtra = showsMissionAffectation(row.pointageCode) || showsMissionPoste(row.pointageCode);
   if (row.kind === "contrat") {
     return (
-      <div className="space-y-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6">{employee}</div>
+      <div className="space-y-4">
+        {employee}
         <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
           {source
             ? `Contrat ${source.contract_number ?? "sans numéro"} · ${source.site_name || "—"} · ${shown(source.start_date)} → ${shown(source.end_date)}. L'ancien reste enregistré.`
             : "Choisissez l'employé pour reprendre son contrat principal."}
         </p>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <FieldLine>
           <Mini label="Début">
             <DayFirstDateField className={control} value={row.start_date} disabled={disabled || !source} onChange={(start_date) => onChange({ start_date })} />
           </Mini>
           <Mini label="Fin">
             <DayFirstDateField className={control} value={row.end_date} disabled={disabled || !source} onChange={(end_date) => onChange({ end_date })} />
           </Mini>
+        </FieldLine>
+        <FieldLine cols={3}>
           <Mini label="Poste">
             <input className={control} value={row.poste_fr} disabled={disabled || !source} onChange={(event) => onChange({ poste_fr: event.target.value })} />
           </Mini>
@@ -1045,95 +1045,105 @@ function VariableCells({
           <Mini label="Net">
             <input className={control} inputMode="decimal" value={row.salaire_net} disabled={disabled || !source} onChange={(event) => onChange({ salaire_net: event.target.value })} />
           </Mini>
-        </div>
+        </FieldLine>
       </div>
     );
   }
   if (row.kind === "mission") {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {mode}
+      <div className="space-y-4">
+        {countLine}
+        {employee}
         {span === "periods" ? (
-          <div className="col-span-full space-y-4">
+          <div className="space-y-4">
             {periodRows.map((range, index) => (
-              <div key={index} className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 p-4 sm:grid-cols-2 dark:border-slate-700">
-                <p className={cn(fieldLabel, "sm:col-span-2")}>Période {index + 1}</p>
-                <Mini label="Départ">
+              <FieldLine key={index}>
+                <Mini label={`Départ ${index + 1}`}>
                   <DayFirstDateField className={control} value={range.start} disabled={disabled} onChange={(start) => setPeriod(index, { start })} />
                 </Mini>
-                <Mini label="Retour">
+                <Mini label={`Retour ${index + 1}`}>
                   <DayFirstDateField className={control} value={range.end} disabled={disabled} onChange={(end) => setPeriod(index, { end })} />
                 </Mini>
-              </div>
+              </FieldLine>
             ))}
           </div>
         ) : (
-          <>
+          <FieldLine>
             <Mini label="Départ">
               <DayFirstDateField className={control} value={row.dateDepart} disabled={disabled} onChange={(dateDepart) => onChange({ dateDepart })} />
             </Mini>
             <Mini label="Retour">
               <DayFirstDateField className={control} value={row.dateRetour} disabled={disabled} onChange={(dateRetour) => onChange({ dateRetour })} />
             </Mini>
-          </>
+          </FieldLine>
         )}
-        <Mini label="Destination" className={span === "periods" ? "sm:col-span-2" : undefined}>
-          <input className={control} value={row.dest1} disabled={disabled} onChange={(event) => onChange({ dest1: event.target.value })} />
-        </Mini>
-        <Mini label="Code">
-          <select className={control} value={row.pointageCode} disabled={disabled} onChange={(event) => onChange({ pointageCode: event.target.value as PointageCode })}>
-            <option value="MS">MS</option>
-            <option value="CH">CH</option>
-            <option value="HP">HP</option>
-            <option value="CH-HP">CH-HP</option>
-          </select>
-        </Mini>
-        {showsMissionAffectation(row.pointageCode) ? (
-          <Mini label="Chantier">
-            <select className={control} value={row.missionSiteId} disabled={disabled} onChange={(event) => onChange({ missionSiteId: event.target.value })}>
-              <option value="">—</option>
-              {sites.map((site) => (
-                <option key={site.id} value={site.id}>
-                  {site.name_fr}
-                </option>
-              ))}
+        <FieldLine>
+          <Mini label="Destination">
+            <input className={control} value={row.dest1} disabled={disabled} onChange={(event) => onChange({ dest1: event.target.value })} />
+          </Mini>
+          <Mini label="Code">
+            <select className={control} value={row.pointageCode} disabled={disabled} onChange={(event) => onChange({ pointageCode: event.target.value as PointageCode })}>
+              <option value="MS">MS</option>
+              <option value="CH">CH</option>
+              <option value="HP">HP</option>
+              <option value="CH-HP">CH-HP</option>
             </select>
           </Mini>
+        </FieldLine>
+        {missionExtra ? (
+          <FieldLine>
+            {showsMissionAffectation(row.pointageCode) ? (
+              <Mini label="Chantier">
+                <select className={control} value={row.missionSiteId} disabled={disabled} onChange={(event) => onChange({ missionSiteId: event.target.value })}>
+                  <option value="">—</option>
+                  {sites.map((site) => (
+                    <option key={site.id} value={site.id}>
+                      {site.name_fr}
+                    </option>
+                  ))}
+                </select>
+              </Mini>
+            ) : null}
+            {showsMissionPoste(row.pointageCode) ? (
+              <Mini label="Poste mission">
+                <input className={control} value={row.missionPoste} disabled={disabled} onChange={(event) => onChange({ missionPoste: event.target.value })} />
+              </Mini>
+            ) : null}
+          </FieldLine>
         ) : null}
-        {showsMissionPoste(row.pointageCode) ? (
-          <Mini label="Poste mission">
-            <input className={control} value={row.missionPoste} disabled={disabled} onChange={(event) => onChange({ missionPoste: event.target.value })} />
-          </Mini>
-        ) : null}
-        <Mini label="Motif" className="xl:col-span-3">
+        <Mini label="Motif">
           <input className={control} value={row.motif} disabled={disabled} onChange={(event) => onChange({ motif: event.target.value })} />
         </Mini>
-        {employee}
       </div>
     );
   }
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {mode}
+    <div className="space-y-4">
+      {countLine}
+      {employee}
       {span === "periods" ? (
-        <div className="col-span-full space-y-4">
+        <div className="space-y-4">
           {periodRows.map((range, index) => (
-            <div key={index} className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 p-4 sm:grid-cols-2 dark:border-slate-700">
-              <p className={cn(fieldLabel, "sm:col-span-2")}>Période {index + 1}</p>
-              <Mini label="Du">
+            <FieldLine key={index} cols={3}>
+              <Mini label={`Du ${index + 1}`}>
                 <DayFirstDateField className={control} value={range.start} disabled={disabled} onChange={(start) => setPeriod(index, { start })} />
               </Mini>
-              <Mini label="Au">
+              <Mini label={`Au ${index + 1}`}>
                 <DayFirstDateField className={control} value={range.end} disabled={disabled} onChange={(end) => setPeriod(index, { end })} />
               </Mini>
-              {range.start && range.end && range.end >= range.start ? (
-                <p className="text-sm font-semibold text-black sm:col-span-2 dark:text-white">{calendarDays(range.start, range.end)} jours</p>
-              ) : null}
-            </div>
+              <Mini label="Jours">
+                <input
+                  className={control}
+                  readOnly
+                  tabIndex={-1}
+                  value={range.start && range.end && range.end >= range.start ? String(calendarDays(range.start, range.end)) : ""}
+                />
+              </Mini>
+            </FieldLine>
           ))}
         </div>
       ) : (
-        <>
+        <FieldLine cols={3}>
           <Mini label="Du">
             <DayFirstDateField
               className={control}
@@ -1150,29 +1160,32 @@ function VariableCells({
               onChange={(end_date) => onChange({ end_date, days: row.start_date && end_date ? String(calendarDays(row.start_date, end_date)) : row.days })}
             />
           </Mini>
-        </>
+          <Mini label="Jours">
+            <input className={control} value={row.days} disabled={disabled} onChange={(event) => onChange({ days: event.target.value })} />
+          </Mini>
+        </FieldLine>
       )}
-      <Mini label="Nature" className="sm:col-span-2">
-        <select className={control} value={row.leaveKind} disabled={disabled} onChange={(event) => onChange({ leaveKind: event.target.value })}>
-          {leaveKinds.map((kind) => (
-            <option key={kind.code} value={kind.code}>
-              {kind.ar && kind.ar !== kind.fr ? `${kind.fr} — ${kind.ar}` : kind.fr}
-            </option>
-          ))}
-        </select>
-      </Mini>
-      {span === "periods" ? null : (
-        <Mini label="Jours">
-          <input className={control} value={row.days} disabled={disabled} onChange={(event) => onChange({ days: event.target.value })} />
+      <FieldLine>
+        <Mini label="Nature">
+          <select className={control} value={row.leaveKind} disabled={disabled} onChange={(event) => onChange({ leaveKind: event.target.value })}>
+            {leaveKinds.map((kind) => (
+              <option key={kind.code} value={kind.code}>
+                {kind.ar && kind.ar !== kind.fr ? `${kind.fr} — ${kind.ar}` : kind.fr}
+              </option>
+            ))}
+          </select>
         </Mini>
-      )}
-      <label className="flex items-center gap-2 self-end pb-3 text-sm font-semibold text-black sm:col-span-2 dark:text-white">
-        <input type="checkbox" className="size-4 accent-brand" checked={row.confirmBalance} disabled={disabled} onChange={(event) => onChange({ confirmBalance: event.target.checked })} />
-        malgré le solde
-      </label>
-      {employee}
+        <label className="flex h-11 items-center gap-2 text-sm font-semibold text-black dark:text-white">
+          <input type="checkbox" className="size-4 accent-brand" checked={row.confirmBalance} disabled={disabled} onChange={(event) => onChange({ confirmBalance: event.target.checked })} />
+          malgré le solde
+        </label>
+      </FieldLine>
     </div>
   );
+}
+
+function FieldLine({ children, cols = 2 }: { children: React.ReactNode; cols?: 2 | 3 }) {
+  return <div className={cn("grid grid-cols-1 items-end gap-4", cols === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>{children}</div>;
 }
 
 function Mini({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
