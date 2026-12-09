@@ -28,6 +28,9 @@ import { DayMonthYearField } from "@/components/rh/day-month-year-field";
 
 const PAGE_WIDTH = 794;
 const PAGE_HEIGHT = 1123;
+const searchButtonClass = "h-11 w-36 shrink-0 whitespace-nowrap px-3 text-sm font-semibold uppercase";
+const searchButtonDeep =
+  "h-11 w-36 shrink-0 whitespace-nowrap px-3 text-sm font-semibold uppercase [background:color-mix(in_oklab,var(--color-brand)_55%,black)]! hover:[background:color-mix(in_oklab,var(--color-brand)_40%,black)]!";
 
 /** Shrinks the form so every field stays visible without a scrollbar. */
 function FittedFields({ children }: { children: ReactNode }) {
@@ -480,37 +483,61 @@ export function MissionOrderDialog({
       <div className="grid min-h-0 flex-1 items-stretch gap-3 min-[900px]:grid-cols-[minmax(0,1.08fr)_minmax(16rem,0.92fr)]">
       <FittedFields>
       <div className="space-y-2">
-        <div className="flex flex-wrap gap-2">
-          <input
-            className={`${rhInput} mt-0 min-w-[16rem] flex-1`}
-            placeholder="Rechercher par N° OM, matricule ou nom..."
-            value={orderQuery}
-            onChange={(e) => setOrderQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                searchOrder();
-              }
-            }}
-          />
-          <Button type="button" onClick={searchOrder}>
-            RECHERCHER
-          </Button>
-          {value.numero ? (
-            <>
-              <Button type="button" variant="secondary" onClick={() => stepOrder(-1)}>
-                ❮ Précédent
-              </Button>
-              <Button type="button" variant="secondary" onClick={() => stepOrder(1)}>
-                Suivant ❯
-              </Button>
-            </>
-          ) : null}
-        </div>
-
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
           <h4 className="text-sm font-semibold">Identification</h4>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-black dark:text-white">أمر محفوظ مسبقا</p>
+              <div className="flex items-center gap-2">
+                <input
+                  className={`${rhInput} mt-0 min-w-0 flex-1`}
+                  placeholder="N° OM, matricule ou nom"
+                  value={orderQuery}
+                  onChange={(e) => setOrderQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      searchOrder();
+                    }
+                  }}
+                />
+                {value.numero ? (
+                  <>
+                    <Button type="button" variant="secondary" onClick={() => stepOrder(-1)}>
+                      ❮ Précédent
+                    </Button>
+                    <Button type="button" variant="secondary" onClick={() => stepOrder(1)}>
+                      Suivant ❯
+                    </Button>
+                  </>
+                ) : null}
+                <Button type="button" className={searchButtonClass} onClick={searchOrder}>
+                  Rechercher
+                </Button>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-black dark:text-white">عامل لإنجاز هذا الأمر</p>
+              <div className="flex items-center gap-2">
+                <input
+                  className={`${rhInput} mt-0 min-w-0 flex-1`}
+                  placeholder="Matricule, nom ou prénom..."
+                  value={employeeQuery}
+                  onChange={(e) => setEmployeeQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      searchEmployee();
+                    }
+                  }}
+                />
+                <Button type="button" className={searchButtonDeep} onClick={searchEmployee}>
+                  Rechercher
+                </Button>
+              </div>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
             <RhField label="N° Ordre de Mission">
               <ManualNumberInput
                 className={rhInput}
@@ -522,41 +549,6 @@ export function MissionOrderDialog({
                 own={value.id ? value.numero : ""}
                 readOnly={!!value.id}
               />
-            </RhField>
-            <RhField label="Rechercher un employé">
-              <div className="mt-1.5 flex gap-2">
-                <input
-                  className={`${rhInput} mt-0`}
-                  placeholder="Matricule, nom ou prénom..."
-                  value={employeeQuery}
-                  onChange={(e) => setEmployeeQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      searchEmployee();
-                    }
-                  }}
-                />
-                <Button type="button" onClick={searchEmployee}>
-                  Chercher
-                </Button>
-              </div>
-            </RhField>
-            <RhField label="Nom">
-              <input className={rhInput} value={value.nom} onChange={(e) => set({ nom: e.target.value })} />
-            </RhField>
-            <RhField label="Prénom">
-              <input
-                className={rhInput}
-                value={value.prenom}
-                onChange={(e) => set({ prenom: e.target.value })}
-              />
-            </RhField>
-            <RhField label="Affectation — من العقد">
-              <input className={rhInput} value={value.affectation} readOnly />
-            </RhField>
-            <RhField label="Fonction / Poste — من العقد">
-              <input className={rhInput} value={value.poste} readOnly />
             </RhField>
             <RhField label="Code — الرمز">
               <select
@@ -577,6 +569,22 @@ export function MissionOrderDialog({
                 <option value="HP">HP — تغيير المنصب</option>
                 <option value="CH-HP">CH-HP — التعيين والمنصب</option>
               </select>
+            </RhField>
+            <RhField label="Nom">
+              <input className={rhInput} value={value.nom} onChange={(e) => set({ nom: e.target.value })} />
+            </RhField>
+            <RhField label="Prénom">
+              <input
+                className={rhInput}
+                value={value.prenom}
+                onChange={(e) => set({ prenom: e.target.value })}
+              />
+            </RhField>
+            <RhField label="Affectation — من العقد">
+              <input className={rhInput} value={value.affectation} readOnly />
+            </RhField>
+            <RhField label="Fonction / Poste — من العقد">
+              <input className={rhInput} value={value.poste} readOnly />
             </RhField>
             {showsMissionAffectation(value.pointageCode) ? (
               <RhField label="تعيين المهمة — Chantier">
