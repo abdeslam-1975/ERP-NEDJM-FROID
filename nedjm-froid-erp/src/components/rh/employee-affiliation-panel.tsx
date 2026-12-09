@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { NamedDayField } from "@/components/rh/day-first-date-field";
 import { RhAlert, rhInput } from "@/components/rh/rh-ui";
 import {
   confirmSocialAffiliation,
@@ -76,15 +77,15 @@ export function EmployeeAffiliationPanel({ employeeId }: { employeeId: string })
       {gap ? <p className="mt-2 text-sm text-amber-900">{gap}</p> : null}
       {row && !row.legacy ? (
         <form key={`${row.nss ?? ""}-${row.affiliation_start ?? ""}`} action={onSubmit} className="mt-3 grid gap-2 sm:grid-cols-2">
-          <label className="text-xs font-semibold text-foreground/70">
+          <label className="text-sm font-semibold text-black dark:text-white">
             N° sécurité sociale
             <input name="nss" defaultValue={row.nss ?? ""} inputMode="numeric" className={rhInput} required />
           </label>
-          <label className="text-xs font-semibold text-foreground/70">
+          <label className="text-sm font-semibold text-black dark:text-white">
             Date de début de travail
-            <input name="work_start" type="date" defaultValue={row.affiliation_start ?? ""} className={rhInput} required />
+            <NamedDayField name="work_start" defaultValue={row.affiliation_start} className={rhInput} required />
           </label>
-          <label className="text-xs font-semibold text-foreground/70 sm:col-span-2">
+          <label className="text-sm font-semibold text-black sm:col-span-2 dark:text-white">
             Scan de l&apos;attestation
             <input name="file" type="file" accept="application/pdf,image/*" className={`${rhInput} py-2`} />
           </label>

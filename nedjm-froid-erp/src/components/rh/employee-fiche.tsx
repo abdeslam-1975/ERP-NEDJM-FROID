@@ -15,6 +15,7 @@ import {
   RhModal,
   rhInput,
 } from "@/components/rh/rh-ui";
+import { DayFirstDateField } from "@/components/rh/day-first-date-field";
 import { ManualNumberInput } from "@/components/rh/manual-number-input";
 import { fetchPrintKit } from "@/components/doc/use-print-kit";
 import { FICHE_DOC_TYPES, ficheHtml } from "@/lib/hr/employee-fiche-doc";
@@ -32,7 +33,6 @@ import {
   isIssueDateField,
   isLatinUppercaseField,
   sanitizeFicheInput,
-  todayIsoDate,
 } from "@/lib/hr/employee-fiche-constraints";
 
 /** Champs fiche : hauteur compacte pour tenir dans l'écran. */
@@ -418,12 +418,12 @@ function FicheField({
   return (
     <label className="group block min-w-0">
       <span className="flex items-baseline justify-between gap-1">
-        <span className="truncate text-[10px] font-semibold text-foreground/75">
+        <span className="truncate text-sm font-semibold text-black dark:text-white">
           {field.label_fr}
           {field.is_required ? <span className="ml-0.5 text-alert-critical">*</span> : null}
         </span>
         {field.label_ar ? (
-          <span className="truncate text-[9px] font-medium text-foreground/35" dir="rtl">
+          <span className="truncate text-xs font-medium text-slate-800 dark:text-slate-100" dir="rtl">
             {field.label_ar}
           </span>
         ) : null}
@@ -555,16 +555,7 @@ function FieldControl({
     );
   }
   if (field.value_type === "date") {
-    const max = isIssueDateField(field.code) ? todayIsoDate() : undefined;
-    return (
-      <input
-        type="date"
-        className={ficheInput}
-        value={value}
-        max={max}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    );
+    return <DayFirstDateField className={rhInput} value={value} onChange={onChange} />;
   }
   if (field.value_type === "number") {
     return (

@@ -78,3 +78,26 @@ export function DayFirstDateField({
     />
   );
 }
+
+/** A form field that posts the ISO date under `name`. */
+export function NamedDayField({
+  name,
+  defaultValue,
+  className,
+  disabled,
+  required,
+}: {
+  name: string;
+  defaultValue?: string | null;
+  className?: string;
+  disabled?: boolean;
+  required?: boolean;
+}) {
+  const [value, setValue] = useState(defaultValue ?? "");
+  return (
+    <>
+      <input type="hidden" name={name} value={value} required={required} />
+      <DayFirstDateField className={className} value={value} disabled={disabled} onChange={setValue} />
+    </>
+  );
+}

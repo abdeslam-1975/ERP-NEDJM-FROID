@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { cancelAdvance, createAdvance, listAdvances, type AdvanceRow } from "@/lib/actions/hr-advances";
 import { Button } from "@/components/ui/button";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
+import { DayFirstDateField } from "@/components/rh/day-first-date-field";
 import { RhAlert, RhChip, RhField, bi, rhInput } from "@/components/rh/rh-ui";
 
 function money(n: number) {
@@ -230,11 +231,10 @@ export function AdvancesManager({
               />
             </RhField>
             <RhField label={bi("Date d'octroi", "تاريخ المنح")}>
-              <input
-                type="date"
+              <DayFirstDateField
                 className={rhInput}
                 value={draft.granted_on}
-                onChange={(e) => setDraft({ ...draft, granted_on: e.target.value })}
+                onChange={(granted_on) => setDraft({ ...draft, granted_on })}
               />
             </RhField>
             <div className="sm:col-span-2">

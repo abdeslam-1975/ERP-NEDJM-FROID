@@ -382,7 +382,8 @@ export function LeaveTitleDialog({
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
           <h4 className="text-sm font-semibold">Congé — الإجازة</h4>
           {isNew ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <>
+            <div className="grid gap-4 sm:grid-cols-2">
               <RhField label="Nature du congé — طبيعة الإجازة">
                 <select className={rhInput} value={value.leave.kind} onChange={(e) => setLeave({ kind: e.target.value })}>
                   {value.leave.kind ? null : <option value="" />}
@@ -394,13 +395,16 @@ export function LeaveTitleDialog({
                   ))}
                 </select>
               </RhField>
+              <RhField label="Date de reprise — تاريخ الاستئناف">{readOnly(reprise)}</RhField>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
               <RhField label="Du — من">
                 <DayMonthYearField value={dateDebut} onChange={(dateDebut) => setLeave({ dateDebut })} />
               </RhField>
               <RhField label="Au (inclus) — إلى">
                 <DayMonthYearField value={dateFin} onChange={(dateFin) => setLeave({ dateFin })} />
                 {dateDebut && dateFin && dateFin < dateDebut ? (
-                  <p className="mt-1 text-[11px] font-medium text-red-600">
+                  <p className="mt-1 text-sm font-medium text-red-600">
                     La fin est avant le début. · تاريخ النهاية قبل البداية.
                   </p>
                 ) : null}
@@ -421,15 +425,19 @@ export function LeaveTitleDialog({
                   }}
                 />
               </RhField>
-              <RhField label="Date de reprise — تاريخ الاستئناف">{readOnly(reprise)}</RhField>
             </div>
+            </>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <RhField label="Nature du congé — طبيعة الإجازة">{readOnly(nature.fr)}</RhField>
-              <RhField label="Du — من">{readOnly(formatOmDate(dateDebut))}</RhField>
-              <RhField label="Au — إلى">{readOnly(formatOmDate(dateFin))}</RhField>
-              <RhField label="Nombre de jours — عدد الأيام">{readOnly(leaveDaysLabel(value.leave.jours))}</RhField>
-              <RhField label="Date de reprise — تاريخ الاستئناف">{readOnly(reprise)}</RhField>
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <RhField label="Nature du congé — طبيعة الإجازة">{readOnly(nature.fr)}</RhField>
+                <RhField label="Date de reprise — تاريخ الاستئناف">{readOnly(reprise)}</RhField>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <RhField label="Du — من">{readOnly(formatOmDate(dateDebut))}</RhField>
+                <RhField label="Au — إلى">{readOnly(formatOmDate(dateFin))}</RhField>
+                <RhField label="Nombre de jours — عدد الأيام">{readOnly(leaveDaysLabel(value.leave.jours))}</RhField>
+              </div>
             </div>
           )}
           <p className="text-[11px] text-foreground/60">

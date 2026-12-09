@@ -13,6 +13,7 @@ import {
 import { appendClientTerms, type StoredClientTerms } from "@/lib/hr/client-contract-terms";
 import { usePrintKit } from "@/components/doc/use-print-kit";
 import { Button } from "@/components/ui/button";
+import { DayFirstDateField } from "@/components/rh/day-first-date-field";
 import { RhAlert, RhField, RhModal, bi, rhInput } from "@/components/rh/rh-ui";
 
 function printHtml(html: string) {
@@ -227,13 +228,21 @@ export function ContractPrintDialog({
               {FIELDS.map((f) => (
                 <div key={f.key} className={f.wide ? "sm:col-span-2" : undefined}>
                   <RhField label={f.label} hint={f.hint}>
-                    <input
-                      type={f.type ?? "text"}
-                      dir={f.type ? "ltr" : "auto"}
-                      className={rhInput}
-                      value={String(values[f.key] ?? "")}
-                      onChange={(e) => set(f.key, e.target.value as never)}
-                    />
+                    {f.type === "date" ? (
+                      <DayFirstDateField
+                        className={rhInput}
+                        value={String(values[f.key] ?? "")}
+                        onChange={(next) => set(f.key, next as never)}
+                      />
+                    ) : (
+                      <input
+                        type="text"
+                        dir="auto"
+                        className={rhInput}
+                        value={String(values[f.key] ?? "")}
+                        onChange={(e) => set(f.key, e.target.value as never)}
+                      />
+                    )}
                   </RhField>
                 </div>
               ))}

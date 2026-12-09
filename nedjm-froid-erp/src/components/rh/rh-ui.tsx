@@ -6,7 +6,7 @@ export { RhModal, RhTabs } from "@/components/rh/rh-ui-client";
 
 /* —— tokens (Tailwind) —— */
 export const rhInput =
-  "mt-1.5 h-10 w-full rounded-xl border border-border/80 bg-surface px-3.5 text-sm text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] outline-none transition placeholder:text-foreground/45 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-foreground/75";
+  "mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-[15px] font-medium text-black outline-none placeholder:font-medium placeholder:text-slate-700 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-300";
 
 export const rhSelect = rhInput;
 
@@ -28,13 +28,13 @@ export function RhField({
   required?: boolean;
 }) {
   return (
-    <label className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground/55">
-      <span className="inline-flex items-center gap-1 normal-case tracking-normal text-[13px] font-semibold text-foreground/85">
+    <label className="block">
+      <span className="inline-flex items-center gap-1 text-sm font-semibold text-black dark:text-white">
         {label}
         {required ? <span className="text-alert-critical">*</span> : null}
       </span>
       {children}
-      {hint ? <span className="mt-1 block text-xs font-normal normal-case tracking-normal text-foreground/60">{hint}</span> : null}
+      {hint ? <span className="mt-1.5 block text-sm font-medium text-slate-800 dark:text-slate-100">{hint}</span> : null}
     </label>
   );
 }

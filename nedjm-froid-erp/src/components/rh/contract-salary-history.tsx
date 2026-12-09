@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
+import { DayFirstDateField } from "@/components/rh/day-first-date-field";
 import { RhAlert, RhChip, RhField, bi, rhInput } from "@/components/rh/rh-ui";
 
 const col = dataColumns<SalaryHistoryRow>();
@@ -187,11 +188,10 @@ export function ContractSalaryHistory({
           <p className="mb-3 text-sm font-semibold">{bi("Nouvel avenant", "ملحق جديد")}</p>
           <div className="grid gap-3 sm:grid-cols-4">
             <RhField label={bi("Date d'effet", "تاريخ السريان")}>
-              <input
-                type="date"
+              <DayFirstDateField
                 className={rhInput}
                 value={draft.effective_from}
-                onChange={(e) => setDraft({ ...draft, effective_from: e.target.value })}
+                onChange={(effective_from) => setDraft({ ...draft, effective_from })}
               />
             </RhField>
             <RhField label={bi("Salaire de base", "الأجر الأساسي")}>

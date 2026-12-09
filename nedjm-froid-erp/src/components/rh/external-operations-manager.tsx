@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
+import { DayFirstDateField } from "@/components/rh/day-first-date-field";
 import { RhAlert, RhField, RhModal, RhPageHeader, RhToolbar, bi, rhInput } from "@/components/rh/rh-ui";
 import { ExternalOperationsList } from "@/components/rh/external-registers";
 import {
@@ -476,7 +477,7 @@ export function ExternalOperationsManager({
               </div>
             </RhField>
             <RhField label="Date de l'opération" hint="Facultatif">
-              <input className={rhInput} type="date" value={form.operation_date} onChange={(e) => setForm({ ...form, operation_date: e.target.value })} />
+              <DayFirstDateField className={rhInput} value={form.operation_date} onChange={(operation_date) => setForm({ ...form, operation_date })} />
             </RhField>
             <RhField label="Référence" hint="Facultatif (bordereau, accusé…)">
               <input className={rhInput} value={form.reference} maxLength={120} onChange={(e) => setForm({ ...form, reference: e.target.value })} />

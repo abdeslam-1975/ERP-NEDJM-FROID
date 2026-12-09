@@ -555,11 +555,14 @@ export function MissionOrderDialog({
 
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
           <h4 className="text-sm font-semibold">Déplacement</h4>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <DestinationField label="1ère destination" value={value.dest1} options={destinations} onChange={(dest1) => set({ dest1 })} />
             <DestinationField label="2ème destination" value={value.dest2} options={destinations} onChange={(dest2) => set({ dest2 })} />
             <RhField label="Lieu de départ">
               <input className={rhInput} value={value.lieuDepart} onChange={(e) => set({ lieuDepart: e.target.value })} />
+            </RhField>
+            <RhField label="Lieu de retour">
+              <input className={rhInput} value={value.lieuRetour} onChange={(e) => set({ lieuRetour: e.target.value })} />
             </RhField>
             <RhField label="Date de départ — تاريخ الذهاب">
               <DayMonthYearField
@@ -569,9 +572,6 @@ export function MissionOrderDialog({
               />
               {dateError("dateDepart")}
             </RhField>
-            <RhField label="Lieu de retour">
-              <input className={rhInput} value={value.lieuRetour} onChange={(e) => set({ lieuRetour: e.target.value })} />
-            </RhField>
             <RhField label="Date de retour — تاريخ العودة">
               <DayMonthYearField
                 value={value.dateRetour}
@@ -580,12 +580,12 @@ export function MissionOrderDialog({
               />
               {dateError("dateRetour") ??
                 (value.dateRetour ? null : (
-                  <p className="mt-1 text-[11px] text-foreground/55">
+                  <p className="mt-1 text-sm font-medium text-slate-800">
                     Vide = mission ouverte, imprimée « Fin de mission » · فارغ = مهمة مفتوحة
                   </p>
                 ))}
             </RhField>
-            <div className="sm:col-span-2 lg:col-span-3">
+            <div className="sm:col-span-2">
               <RhField label="Motif du déplacement">
                 <textarea
                   className={`${rhInput} h-20 py-2`}

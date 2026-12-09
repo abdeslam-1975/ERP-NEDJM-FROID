@@ -23,6 +23,7 @@ import { DataTable, dataColumns } from "@/components/ui/data-table";
 import { useScreenFilter } from "@/components/rh/screen-filter-bar";
 import type { FilterRow } from "@/lib/hr/screen-filter";
 import { useDeleteConfirm } from "@/components/rh/delete-confirm";
+import { DayFirstDateField } from "@/components/rh/day-first-date-field";
 import { RhAlert, RhChip, RhField, bi, rhInput } from "@/components/rh/rh-ui";
 
 const requestCol = dataColumns<LeaveRequestRow>();
@@ -437,21 +438,19 @@ export function LeaveManager({
                     ))}
                   </select>
                 </RhField>
+                <div className="grid gap-4 sm:col-span-2 sm:grid-cols-3 lg:col-span-4">
                 <RhField label={bi("Du", "من")}>
-                  <input
-                    type="date"
+                  <DayFirstDateField
                     className={rhInput}
                     value={draft.start_date}
-                    onChange={(e) => setDraft({ ...draft, start_date: e.target.value })}
+                    onChange={(start_date) => setDraft({ ...draft, start_date })}
                   />
                 </RhField>
                 <RhField label={bi("Au (inclus)", "إلى")}>
-                  <input
-                    type="date"
+                  <DayFirstDateField
                     className={rhInput}
-                    min={draft.start_date || undefined}
                     value={draft.end_date}
-                    onChange={(e) => setDraft({ ...draft, end_date: e.target.value })}
+                    onChange={(end_date) => setDraft({ ...draft, end_date })}
                   />
                 </RhField>
                 <RhField label={bi("Jours décomptés", "عدد الأيام")} hint={draftDays ? `${draftDays} j calendaires` : undefined}>
@@ -463,6 +462,7 @@ export function LeaveManager({
                     onChange={(e) => setDraft({ ...draft, days: e.target.value })}
                   />
                 </RhField>
+                </div>
                 {draft.kind === "SICK" ? (
                   <RhField label={bi("Réf. arrêt / CNAS", "مرجع الشهادة الطبية")}>
                     <input
@@ -566,11 +566,10 @@ export function LeaveManager({
                   />
                 </RhField>
                 <RhField label={bi("Date d'effet", "التاريخ")}>
-                  <input
-                    type="date"
+                  <DayFirstDateField
                     className={rhInput}
                     value={adjDraft.as_of}
-                    onChange={(e) => setAdjDraft({ ...adjDraft, as_of: e.target.value })}
+                    onChange={(as_of) => setAdjDraft({ ...adjDraft, as_of })}
                   />
                 </RhField>
                 <RhField label={bi("Motif", "السبب")}>

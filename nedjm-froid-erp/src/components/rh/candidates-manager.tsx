@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { NamedDayField } from "@/components/rh/day-first-date-field";
 import { RhAlert, RhEmpty, RhField, rhInput, rhSelect } from "@/components/rh/rh-ui";
 import {
   CONTRACT_DOCUMENT,
@@ -328,7 +329,7 @@ function CandidateDossier({
           <input name="first_name" defaultValue={candidate.first_name} className={rhInput} disabled={locked} />
         </RhField>
         <RhField label="Date de naissance">
-          <input name="birth_date" type="date" defaultValue={candidate.birth_date ?? ""} className={rhInput} disabled={locked} />
+          <NamedDayField name="birth_date" defaultValue={candidate.birth_date} className={rhInput} disabled={locked} />
         </RhField>
         <RhField label="اللقب">
           <input name="last_name_ar" defaultValue={candidate.last_name_ar ?? ""} className={rhInput} dir="rtl" disabled={locked} />
@@ -525,12 +526,14 @@ function CandidateDossier({
         <RhField label="Salaire de base" required>
           <input name="salaire_base_monthly" type="number" min={0} step="0.01" defaultValue={candidate.salaire_base_monthly ?? ""} className={rhInput} disabled={locked} />
         </RhField>
-        <RhField label="Début" required>
-          <input name="contract_start" type="date" lang="fr-DZ" defaultValue={candidate.contract_start ?? ""} className={rhInput} disabled={locked} />
-        </RhField>
-        <RhField label="Fin">
-          <input name="contract_end" type="date" defaultValue={candidate.contract_end ?? ""} className={rhInput} disabled={locked} />
-        </RhField>
+        <div className="grid gap-4 sm:grid-cols-2 md:col-span-3">
+          <RhField label="Début" required>
+            <NamedDayField name="contract_start" defaultValue={candidate.contract_start} className={rhInput} disabled={locked} required />
+          </RhField>
+          <RhField label="Fin">
+            <NamedDayField name="contract_end" defaultValue={candidate.contract_end} className={rhInput} disabled={locked} />
+          </RhField>
+        </div>
         {locked ? null : (
           <div className="flex items-end">
             <Button type="submit" variant="secondary" disabled={pending}>

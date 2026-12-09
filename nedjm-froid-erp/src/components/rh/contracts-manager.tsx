@@ -1746,10 +1746,10 @@ export function ContractsManager({
                         </RhField>
                       </>
                     ) : null}
-                    <RhField label={bi("Début", "البداية")} required hint="jour / mois / année">
+                    <RhField label={bi("Début", "البداية")} required>
                       <DayMonthYearField value={form.start_date} onChange={(iso) => setForm({ ...form, start_date: iso })} />
                     </RhField>
-                    <RhField label={bi("Fin", "النهاية")} hint="jour / mois / année · vide = durée indéterminée">
+                    <RhField label={bi("Fin", "النهاية")} hint="Vide = durée indéterminée">
                       <DayMonthYearField value={form.end_date} onChange={(iso) => setForm({ ...form, end_date: iso })} />
                     </RhField>
                     <div className="sm:col-span-2">

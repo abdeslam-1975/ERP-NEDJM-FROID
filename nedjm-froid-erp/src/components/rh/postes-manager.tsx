@@ -16,6 +16,7 @@ import { ToolbarSlot, UiToolbar } from "@/components/layout/arrange";
 import { Button } from "@/components/ui/button";
 import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { PosteOrderCard } from "@/components/rh/poste-order-card";
+import { DayFirstDateField } from "@/components/rh/day-first-date-field";
 import { RhAlert, RhChip, RhField, RhModal, bi, rhInput } from "@/components/rh/rh-ui";
 import type { AttendancePoste } from "@/lib/hr/attendance-order";
 
@@ -341,11 +342,10 @@ export function PostesManager({
                                 />
                               </RhField>
                               <RhField label={bi("En vigueur au", "ابتداء من")}>
-                                <input
-                                  type="date"
+                                <DayFirstDateField
                                   className={rhInput}
                                   value={gridDraft.effective_from}
-                                  onChange={(e) => setGridDraft({ ...gridDraft, effective_from: e.target.value })}
+                                  onChange={(effective_from) => setGridDraft({ ...gridDraft, effective_from })}
                                 />
                               </RhField>
                               <RhField label={bi("Note", "ملاحظة")}>

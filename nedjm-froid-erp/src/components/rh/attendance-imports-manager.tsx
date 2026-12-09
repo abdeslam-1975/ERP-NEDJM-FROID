@@ -71,6 +71,7 @@ import { QuickDialog } from "@/components/rules/rule-ui";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
+import { DayFirstDateField } from "@/components/rh/day-first-date-field";
 import { RhAlert, RhChip, RhField, RhPageHeader, RhPanel, RhStat, RhTabs, RhToolbar, rhInput } from "@/components/rh/rh-ui";
 
 async function readSheetNames(file: File): Promise<string[]> {
@@ -1453,11 +1454,10 @@ function DepositDialog({
             </select>
           </RhField>
           <RhField label="Date du document source" hint="Date d'établissement du registre ou d'export du fichier.">
-            <input
+            <DayFirstDateField
               className={rhInput}
-              type="date"
               value={meta.source_produced_on}
-              onChange={(e) => set("source_produced_on", e.target.value)}
+              onChange={(source_produced_on) => set("source_produced_on", source_produced_on)}
             />
           </RhField>
         </div>

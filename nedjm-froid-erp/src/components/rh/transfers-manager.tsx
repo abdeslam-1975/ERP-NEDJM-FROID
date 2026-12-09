@@ -19,6 +19,7 @@ import { decisionStatusLabel, decisionStatusTone } from "@/lib/decisions/catalog
 import { NO_TRACE_NOTICE, periodNatureOf, repriseBanner, transferReasonLabel } from "@/lib/hr/external-operations";
 import { Button } from "@/components/ui/button";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
+import { DayFirstDateField } from "@/components/rh/day-first-date-field";
 import { RhAlert, RhChip, RhField, RhModal, RhPageHeader, RhToolbar, bi, rhInput } from "@/components/rh/rh-ui";
 
 type SiteOpt = { id: string; name_fr: string };
@@ -439,7 +440,7 @@ export function TransfersManager({
           <input className={rhInput} value={debit} onChange={(e) => setDebit(e.target.value)} placeholder="CCP / RIB entreprise" />
         </RhField>
         <RhField label={bi("Date de valeur", "تاريخ القيمة")}>
-          <input className={rhInput} type="date" value={valueDate} onChange={(e) => setValueDate(e.target.value)} />
+          <DayFirstDateField className={rhInput} value={valueDate} onChange={setValueDate} />
         </RhField>
         {canEdit ? (
           <Button variant="secondary" disabled={pending} onClick={runPreview}>
@@ -622,11 +623,10 @@ export function TransfersManager({
               <input className={rhInput} value={deposit.ref} onChange={(e) => setDeposit({ ...deposit, ref: e.target.value })} />
             </RhField>
             <RhField label="Date de dépôt">
-              <input
+              <DayFirstDateField
                 className={rhInput}
-                type="date"
                 value={deposit.date}
-                onChange={(e) => setDeposit({ ...deposit, date: e.target.value })}
+                onChange={(date) => setDeposit({ ...deposit, date })}
               />
             </RhField>
           </div>

@@ -15,6 +15,7 @@ import {
   type ComplianceOverride,
 } from "@/lib/hr/compliance";
 import { Button } from "@/components/ui/button";
+import { DayFirstDateField } from "@/components/rh/day-first-date-field";
 import { RhAlert, RhChip, RhField, bi, rhInput } from "@/components/rh/rh-ui";
 
 type Draft = {
@@ -282,14 +283,9 @@ export function ContractComplianceCards({
                   </div>
                   {canEdit ? (
                     <div className="mt-2 flex flex-wrap items-end gap-2">
-                      <label className="text-[11px]">
+                      <label className="text-sm font-semibold text-black dark:text-white">
                         {bi("Auto à partir du", "آلي ابتداءً من")}
-                        <input
-                          type="date"
-                          className={`${rhInput} h-8`}
-                          value={autoFrom}
-                          onChange={(e) => setAutoFrom(e.target.value)}
-                        />
+                        <DayFirstDateField className={rhInput} value={autoFrom} onChange={setAutoFrom} />
                       </label>
                       <Button variant="secondary" className="h-8" disabled={pending} onClick={() => backToAuto(active)}>
                         {bi("Revenir en auto", "العودة للآلي")}
@@ -413,11 +409,10 @@ export function ContractComplianceCards({
                     </div>
                   ) : null}
                   <RhField label={bi("Effectif à partir du", "يسري من")}>
-                    <input
-                      type="date"
+                    <DayFirstDateField
                       className={rhInput}
                       value={draft.effective_from}
-                      onChange={(e) => setDraft({ ...draft, effective_from: e.target.value })}
+                      onChange={(effective_from) => setDraft({ ...draft, effective_from })}
                     />
                   </RhField>
                   <RhField label={bi("Motif (obligatoire)", "السبب (إلزامي)")}>

@@ -16,6 +16,7 @@ import { slashDateIso } from "@/lib/hr/doc-format";
 import { Button } from "@/components/ui/button";
 import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
+import { DayFirstDateField } from "@/components/rh/day-first-date-field";
 import { RhAlert, RhChip, RhField, RhModal, bi, rhInput } from "@/components/rh/rh-ui";
 
 const col = dataColumns<ExitRow>();
@@ -328,11 +329,10 @@ export function ExitsManager({
                 </select>
               </RhField>
               <RhField label={bi("Date de sortie (dernier jour travaillé)", "تاريخ الخروج")}>
-                <input
-                  type="date"
+                <DayFirstDateField
                   className={rhInput}
                   value={draft.exit_date}
-                  onChange={(e) => setDraft({ ...draft, exit_date: e.target.value })}
+                  onChange={(exit_date) => setDraft({ ...draft, exit_date })}
                 />
               </RhField>
               <RhField label={bi("Motif", "السبب")}>
