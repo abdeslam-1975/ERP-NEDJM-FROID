@@ -219,8 +219,53 @@
 .banque-app .btn-caution { background: #d97706; }
 .banque-app .btn-virement { background: #5e4a8a; }
 .banque-app .btn-releve { background: #0f766e; }
+.banque-app .btn-courrier { background: #0e7490; }
 .banque-app .btn-synthese { background: #5b21b6; }
 .banque-app .btn-admin { background: #1e3a5f; }
+.banque-app .courrier-modal {
+  width: min(1100px, 100%);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+.banque-app .courrier-body { overflow: auto; }
+.banque-app .courrier-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 14px;
+}
+.banque-app .courrier-help {
+  font-size: 12px;
+  color: #64748b;
+  margin: 0 0 10px;
+}
+.banque-app .courrier-help code {
+  background: #f1f5f9;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.banque-app .courrier-ref {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.banque-app .courrier-ref.muted { color: #64748b; }
+.banque-app .courrier-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.banque-app .courrier-list-head {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f8fafc;
+}
+.banque-app .courrier-list-scroll {
+  max-height: 52vh;
+  overflow: auto;
+}
 .banque-app .btn-corbeille { background: #7c2d12; }
 .banque-app .btn-export { background: #16a34a; }
 .banque-app .btn-pdf {
@@ -812,4 +857,5 @@
   .banque-app .admin-bank-layout { grid-template-columns: 1fr; }
   .banque-app .account-meta { flex-direction: column; align-items: flex-start; }
   .banque-app .synthese-banks-grid { grid-template-columns: 1fr 1fr; }
+  .banque-app .courrier-layout { grid-template-columns: 1fr; }
 }
