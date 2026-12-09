@@ -743,14 +743,15 @@ export function DocumentsManager({
         typeof saved[key] === "string" ? (saved[key] as string) : (defaults[key] ?? ""),
       ]),
     ) as Record<(typeof LEAVE_TITLE_FIELD_KEYS)[number], string>;
+    const leave = leaveOfCorrespondence(row);
     return {
       ...fields,
       id: row.id,
       numero: row.number,
       employee_id: row.employee_id,
       status_code: row.status_code,
-      leave: leaveOfCorrespondence(row),
-      daysText: "",
+      leave,
+      daysText: leave.jours ? String(leave.jours) : "",
       saved: Object.keys(saved).length > 0,
     };
   }
@@ -878,7 +879,7 @@ export function DocumentsManager({
     });
   }
 
-  function saveTitle() {
+  function saveTitle(confirmBalance = false) {
     if (!titleForm) return;
     setTitleError(null);
     const draft = titleForm;
@@ -887,14 +888,46 @@ export function DocumentsManager({
       return;
     }
     start(async () => {
-      const r = await saveLeaveTitle({ id: draft.id, fields: draft });
+      const r = await saveLeaveTitle({
+        id: draft.id,
+        fields: draft,
+        confirmBalance,
+        leave: {
+          kind: draft.leave.kind,
+          start_date: draft.leave.dateDebut,
+          end_date: draft.leave.dateFin,
+          days: draft.daysText,
+        },
+      });
       if (!r.ok) {
         setTitleError(r.error);
         return;
       }
-      const { titre } = r.data;
+      if (r.data.status === "balance") {
+        const { balance, days } = r.data;
+        if (window.confirm(`Solde insuffisant (${balance} j disponibles pour ${days} j demandés). Enregistrer quand même ?`)) {
+          saveTitle(true);
+        }
+        return;
+      }
+      const { titre, start_date, end_date, kind, days, legend } = r.data;
       setCorrRows((prev) =>
-        prev.map((row) => (row.id !== draft.id ? row : { ...row, payload: { ...row.payload, titre } })),
+        prev.map((row) =>
+          row.id !== draft.id
+            ? row
+            : {
+                ...row,
+                start_date: start_date ?? row.start_date,
+                end_date: end_date ?? row.end_date,
+                payload: {
+                  ...row.payload,
+                  titre,
+                  ...(kind ? { kind } : {}),
+                  ...(days != null ? { days } : {}),
+                  ...(legend ? { legend } : {}),
+                },
+              },
+        ),
       );
       setPointageHref(null);
       setError(null);
@@ -1445,7 +1478,7 @@ export function DocumentsManager({
             setTitleForm(null);
             setTitleError(null);
           }}
-          onSubmit={saveTitle}
+          onSubmit={() => saveTitle()}
           onPrint={() => printTitle(titleForm)}
           onReset={newTitle}
           onOpenTitle={openTitle}

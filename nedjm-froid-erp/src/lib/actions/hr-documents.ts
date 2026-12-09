@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { signalPayrollInputChange } from "@/lib/hr/payroll-input-signal";
 import { htmlToPdf } from "@/lib/pdf/html-to-pdf";
 import { hrPdfOptions, requestOrigin, uploadHrPdf } from "@/lib/pdf/print-archive";
 import { hrCorrespondenceSchema, hrFileSchema } from "@/lib/validations/hr";
@@ -534,18 +536,30 @@ async function coveringContractSite(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Saves the print fields of a titre de congé on its LEAVE correspondence (leave dates and legend untouched). */
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export type SaveLeaveTitleResult =
+  | {
+      status: "saved";
+      titre: Record<string, string | null>;
+      start_date: string | null;
+      end_date: string | null;
+      kind: string | null;
+      days: number | null;
+      legend: string | null;
+      archive_url: string | null;
+      archive_path: string | null;
+      archive_error: string | null;
+    }
+  | { status: "balance"; balance: number; days: number };
+
+/** Saves a titre de congé. With `leave`, the nature, dates and day count are updated too. */
 export async function saveLeaveTitle(input: {
   id: string;
   fields: unknown;
-}): Promise<
-  ActionResult<{
-    titre: Record<string, string | null>;
-    archive_url: string | null;
-    archive_path: string | null;
-    archive_error: string | null;
-  }>
-> {
+  leave?: { kind: string; start_date: string; end_date: string; days?: string };
+  confirmBalance?: boolean;
+}): Promise<ActionResult<SaveLeaveTitleResult>> {
   if (!UUID.test(input.id ?? "")) return { ok: false, error: "Titre de congé invalide." };
   const checked = leaveTitleFieldsSchema.safeParse(input.fields);
   if (!checked.success) {
@@ -567,19 +581,147 @@ export async function saveLeaveTitle(input: {
   if (!company.ok) return company;
   const titre = leaveTitlePayload(checked.data, company.data);
   const payload = (current.payload ?? {}) as Record<string, unknown>;
+  let start = current.start_date ? String(current.start_date).slice(0, 10) : null;
+  let end = current.end_date ? String(current.end_date).slice(0, 10) : null;
+  let kind = typeof payload.kind === "string" ? payload.kind : null;
+  const storedDays = Number(payload.days);
+  let days = Number.isFinite(storedDays) ? storedDays : null;
+  let legend = typeof payload.legend === "string" ? payload.legend : null;
+  const nextPayload: Record<string, unknown> = { ...payload, titre };
+  const leave = input.leave;
+
+  if (leave) {
+    if (!ISO_DAY.test(leave.start_date ?? "") || !ISO_DAY.test(leave.end_date ?? "")) {
+      return { ok: false, error: "Dates du congé requises (du … au …). · تواريخ الإجازة مطلوبة" };
+    }
+    if (leave.end_date < leave.start_date) {
+      return { ok: false, error: "La fin est avant le début. · تاريخ النهاية قبل البداية." };
+    }
+    const kinds = await loadHrListItems(supabase, [LEAVE_KIND_LIST]);
+    if (!kinds.ok) return kinds;
+    const options = leaveKindOptions(kinds.data);
+    const chosen = options.find((item) => item.code === leave.kind);
+    if (!chosen) return { ok: false, error: "Nature de congé inconnue. · طبيعة الإجازة غير معروفة." };
+    if (!chosen.legend) {
+      return { ok: false, error: "Ce type de congé n'a pas de code de présence. · هذا النوع بلا رمز حضور." };
+    }
+    const { data: legendRow, error: legendErr } = await supabase
+      .from("ref_legendes")
+      .select("code")
+      .eq("code", chosen.legend)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (legendErr) return { ok: false, error: legendErr.message };
+    if (!legendRow) {
+      return { ok: false, error: `Code de présence « ${chosen.legend} » inconnu. · رمز الحضور غير معروف.` };
+    }
+    const nextDays = Number(String(leave.days ?? "").replace(",", ".")) || calendarDays(leave.start_date, leave.end_date);
+    if (!(nextDays > 0)) return { ok: false, error: "Nombre de jours invalide. · عدد الأيام غير صالح." };
+    const oldAnnual = isAnnualLeave(options, kind ?? "") ? (days ?? 0) : 0;
+    if (isAnnualLeave(options, chosen.code) && !input.confirmBalance) {
+      const balances = await listLeaveBalances({ employeeId: current.employee_id });
+      if (!balances.ok) return balances;
+      const balance = balances.data[0]?.balance;
+      if (balance !== undefined && balance + oldAnnual < nextDays) {
+        return { ok: true, data: { status: "balance", balance: balance + oldAnnual, days: nextDays } };
+      }
+    }
+    const requestId = typeof payload.leave_request_id === "string" ? payload.leave_request_id : "";
+    const { data: overlap, error: overlapErr } = await supabase
+      .from("hr_leave_requests")
+      .select("id, correspondence_id")
+      .eq("employee_id", current.employee_id)
+      .in("status", ["SUBMITTED", "APPROVED"])
+      .lte("start_date", leave.end_date)
+      .gte("end_date", leave.start_date)
+      .limit(20);
+    if (overlapErr) return { ok: false, error: overlapErr.message };
+    if ((overlap ?? []).some((row) => row.id !== requestId && row.correspondence_id !== input.id)) {
+      return { ok: false, error: "Chevauchement avec une autre demande. · تداخل مع طلب آخر" };
+    }
+    const { data: contracts, error: contractErr } = await supabase
+      .from("hr_contracts")
+      .select("status, start_date, end_date")
+      .eq("employee_id", current.employee_id);
+    if (contractErr) return { ok: false, error: contractErr.message };
+    const covered = (contracts ?? []).some((row) =>
+      coversWorkPeriod(
+        {
+          status: String(row.status),
+          start_date: String(row.start_date),
+          end_date: row.end_date ? String(row.end_date) : null,
+        },
+        leave.start_date,
+        leave.end_date,
+      ),
+    );
+    if (!covered) return { ok: false, error: NO_COVERING_CONTRACT };
+    start = leave.start_date;
+    end = leave.end_date;
+    kind = chosen.code;
+    days = nextDays;
+    legend = chosen.legend;
+    nextPayload.kind = kind;
+    nextPayload.days = days;
+    nextPayload.legend = legend;
+  }
+
   const { data: saved, error } = await supabase
     .from("hr_correspondences")
-    .update({ payload: { ...payload, titre } })
+    .update(leave ? { payload: nextPayload, start_date: start, end_date: end } : { payload: nextPayload })
     .eq("id", input.id)
     .select("id");
   if (error) return { ok: false, error: error.message };
   if (!saved?.length) return { ok: false, error: "Enregistrement refusé (droits)." };
 
+  if (leave && kind && start && end && days != null) {
+    const requestId = typeof payload.leave_request_id === "string" ? payload.leave_request_id : "";
+    try {
+      const service = createServiceClient();
+      const patch = { kind, start_date: start, end_date: end, days };
+      const byCorr = await service.from("hr_leave_requests").update(patch).eq("correspondence_id", input.id).select("id");
+      if (byCorr.error) {
+        return { ok: false, error: `Le titre est enregistré, mais la demande n'a pas suivi. ${byCorr.error.message}` };
+      }
+      if (!byCorr.data?.length && UUID.test(requestId)) {
+        const byId = await service.from("hr_leave_requests").update(patch).eq("id", requestId).select("id");
+        if (byId.error) {
+          return { ok: false, error: `Le titre est enregistré, mais la demande n'a pas suivi. ${byId.error.message}` };
+        }
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "demande non mise à jour";
+      return { ok: false, error: `Le titre est enregistré, mais la demande n'a pas suivi. ${message}` };
+    }
+    const months = new Set<string>();
+    for (const day of [current.start_date, start]) {
+      const iso = day ? String(day).slice(0, 10) : "";
+      if (ISO_DAY.test(iso)) months.add(iso.slice(0, 7));
+    }
+    for (const month of months) {
+      await signalPayrollInputChange(supabase, {
+        source: "LEAVE",
+        employeeId: current.employee_id,
+        year: Number(month.slice(0, 4)),
+        month: Number(month.slice(5, 7)),
+      });
+    }
+    revalidatePath("/rh/conges");
+    revalidatePath("/rh/presence");
+    revalidatePath("/rh/paie");
+  }
+
   revalidatePath("/rh/documents", "layout");
   return {
     ok: true,
     data: {
+      status: "saved",
       titre,
+      start_date: start,
+      end_date: end,
+      kind,
+      days,
+      legend,
       archive_url: null,
       archive_path: null,
       archive_error: null,
@@ -665,7 +807,7 @@ export async function createLeaveTitle(input: {
     data: {
       status: "created",
       row: mapCorrespondenceRow(row),
-      archive_error: saved.ok ? saved.data.archive_error : saved.error,
+      archive_error: saved.ok && saved.data.status === "saved" ? saved.data.archive_error : saved.ok ? null : saved.error,
     },
   };
 }

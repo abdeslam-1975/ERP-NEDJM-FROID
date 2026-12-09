@@ -381,13 +381,28 @@ export function LeaveTitleDialog({
 
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
           <h4 className="text-sm font-semibold">Congé — الإجازة</h4>
-          {isNew ? (
+          {cancelled ? (
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <RhField label="Nature du congé — طبيعة الإجازة">{readOnly(nature.fr)}</RhField>
+                <RhField label="Date de reprise — تاريخ الاستئناف">{readOnly(reprise)}</RhField>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <RhField label="Du — من">{readOnly(formatOmDate(dateDebut))}</RhField>
+                <RhField label="Au — إلى">{readOnly(formatOmDate(dateFin))}</RhField>
+                <RhField label="Nombre de jours — عدد الأيام">{readOnly(leaveDaysLabel(value.leave.jours))}</RhField>
+              </div>
+            </div>
+          ) : (
             <>
             <div className="grid gap-4 sm:grid-cols-2">
               <RhField label="Nature du congé — طبيعة الإجازة">
                 <select className={rhInput} value={value.leave.kind} onChange={(e) => setLeave({ kind: e.target.value })}>
                   {value.leave.kind ? null : <option value="" />}
-                  {kindChoices.map((k) => (
+                  {(kindChoices.some((k) => k.code === value.leave.kind) || !value.leave.kind
+                    ? kindChoices
+                    : [...kindChoices, ...leaveKinds.filter((k) => k.code === value.leave.kind)]
+                  ).map((k) => (
                     <option key={k.code} value={k.code}>
                       {k.fr}
                       {k.legend ? ` (${k.legend})` : ""}
@@ -427,23 +442,13 @@ export function LeaveTitleDialog({
               </RhField>
             </div>
             </>
-          ) : (
-            <div className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <RhField label="Nature du congé — طبيعة الإجازة">{readOnly(nature.fr)}</RhField>
-                <RhField label="Date de reprise — تاريخ الاستئناف">{readOnly(reprise)}</RhField>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <RhField label="Du — من">{readOnly(formatOmDate(dateDebut))}</RhField>
-                <RhField label="Au — إلى">{readOnly(formatOmDate(dateFin))}</RhField>
-                <RhField label="Nombre de jours — عدد الأيام">{readOnly(leaveDaysLabel(value.leave.jours))}</RhField>
-              </div>
-            </div>
           )}
           <p className="text-[11px] text-foreground/60">
-            {isNew
+            {cancelled
+              ? "Ce congé est annulé. · هذه الإجازة ملغاة."
+              : isNew
               ? "À l'enregistrement, la demande de congé est enregistrée et approuvée, le titre est numéroté et les jours sont proposés dans le pointage (non validés). · عند الحفظ يُسجَّل طلب الإجازة ويُعتمد ويُرقَّم السند وتُقترح الأيام في جدول الحضور."
-              : "Nature et dates viennent de la demande de congé approuvée et se modifient depuis celle-ci. · طبيعة الإجازة وتواريخها من طلب الإجازة المعتمد وتعدَّل منه."}
+              : "La nature, les dates et le nombre de jours de ce titre se modifient ici. Le pointage proposé suit la nouvelle période. · طبيعة الإجازة وتواريخها وعدد أيامها تُعدَّل من هنا، ويتبع جدول الحضور الفترة الجديدة."}
           </p>
         </section>
 
