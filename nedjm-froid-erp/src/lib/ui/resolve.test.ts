@@ -254,6 +254,7 @@ describe("resolveRhSections / activeItemKey", () => {
       "time",
       "payroll",
       "documents",
+      "courrier",
       "legal",
       "settings",
     ]);
@@ -272,7 +273,9 @@ describe("resolveRhSections / activeItemKey", () => {
       "rh.operations_externes",
     ]);
     expect(keys("documents")).toEqual(["rh.documents"]);
+    expect(keys("courrier")).toEqual(["rh.courrier"]);
     expect(keys("legal")).toEqual([
+      "rh.legal_cadre",
       "rh.legal_documents",
       "rh.legal_veille",
       "rh.legal_extraction",

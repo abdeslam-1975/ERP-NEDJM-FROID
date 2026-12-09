@@ -491,6 +491,9 @@ export function DocumentsManager({
   );
   const [titleError, setTitleError] = useState<string | null>(null);
   const [corrRows, setCorrRows] = useState(correspondences);
+  useEffect(() => {
+    setCorrRows(correspondences);
+  }, [correspondences]);
   const signedFile = useRef<HTMLInputElement>(null);
   const signTarget = useRef<HrCorrespondenceRow | null>(null);
   const [pending, start] = useTransition();

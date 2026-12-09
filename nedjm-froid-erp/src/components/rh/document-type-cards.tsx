@@ -21,9 +21,9 @@ export type DocumentTypeCard = {
 };
 
 /** The HR documents, one compact card each: selecting a card shows its register below. */
-export function DocumentTypeCards({ cards }: { cards: DocumentTypeCard[] }) {
+export function DocumentTypeCards({ cards, className }: { cards: DocumentTypeCard[]; className?: string }) {
   return (
-    <div className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-4 ${cards.length > 6 ? "2xl:grid-cols-7" : "2xl:grid-cols-6"}`}>
+    <div className={className ?? `grid gap-3 sm:grid-cols-2 lg:grid-cols-4 ${cards.length > 6 ? "2xl:grid-cols-7" : "2xl:grid-cols-6"}`}>
       {cards.map(({ key, title, icon: Icon, color, summary, count, unit, href, prefetch = true, selected, onSelect, onPointerDown, onPointerEnter }) => {
         const body = (
           <>
@@ -47,9 +47,9 @@ export function DocumentTypeCards({ cards }: { cards: DocumentTypeCard[] }) {
                   </span>
                   <span className="text-foreground">{unit}</span>
                 </span>
-              ) : (
+              ) : summary ? (
                 <span className="mt-0.5 block text-[15px] font-semibold leading-tight text-foreground">{summary}</span>
-              )}
+              ) : null}
             </span>
           </>
         );

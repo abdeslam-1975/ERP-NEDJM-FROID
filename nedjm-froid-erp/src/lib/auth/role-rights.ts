@@ -94,6 +94,7 @@ const NODE_SCREENS: Record<string, string[]> = {
   "rh.couts": ["hr_costs"],
   "rh.sorties": ["hr_exits"],
   "rh.documents": ["hr_documents", "contracts", "hr_payroll_slips"],
+  "rh.courrier": ["hr_mail"],
   "rh.legal_propositions": ["rule_proposals"],
   "rh.legal_documents": ["legal_documents"],
   "rh.legal_extraction": ["legal_ai_extraction"],
@@ -136,6 +137,7 @@ const SCREEN_MODULE: Record<string, string> = {
 export const TWIN_KEYS: Record<string, string[]> = { "rh_settings.legal": ["rh.legal"] };
 
 const SENSITIVE: Record<string, string> = {
+  "rh.courrier": "Courrier administratif et pièces jointes",
   "rh.paie": "Salaires de tous les employés",
   "rh.virements": "Montants des salaires et comptes bancaires",
   "rh.declarations": "Données sociales et fiscales",

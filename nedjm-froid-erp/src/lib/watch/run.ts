@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decodeBody, extractLinks } from "@/lib/watch/links";
 import type { WatchRunSummary } from "@/lib/watch/legal-watch";
+import { notifyNewLaborTexts } from "@/lib/hr/notify-labor-law";
 import { WatchFetchError, safeFetch } from "@/lib/watch/safe-fetch";
 
 const PAGE_MAX_BYTES = 3 * 1024 * 1024;
@@ -84,5 +85,10 @@ async function checkSources(client: SupabaseClient, run: StartResult, t0: number
     p_note: skipped ? `${skipped} source(s) reportée(s) à la prochaine vérification (temps d'exécution limité).` : null,
   });
   if (finishErr) throw new Error(finishErr.message);
+  try {
+    await notifyNewLaborTexts(client, run.run_id);
+  } catch {
+    // The text stays queued for the HR administrator even when the mailbox is unreachable.
+  }
   return { ...(finished as Omit<WatchRunSummary, "skipped">), skipped };
 }

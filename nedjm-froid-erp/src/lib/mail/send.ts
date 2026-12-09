@@ -1,12 +1,12 @@
 import nodemailer from "nodemailer";
 
-export type MailInput = { subject: string; text: string };
+export type MailInput = { subject: string; text: string; to?: string };
 
 /** Gmail SMTP. Missing configuration is an error the caller can ignore without failing the save. */
 export async function sendHrMail(input: MailInput): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASS?.trim();
-  const to = process.env.HR_ALERT_EMAIL?.trim();
+  const to = input.to?.trim() || process.env.HR_ALERT_EMAIL?.trim();
   const from = process.env.MAIL_FROM?.trim() || user;
   if (!user || !pass || !to || !from) {
     return { ok: false, error: "Envoi d'e-mail non configuré (SMTP_USER, SMTP_PASS, HR_ALERT_EMAIL)." };

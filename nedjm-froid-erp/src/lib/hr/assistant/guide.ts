@@ -11,7 +11,7 @@ export const HR_GUIDE: GuideTopic[] = [
     path: "/rh",
     title: "Vue d'ensemble",
     body: `Page d'accueil du module RH : effectif actif, contrats par type, alertes (contrats qui arrivent à échéance…), actions rapides et carte « Tableau de présence » qui ouvre directement la grille de pointage du mois.
-La barre du haut : Vue d'ensemble (tableau de bord, puis coûts), Personnel (employés en premier), Temps & présence (présence, puis congés, puis imports), Paie (calcul en premier, puis préparation, avances, exceptions, virements, déclarations, opérations externes), Documents, Juridique (documents juridiques en premier), Paramètres (réglages, puis qualité des données). Le simulateur est dans le menu latéral. La recherche (Ctrl K) trouve un employé par nom ou matricule, ou une page.`,
+La barre du haut : Vue d'ensemble (tableau de bord, puis coûts), Personnel (employés en premier), Temps & présence (présence, puis congés, puis imports), Paie (calcul en premier, puis préparation, avances, exceptions, virements, déclarations, opérations externes), Documents, Courrier (entrant et sortant), Juridique (statuts et cadre en premier, puis documents juridiques), Paramètres (réglages, puis qualité des données). Le simulateur est dans le menu latéral. La recherche (Ctrl K) trouve un employé par nom ou matricule, ou une page.`,
   },
   {
     path: "/rh/employes",
@@ -102,6 +102,11 @@ Cycle : Brouillon (recalculable) → Validé (peut revenir en brouillon) → Cl�
     body: `Départs (fin de contrat, démission, licenciement, abandon de poste) : la sortie ferme le contrat et prépare le reçu pour solde de tout compte (STC) et le certificat de travail.`,
   },
   {
+    path: "/rh/courrier",
+    title: "Courrier",
+    body: `Registre du courrier administratif, séparé des documents de l'employé. Deux suites de numéros par année : entrant E/000001/26 et sortant S/000001/26. Un numéro n'est jamais réutilisé. L'employé et le client sont facultatifs. Une pièce confidentielle n'est visible qu'avec le droit « Courrier confidentiel ». Archiver retire le courrier du travail courant sans effacer son numéro.`,
+  },
+  {
     path: "/rh/documents",
     title: "Documents RH",
     body: `Génération et registre des documents : ordre de mission, titre de congé, récupération, attestation, contrat de travail, certificat de travail, STC, fiche de renseignements, bulletins de paie.
@@ -111,6 +116,11 @@ Chaque document reçoit une référence unique jamais réutilisée et une copie 
     path: "/rh/attestations",
     title: "Attestations",
     body: `Attestations de travail et de salaire générées à la demande pour un employé, avec numéro unique.`,
+  },
+  {
+    path: "/rh/legal/cadre",
+    title: "Statuts et cadre",
+    body: `Cadre juridique de l'établissement. Cinq cartes : le règlement intérieur, la convention collective, les notes de service, la loi 88-07, puis les autres textes (loi 90-11, CNAS, CACOBATPH, IRG) avec leur référence. Un texte de travail détecté apparaît dans « Textes réglementaires » pour consultation puis ratification. Le courriel envoyé à chahinaz@nedjm-froid.com nomme le texte. La ratification n'a aucun effet sur la paie.`,
   },
   {
     path: "/parametres/rh/cotisations",
