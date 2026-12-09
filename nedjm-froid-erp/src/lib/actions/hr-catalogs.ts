@@ -188,6 +188,27 @@ export async function setDocumentRequiredForSave(input: {
   return { ok: true, data: { id: data.id } };
 }
 
+/** Super admin sets which job title sits highest on the attendance sheet. Index 0 is the top. */
+export async function reorderJobTitles(ids: string[]): Promise<ActionResult> {
+  const workspace = await getWorkspaceProfile();
+  if (!workspace?.isSuperAdmin) return { ok: false, error: "Réservé au super administrateur." };
+  if (!ids.length || new Set(ids).size !== ids.length) return { ok: false, error: "Liste des postes invalide." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("hr_catalogs").select("id").eq("kind", "job_title").in("id", ids);
+  if (error) return { ok: false, error: error.message };
+  if ((data ?? []).length !== ids.length) return { ok: false, error: "Un poste de la liste est introuvable." };
+  for (let index = 0; index < ids.length; index += 1) {
+    const { error: updateError } = await supabase
+      .from("hr_catalogs")
+      .update({ sort_order: (index + 1) * 10 })
+      .eq("id", ids[index])
+      .eq("kind", "job_title");
+    if (updateError) return { ok: false, error: updateError.message };
+  }
+  revalidateHr();
+  return { ok: true, data: undefined };
+}
+
 async function guardEmployeeStatus(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
   const row = await supabase.from("hr_catalogs").select("kind").eq("id", id).maybeSingle();
   if (row.data?.kind !== "employee_status") return null;

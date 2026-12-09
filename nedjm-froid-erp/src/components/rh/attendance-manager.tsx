@@ -23,6 +23,7 @@ import {
   saveAttendanceSheetRows,
 } from "@/lib/actions/hr-attendance-sheet";
 import type { LegendRow } from "@/lib/actions/hr-catalogs";
+import { compareAttendancePeople, type AttendancePoste } from "@/lib/hr/attendance-order";
 import { legendCoefficientAt } from "@/lib/hr/legend-coefficient";
 import {
   contractsForMonth,
@@ -424,7 +425,7 @@ export function AttendanceManager({
   contracts: AttendanceContract[];
   legends: LegendRow[];
   columns: AttendanceColumn[];
-  jobTitles: string[];
+  jobTitles: AttendancePoste[];
   focus?: AttendanceFocus;
   loadError?: string;
 }) {
@@ -1155,10 +1156,18 @@ export function AttendanceManager({
       0,
     ) + (showMonthStats ? 1 : 0);
   const rowPx = 42;
-  const windowed = !printAll && shownPeople.length > 40;
+  const posteLabels = jobTitles.map((item) => item.label);
+  const sheetPeople = [...shownPeople].sort((a, b) =>
+    compareAttendancePeople(
+      { poste: posteFor(a), matricule: a.matricule },
+      { poste: posteFor(b), matricule: b.matricule },
+      posteLabels,
+    ),
+  );
+  const windowed = !printAll && sheetPeople.length > 40;
   const windowStart = windowed ? rowWindow : 0;
-  const windowEnd = windowed ? Math.min(shownPeople.length, rowWindow + 36) : shownPeople.length;
-  const visiblePeople = shownPeople.slice(windowStart, windowEnd);
+  const windowEnd = windowed ? Math.min(sheetPeople.length, rowWindow + 36) : sheetPeople.length;
+  const visiblePeople = sheetPeople.slice(windowStart, windowEnd);
 
   const daysAt = tableColumns.findIndex((c) => c.kind === "DAYS");
   const edgeCode = daysAt > 0 ? tableColumns[daysAt - 1]?.code : undefined;
@@ -2102,9 +2111,9 @@ export function AttendanceManager({
                     ))}
                   </tr>
                 ))}
-                {windowEnd < shownPeople.length ? (
+                {windowEnd < sheetPeople.length ? (
                   <tr aria-hidden>
-                    <td colSpan={colCount} style={{ height: (shownPeople.length - windowEnd) * rowPx, padding: 0, border: 0 }} />
+                    <td colSpan={colCount} style={{ height: (sheetPeople.length - windowEnd) * rowPx, padding: 0, border: 0 }} />
                   </tr>
                 ) : null}
               </>
@@ -2139,8 +2148,8 @@ export function AttendanceManager({
         </table>
         {jobTitles.length ? (
           <datalist id="attendance-job-titles">
-            {jobTitles.map((t) => (
-              <option key={t} value={t} />
+            {jobTitles.map((item) => (
+              <option key={item.id} value={item.label} />
             ))}
           </datalist>
         ) : null}

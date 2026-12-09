@@ -32,7 +32,8 @@ Un contrat qui arrive à échéance apparaît dans les alertes de la vue d'ensem
   {
     path: "/rh/postes",
     title: "Postes & grille",
-    body: `Catalogue des postes (intitulé français / arabe, qualification) et grille des salaires de référence utilisée pour proposer le salaire d'un contrat.`,
+    body: `Catalogue des postes (intitulé français / arabe, qualification) et grille des salaires de référence utilisée pour proposer le salaire d'un contrat.
+Le super administrateur y classe les postes : le premier est le plus haut dans la feuille de présence, et dans un même poste le matricule le plus ancien est en haut.`,
   },
   {
     path: "/rh/presence",

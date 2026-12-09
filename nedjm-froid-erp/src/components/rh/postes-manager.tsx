@@ -15,7 +15,9 @@ import { slashDateIso } from "@/lib/hr/doc-format";
 import { ToolbarSlot, UiToolbar } from "@/components/layout/arrange";
 import { Button } from "@/components/ui/button";
 import { useDeleteConfirm } from "@/components/rh/delete-confirm";
+import { PosteOrderCard } from "@/components/rh/poste-order-card";
 import { RhAlert, RhChip, RhField, RhModal, bi, rhInput } from "@/components/rh/rh-ui";
+import type { AttendancePoste } from "@/lib/hr/attendance-order";
 
 const CATEGORIES: { code: PosteCategory; label: string }[] = [
   { code: "EXECUTION", label: "Exécution · تنفيذ" },
@@ -68,10 +70,14 @@ function currentGrid(p: PosteRow) {
 export function PostesManager({
   initialRows,
   canEdit,
+  canOrderPostes = false,
+  jobTitles = [],
   loadError,
 }: {
   initialRows: PosteRow[];
   canEdit: boolean;
+  canOrderPostes?: boolean;
+  jobTitles?: AttendancePoste[];
   loadError?: string;
 }) {
   const [rows, setRows] = useState(initialRows);
@@ -145,6 +151,7 @@ export function PostesManager({
       </RhAlert>
       {error ? <RhAlert tone="danger">{error}</RhAlert> : null}
       {notice ? <RhAlert tone="success">{notice}</RhAlert> : null}
+      {canOrderPostes ? <PosteOrderCard jobTitles={jobTitles} /> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <input

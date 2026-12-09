@@ -40,6 +40,19 @@ export function compareBySerial(a: Orderable, b: Orderable): number {
   return (a.matricule ?? "").localeCompare(b.matricule ?? "", "fr", { numeric: true });
 }
 
+/** Oldest matricule year first, then the serial number from 001 upward. Unparsed values come last. */
+export function compareMatriculeOldestFirst(a: Orderable, b: Orderable): number {
+  const pa = matriculeParts(a.matricule);
+  const pb = matriculeParts(b.matricule);
+  if (pa && !pb) return -1;
+  if (!pa && pb) return 1;
+  if (pa && pb) {
+    if (pa.year !== pb.year) return pa.year - pb.year;
+    if (pa.seq !== pb.seq) return pa.seq - pb.seq;
+  }
+  return (a.matricule ?? "").localeCompare(b.matricule ?? "", "fr", { numeric: true });
+}
+
 export function compareByHired<T extends Orderable & { hired_at?: string | null }>(a: T, b: T): number {
   const ah = a.hired_at ?? "";
   const bh = b.hired_at ?? "";
