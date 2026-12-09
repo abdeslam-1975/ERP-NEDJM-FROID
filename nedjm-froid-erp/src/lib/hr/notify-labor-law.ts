@@ -11,7 +11,9 @@ export async function notifyNewLaborTexts(client: SupabaseClient, runId: string)
     const title = "title" in row && typeof row.title === "string" ? row.title : "";
     const url = "url" in row && typeof row.url === "string" ? row.url : "";
     const keywords =
-      "keywords" in row && Array.isArray(row.keywords) ? row.keywords.filter((word) => typeof word === "string") : [];
+      "keywords" in row && Array.isArray(row.keywords)
+        ? row.keywords.filter((word): word is string => typeof word === "string")
+        : [];
     return title && url ? [{ title, url, keywords } satisfies LaborNotice] : [];
   });
   if (!items.length) return null;
