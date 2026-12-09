@@ -41,13 +41,14 @@ export function posteRankIndex(poste: string, posteOrder: readonly string[]): nu
   const mine = new Set(posteWords(poste));
   if (!mine.size) return undefined;
   let best: { index: number; score: number; shared: number } | null = null;
-  posteOrder.forEach((label, index) => {
+  for (let index = 0; index < posteOrder.length; index += 1) {
+    const label = posteOrder[index] ?? "";
     const theirs = posteWords(label);
-    if (!theirs.length) return;
+    if (!theirs.length) continue;
     const shared = theirs.filter((word) => mine.has(word)).length;
-    if (!shared) return;
+    if (!shared) continue;
     const score = shared / theirs.length;
-    if (score < 0.5) return;
+    if (score < 0.5) continue;
     if (
       !best ||
       score > best.score ||
@@ -56,7 +57,7 @@ export function posteRankIndex(poste: string, posteOrder: readonly string[]): nu
     ) {
       best = { index, score, shared };
     }
-  });
+  }
   return best?.index;
 }
 
