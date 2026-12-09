@@ -255,7 +255,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
     const rows = data?.rows ?? [];
     const query = search.trim().toLowerCase();
     const filtered = rows.filter((row) => {
-      const text = `${row.op} ${row.date} ${row.type} ${row.affectation} ${row.desc} ${row.buyer} ${row.bon}`.toLowerCase();
+      const text = `${row.op} ${row.date} ${row.type} ${row.affectation} ${row.matricule} ${row.itemVal} ${row.desc} ${row.buyer} ${row.bon}`.toLowerCase();
       if (query && !text.includes(query)) return false;
       if (dateFrom && row.date < dateFrom) return false;
       if (dateTo && row.date > dateTo) return false;
@@ -941,12 +941,12 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
     const body = visibleRows
       .map((row) => {
         const amount = row.type === "ACHAT" ? row.lineTotal : row.recettes;
-        return `<tr><td>${escape(row.op)}</td><td>${escape(formatDateFr(row.date))}</td><td>${escape(row.type)}</td><td>${escape(row.affectation)}</td><td>${escape(row.desc)}</td><td>${escape(row.qty)}</td><td>${escape(row.price ?? "")}</td><td>${escape(amount ?? "")}</td><td>${escape(row.prixBon ?? "")}</td><td>${escape(row.buyer)}</td></tr>`;
+        return `<tr><td>${escape(row.op)}</td><td>${escape(formatDateFr(row.date))}</td><td>${escape(row.type)}</td><td>${escape(row.affectation)}</td><td>${escape(row.matricule || "")}</td><td>${escape(row.desc)}</td><td>${escape(row.itemVal || "")}</td><td>${escape(row.qty)}</td><td>${escape(row.price ?? "")}</td><td>${escape(amount ?? "")}</td><td>${escape(row.prixBon ?? "")}</td><td>${escape(row.buyer)}</td></tr>`;
       })
       .join("");
     const popup = window.open("", "_blank");
     if (!popup) return notify("Popup bloquée", "Autorisez les fenêtres");
-    popup.document.write(`<!DOCTYPE html><html><head><title>Journal caisse</title><style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #ccc;padding:6px}th{background:#2d5a27;color:#fff}</style></head><body><h1>GESTION CAISSE 2026</h1><p>${flags?.userName ?? ""} · ${data?.month === "TOUS" ? "Tous les mois" : data?.month}</p><table><thead><tr><th>N°</th><th>Date</th><th>Type</th><th>Aff.</th><th>Désignation</th><th>Qté</th><th>Prix unitaire</th><th>Montant</th><th>Prix bon</th><th>Acheteur</th></tr></thead><tbody>${body}</tbody></table></body></html>`);
+    popup.document.write(`<!DOCTYPE html><html><head><title>Journal caisse</title><style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #ccc;padding:6px}th{background:#2d5a27;color:#fff}</style></head><body><h1>GESTION CAISSE 2026</h1><p>${flags?.userName ?? ""} · ${data?.month === "TOUS" ? "Tous les mois" : data?.month}</p><table><thead><tr><th>N°</th><th>Date</th><th>Type</th><th>Aff.</th><th>Immatriculation</th><th>Désignation</th><th>Item</th><th>Qté</th><th>Prix unitaire</th><th>Montant</th><th>Prix bon</th><th>Acheteur</th></tr></thead><tbody>${body}</tbody></table></body></html>`);
     popup.document.close();
     popup.focus();
     window.setTimeout(() => popup.print(), 250);
@@ -954,13 +954,30 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
 
   function exportXls() {
     if (!visibleRows.length) return notify("Info", "Aucune opération");
-    const header = ["N°", "DATE", "TYPE", "AFFECTATION", "DÉSIGNATION", "QTÉ", "UNITÉ", "PRIX UNITAIRE", "MONTANT", "PRIX BON", "ACHETEUR", "BON"];
+    const header = [
+      "N°",
+      "DATE",
+      "TYPE",
+      "AFFECTATION",
+      "IMMATRICULATION",
+      "DÉSIGNATION",
+      "ITEM",
+      "QTÉ",
+      "UNITÉ",
+      "PRIX UNITAIRE",
+      "MONTANT",
+      "PRIX BON",
+      "ACHETEUR",
+      "BON",
+    ];
     const lines = visibleRows.map((row) => [
       row.op,
       formatDateFr(row.date),
       row.type,
       row.affectation,
+      row.matricule || "",
       row.desc,
+      row.itemVal || "",
       row.qty,
       row.unit,
       row.price ?? "",
@@ -1374,12 +1391,30 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
         <table className="ops">
           <thead>
             <tr>
-              {["N°", "DATE", "TYPE", "AFFECTATION", "DÉSIGNATION", "QTÉ", "UNITÉ", "PRIX UNITAIRE", "MONTANT", "PRIX BON", "ACHETEUR", "BON", "ACTION"].map((title) => <th key={title}>{title}</th>)}
+              {[
+                "N°",
+                "DATE",
+                "TYPE",
+                "AFFECTATION",
+                "IMMATRICULATION",
+                "DÉSIGNATION",
+                "ITEM",
+                "QTÉ",
+                "UNITÉ",
+                "PRIX UNITAIRE",
+                "MONTANT",
+                "PRIX BON",
+                "ACHETEUR",
+                "BON",
+                "ACTION",
+              ].map((title) => (
+                <th key={title}>{title}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {error ? <tr><td colSpan={13}>{error}</td></tr> : null}
-            {!visibleRows.length && !error ? <tr><td colSpan={13}>Aucune opération</td></tr> : null}
+            {error ? <tr><td colSpan={15}>{error}</td></tr> : null}
+            {!visibleRows.length && !error ? <tr><td colSpan={15}>Aucune opération</td></tr> : null}
             {visibleRows.map((row) => {
               const amount = row.type === "ACHAT" ? row.lineTotal : row.recettes;
               return (
@@ -1388,7 +1423,9 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
                   <td>{formatDateFr(row.date)}</td>
                   <td><span className={`ops-type ${row.type === "AVANCE" ? "avance" : row.type === "ALIMENTATION" ? "alim" : ""}`}>{row.type}</span></td>
                   <td>{row.affectation}</td>
+                  <td>{row.isFirst ? row.matricule || "—" : ""}</td>
                   <td className="libelle">{row.desc}</td>
+                  <td>{row.itemVal || "—"}</td>
                   <td>{row.qty}</td>
                   <td>{row.unit}</td>
                   <td>{row.price == null ? "" : formatDa(row.price)}</td>
@@ -1499,7 +1536,13 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
                     return (
                     <tr key={index}>
                       <td><input value={item.desc} onChange={(event) => updateItem(index, { desc: event.target.value })} /></td>
-                      <td><input value={item.itemVal} disabled={!affectation.toUpperCase().startsWith("CONTRAT")} onChange={(event) => updateItem(index, { itemVal: event.target.value })} /></td>
+                      <td>
+                        <input
+                          value={item.itemVal}
+                          placeholder={affectation.toUpperCase().startsWith("CONTRAT") ? "Item (obligatoire)" : "Item"}
+                          onChange={(event) => updateItem(index, { itemVal: event.target.value })}
+                        />
+                      </td>
                       <td>
                         <select
                           value={item.unit}
@@ -1539,16 +1582,32 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
               <div className="panel">
                 <div className="hint">Aperçu immédiat</div>
                 <table>
-                  <thead><tr><th>N°</th><th>Date</th><th>Aff.</th><th>Désignation</th><th>Qté</th><th>Prix</th><th>Total</th><th>Acheteur</th><th>Bon</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th>N°</th>
+                      <th>Date</th>
+                      <th>Aff.</th>
+                      <th>Immatriculation</th>
+                      <th>Désignation</th>
+                      <th>Item</th>
+                      <th>Qté</th>
+                      <th>Prix</th>
+                      <th>Total</th>
+                      <th>Acheteur</th>
+                      <th>Bon</th>
+                    </tr>
+                  </thead>
                   <tbody>
-                    {items.filter((item) => item.desc || item.qte || item.price || item.photoName).map((item, index) => {
+                    {items.filter((item) => item.desc || item.itemVal || item.qte || item.price || item.photoName).map((item, index) => {
                       const bon = resolveBonCheck(item);
                       return (
                       <tr key={index}>
                         <td>{editOp ?? "—"}</td>
                         <td>{formatDateFr(opDate)}</td>
                         <td>{affectation || "—"}</td>
+                        <td>{index === 0 ? (matricule || "—") : ""}</td>
                         <td className="libelle">{item.desc || "—"}</td>
+                        <td>{item.itemVal || "—"}</td>
                         <td>{item.qte || "—"}</td>
                         <td>{item.price ? formatDa(Number(item.price)) : "—"}</td>
                         <td>{index === 0 ? formatDa(totalBon) : "—"}</td>
