@@ -56,7 +56,7 @@ export const DESIGN_PRESETS: DesignPreset[] = [
     labelFr: "Classique",
     labelAr: "كلاسيكي",
     descriptionFr: "Proche de l'origine (bleu royal, coins arrondis), avec animations, police Geist, arabe Cairo et tableaux à lignes.",
-    brand_color: "#3b6ef5",
+    brand_color: "#1e40af",
     sidebar_color: "#1a2f8a",
     settings: {
       preset: "classique",

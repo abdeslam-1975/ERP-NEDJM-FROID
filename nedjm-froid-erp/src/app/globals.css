@@ -5,8 +5,8 @@
 
 :root {
   /* Royal blue system — dashboard style (reference UI, black → royal blue) */
-  --color-brand: #3b6ef5;
-  --color-brand-hover: #2f5de0;
+  --color-brand: #1e40af;
+  --color-brand-hover: #1e3a8a;
   --color-brand-muted: #e8eefc;
   --color-alert-critical: #ef4444;
   --color-alert-warning: #f59e0b;

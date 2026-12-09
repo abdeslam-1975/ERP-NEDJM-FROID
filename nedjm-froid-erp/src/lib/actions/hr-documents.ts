@@ -3,27 +3,20 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { htmlToPdf } from "@/lib/pdf/html-to-pdf";
-import { archiveFileStem, hrPdfOptions, requestOrigin, uploadHrPdf } from "@/lib/pdf/print-archive";
+import { hrPdfOptions, requestOrigin, uploadHrPdf } from "@/lib/pdf/print-archive";
 import { hrCorrespondenceSchema, hrFileSchema } from "@/lib/validations/hr";
 import {
   missionDateIssue,
-  missionDocData,
   missionOrderFieldsSchema,
   missionPayload,
   todayIsoAlgiers,
   type MissionOrderFields,
   type SheetDefaults,
 } from "@/lib/hr/mission-order";
-import {
-  leaveOfCorrespondence,
-  leaveTitleDocData,
-  leaveTitleFieldsSchema,
-  leaveTitlePayload,
-} from "@/lib/hr/leave-title";
-import { companyLetterheadUrl } from "@/lib/hr/company-letterhead";
+import { leaveTitleFieldsSchema, leaveTitlePayload } from "@/lib/hr/leave-title";
 import { FICHE_DOC_TYPES, ficheHtml } from "@/lib/hr/employee-fiche-doc";
 import { HR_DOCS_BUCKET, hrFileDisplayUrl, hrFileHref } from "@/lib/hr/hr-file-url";
-import { loadCompanyProfile, loadHrListItems, loadPrintKit, printFromKit } from "@/lib/doc/print-kit";
+import { loadCompanyProfile, loadHrListItems, loadPrintKit } from "@/lib/doc/print-kit";
 import { isAnnualLeave, LEAVE_KIND_LIST, leaveKindOptions } from "@/lib/hr/hr-lists";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { coversWorkPeriod, NO_COVERING_CONTRACT } from "@/lib/hr/work-cycle";
@@ -78,6 +71,8 @@ export type HrCorrespondenceRow = {
   matricule: string;
   employee_name: string;
   archive_url: string | null;
+  /** Signed scan attached after the paper is signed. The generated print is not this file. */
+  signed_url: string | null;
 };
 
 function textField(payload: Record<string, unknown>, key: string) {
@@ -87,6 +82,10 @@ function textField(payload: Record<string, unknown>, key: string) {
 
 function archiveUrlOf(payload: Record<string, unknown>) {
   return hrFileDisplayUrl(textField(payload, "archive_path"), textField(payload, "archive_url"));
+}
+
+function signedUrlOf(payload: Record<string, unknown>) {
+  return hrFileDisplayUrl(textField(payload, "signed_path"), textField(payload, "signed_url"));
 }
 
 /** Renders a print document to PDF and stores it in the HR bucket under `path`. */
@@ -164,6 +163,7 @@ function mapCorrespondenceRow(row: {
     created_by: row.created_by ?? null,
     created_by_name: creator?.full_name || creator?.email || textField(payload, "etabli_par") || "—",
     archive_url: archiveUrlOf(payload),
+    signed_url: signedUrlOf(payload),
     ...empName({ employee: row.employee, payload }),
   };
 }
@@ -508,71 +508,6 @@ export async function listHrCorrespondences(typeCode?: string): Promise<
   };
 }
 
-async function archiveMissionOrderSnapshot(input: {
-  correspondenceId: string;
-  employeeId: string;
-  number: string;
-  fields: ReturnType<typeof missionPayload>;
-}): Promise<ActionResult<{ archive_url: string; archive_path: string }>> {
-  try {
-    const [settings, origin] = await Promise.all([getHrFicheSettings(), requestOrigin()]);
-    const letterhead = companyLetterheadUrl(
-      settings.ok ? settings.data.letterhead_url : null,
-      origin,
-    );
-    const checked = missionOrderFieldsSchema.safeParse(input.fields);
-    if (!checked.success) {
-      return {
-        ok: false,
-        error: checked.error.issues[0]?.message ?? "Données de mission invalides",
-      };
-    }
-    const fields = { ...checked.data, numero: input.number };
-    const supabase = await createClient();
-    const kit = await loadPrintKit(supabase, ["ordre_mission"]);
-    if (!kit.ok) return kit;
-    const html = printFromKit(kit.data, "ordre_mission", missionDocData(fields, kit.data.company, letterhead, kit.data.lists), origin);
-    if (!html.ok) return html;
-    const safeNum = input.number.replace(/\//g, "-");
-    const fileName = `OM_${archiveFileStem(safeNum, checked.data.matricule || "NA", checked.data.nom || "OM")}.pdf`;
-    const path = `${input.employeeId.replace(/[^a-zA-Z0-9-]/g, "")}/OM_ARCHIVE-${safeNum}-${crypto.randomUUID()}.pdf`;
-    const stored = await archivePrintPdf(supabase, html.data, origin, path);
-    if (!stored.ok) return stored;
-    const archiveUrl = hrFileHref(path);
-    const filed = await upsertHrFile({
-      employee_id: input.employeeId,
-      doc_type_code: "OM_ARCHIVE",
-      file_url: archiveUrl,
-      file_name: fileName,
-      storage_path: path,
-      notes: `Ordre de mission ${input.number} · أمر بمهمة`,
-    });
-    if (!filed.ok) return { ok: false, error: filed.error };
-    const { data: current } = await supabase
-      .from("hr_correspondences")
-      .select("payload")
-      .eq("id", input.correspondenceId)
-      .maybeSingle();
-    const { error: payErr } = await supabase
-      .from("hr_correspondences")
-      .update({
-        payload: {
-          ...((current?.payload ?? {}) as Record<string, unknown>),
-          archive_url: archiveUrl,
-          archive_path: path,
-        },
-      })
-      .eq("id", input.correspondenceId);
-    if (payErr) return { ok: false, error: payErr.message };
-    return { ok: true, data: { archive_url: archiveUrl, archive_path: path } };
-  } catch (e) {
-    return {
-      ok: false,
-      error: e instanceof Error ? e.message : "Échec archivage de l'ordre de mission.",
-    };
-  }
-}
-
 async function coveringContractSite(
   supabase: Awaited<ReturnType<typeof createClient>>,
   employeeId: string,
@@ -640,21 +575,14 @@ export async function saveLeaveTitle(input: {
   if (error) return { ok: false, error: error.message };
   if (!saved?.length) return { ok: false, error: "Enregistrement refusé (droits)." };
 
-  const archived = await archiveLeaveTitle({
-    id: input.id,
-    employeeId: current.employee_id,
-    number: current.number,
-    fields: checked.data,
-    leave: leaveOfCorrespondence({ start_date: current.start_date, end_date: current.end_date, payload }),
-  });
   revalidatePath("/rh/documents", "layout");
   return {
     ok: true,
     data: {
       titre,
-      archive_url: archived.ok ? archived.data.archive_url : null,
-      archive_path: archived.ok ? archived.data.archive_path : null,
-      archive_error: archived.ok ? null : archived.error,
+      archive_url: null,
+      archive_path: null,
+      archive_error: null,
     },
   };
 }
@@ -740,75 +668,6 @@ export async function createLeaveTitle(input: {
       archive_error: saved.ok ? saved.data.archive_error : saved.error,
     },
   };
-}
-
-async function archiveLeaveTitle(input: {
-  id: string;
-  employeeId: string;
-  number: string;
-  fields: ReturnType<typeof leaveTitleFieldsSchema.parse>;
-  leave: ReturnType<typeof leaveOfCorrespondence>;
-}): Promise<ActionResult<{ archive_url: string; archive_path: string }>> {
-  try {
-    const supabase = await createClient();
-    const [settings, origin, kit] = await Promise.all([
-      getHrFicheSettings(),
-      requestOrigin(),
-      loadPrintKit(supabase, ["titre_conge"]),
-    ]);
-    if (!kit.ok) return kit;
-    const html = printFromKit(
-      kit.data,
-      "titre_conge",
-      leaveTitleDocData(
-        { ...input.fields, matricule: input.fields.matricule || "—", nom: input.fields.nom || "—" },
-        input.leave,
-        input.number,
-        kit.data.company,
-        companyLetterheadUrl(settings.ok ? settings.data.letterhead_url : null, origin),
-        kit.data.lists,
-      ),
-      origin,
-    );
-    if (!html.ok) return html;
-    const safeNum = input.number.replace(/\//g, "-");
-    const fileName = `TC_${archiveFileStem(safeNum, input.fields.matricule || "NA", input.fields.nom || "TC")}.pdf`;
-    const path = `${input.employeeId.replace(/[^a-zA-Z0-9-]/g, "")}/LEAVE_ARCHIVE-${safeNum}-${crypto.randomUUID()}.pdf`;
-    const stored = await archivePrintPdf(supabase, html.data, origin, path);
-    if (!stored.ok) return stored;
-    const archiveUrl = hrFileHref(path);
-    const filed = await upsertHrFile({
-      employee_id: input.employeeId,
-      doc_type_code: "LEAVE_ARCHIVE",
-      file_url: archiveUrl,
-      file_name: fileName,
-      storage_path: path,
-      notes: `Titre de congé ${input.number} · سند عطلة`,
-    });
-    if (!filed.ok) return { ok: false, error: filed.error };
-    const { data: current } = await supabase
-      .from("hr_correspondences")
-      .select("payload")
-      .eq("id", input.id)
-      .maybeSingle();
-    const { error } = await supabase
-      .from("hr_correspondences")
-      .update({
-        payload: {
-          ...((current?.payload ?? {}) as Record<string, unknown>),
-          archive_url: archiveUrl,
-          archive_path: path,
-        },
-      })
-      .eq("id", input.id);
-    if (error) return { ok: false, error: error.message };
-    return { ok: true, data: { archive_url: archiveUrl, archive_path: path } };
-  } catch (e) {
-    return {
-      ok: false,
-      error: e instanceof Error ? e.message : "Échec archivage du titre de congé.",
-    };
-  }
 }
 
 const UNIQUE_VIOLATION = "23505";
@@ -934,19 +793,9 @@ export async function upsertHrCorrespondence(input: unknown): Promise<
     if (!id) return { ok: false, error: "Numéro déjà attribué, réessayez." };
   }
 
-  let archiveUrl: string | null = archiveUrlOf(previous);
-  let archiveError: string | null = null;
-  if (fields) {
-    const archived = await archiveMissionOrderSnapshot({
-      correspondenceId: id,
-      employeeId: p.employee_id,
-      number,
-      fields: missionPayload(fields, defaults),
-    });
-    if (archived.ok) archiveUrl = archived.data.archive_url;
-    else archiveError = archived.error;
-  }
-
   revalidate();
-  return { ok: true, data: { id, number, site_id: siteId, archive_url: archiveUrl, archive_error: archiveError } };
+  return {
+    ok: true,
+    data: { id, number, site_id: siteId, archive_url: archiveUrlOf(previous), archive_error: null },
+  };
 }

@@ -10,7 +10,9 @@ import {
   ClipboardList,
   Eye,
   ExternalLink,
+  FileText,
   Pencil,
+  Upload,
   Plane,
   Plus,
   Printer,
@@ -83,6 +85,7 @@ import {
   type MissionDraft,
 } from "@/components/rh/mission-order-dialog";
 import { LeaveTitleDialog, emptyLeaveTitleDraft, type LeaveTitleDraft } from "@/components/rh/leave-title-dialog";
+import { uploadSignedPdf } from "@/components/rh/signed-pdf-upload";
 import { Button } from "@/components/ui/button";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
 import { useScreenFilter } from "@/components/rh/screen-filter-bar";
@@ -134,7 +137,7 @@ function ReferenceCell({ reference, sub }: { reference: string; sub?: string }) 
   return (
     <div className="whitespace-nowrap">
       <div className="font-mono text-[13px] font-semibold tracking-tight text-brand">{reference || "—"}</div>
-      {sub ? <div className="mt-0.5 text-xs text-foreground/45">{sub}</div> : null}
+      {sub ? <div className="mt-0.5 text-[13px] font-medium text-foreground">{sub}</div> : null}
     </div>
   );
 }
@@ -142,8 +145,8 @@ function ReferenceCell({ reference, sub }: { reference: string; sub?: string }) 
 function PersonCell({ name, matricule }: { name: string; matricule?: string | null }) {
   return (
     <div className="min-w-0">
-      <div className="truncate font-medium text-foreground">{name || "—"}</div>
-      {matricule ? <div className="font-mono text-xs text-foreground/45">{matricule}</div> : null}
+      <div className="truncate font-semibold text-foreground">{name || "—"}</div>
+      {matricule ? <div className="font-mono text-[13px] font-medium text-foreground">{matricule}</div> : null}
     </div>
   );
 }
@@ -163,18 +166,81 @@ function RowAction({ label, icon: Icon, onClick }: { label: string; icon: Lucide
   );
 }
 
+/** Same width and colors as the contract register actions. */
+const registerRowAction =
+  "w-[9.5rem] shrink-0 gap-1.5 whitespace-nowrap border-transparent text-white shadow-sm";
+
+const REGISTER_ACTION_TONE = {
+  view: "bg-brand hover:bg-brand-hover focus-visible:ring-brand",
+  edit: "bg-amber-600 hover:bg-amber-700 focus-visible:ring-amber-600",
+  print: "bg-violet-600 hover:bg-violet-700 focus-visible:ring-violet-600",
+  archive: "bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-600",
+  pointage: "bg-sky-600 hover:bg-sky-700 focus-visible:ring-sky-600",
+} as const;
+
+function SignedPdfButton({ url, onAttach }: { url: string | null; onAttach: () => void }) {
+  if (url) {
+    return (
+      <RegisterAction
+        label="PDF signé"
+        icon={FileText}
+        tone="archive"
+        title="Ouvrir le PDF signé"
+        onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
+      />
+    );
+  }
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      title="Joindre le PDF après signature"
+      className="w-[9.5rem] shrink-0 gap-1.5 whitespace-nowrap border-emerald-600 bg-white text-emerald-800 shadow-sm hover:bg-emerald-50 focus-visible:ring-emerald-600"
+      onClick={onAttach}
+    >
+      <Upload aria-hidden />
+      PDF signé
+    </Button>
+  );
+}
+
+function RegisterAction({
+  label,
+  icon: Icon,
+  tone,
+  title,
+  onClick,
+}: {
+  label: string;
+  icon: LucideIcon;
+  tone: keyof typeof REGISTER_ACTION_TONE;
+  title?: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      title={title ?? label}
+      className={`${registerRowAction} ${REGISTER_ACTION_TONE[tone]}`}
+      onClick={onClick}
+    >
+      <Icon aria-hidden />
+      {label}
+    </Button>
+  );
+}
+
 function RegisterSection({
   icon: Icon,
   color,
   title,
-  description,
   action,
   children,
 }: {
   icon: LucideIcon;
   color: string;
   title: string;
-  description: string;
   action?: ReactNode;
   children: ReactNode;
 }) {
@@ -188,10 +254,7 @@ function RegisterSection({
           >
             <Icon className="size-5" strokeWidth={1.8} aria-hidden />
           </span>
-          <div className="min-w-0">
-            <h3 className="font-display text-base font-semibold tracking-tight text-foreground">{title}</h3>
-            <p className="text-sm text-foreground/55">{description}</p>
-          </div>
+          <h3 className="font-display text-lg font-bold tracking-tight text-foreground">{title}</h3>
         </div>
         {action}
       </div>
@@ -341,7 +404,7 @@ function describeFicheEmployee(row: HrEmployeeRow): FilterRow {
 const PAGE_WIDTH = 794;
 const PAGE_HEIGHT = 1123;
 
-function MissionPreviewFrame({ html }: { html: string }) {
+function MissionPreviewFrame({ html, title }: { html: string; title: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   useEffect(() => {
@@ -357,7 +420,7 @@ function MissionPreviewFrame({ html }: { html: string }) {
     <div ref={box} className="min-h-0 flex-1 overflow-auto bg-neutral-100 px-4 py-4">
       <div className="mx-auto" style={{ width: PAGE_WIDTH * scale, height: PAGE_HEIGHT * scale }}>
         <iframe
-          title="Aperçu de l'ordre de mission"
+          title={title}
           srcDoc={html}
           className="origin-top-left bg-white shadow"
           style={{ width: PAGE_WIDTH, height: PAGE_HEIGHT, transform: `scale(${scale})` }}
@@ -428,6 +491,8 @@ export function DocumentsManager({
   );
   const [titleError, setTitleError] = useState<string | null>(null);
   const [corrRows, setCorrRows] = useState(correspondences);
+  const signedFile = useRef<HTMLInputElement>(null);
+  const signTarget = useRef<HrCorrespondenceRow | null>(null);
   const [pending, start] = useTransition();
   const [cardPreview, setCardPreview] = useState<HrEmployeeFiche | null>(null);
   const [ficheWindow, setFicheWindow] = useState<Record<string, string> | null>(null);
@@ -521,20 +586,20 @@ export function DocumentsManager({
     };
   }
 
-  function printMission(draft: MissionDraft) {
+  function printMission(draft: MissionDraft, report: (message: string) => void = setMissionError) {
     const checked = missionOrderFieldsSchema.safeParse({
       ...draft,
       matricule: draft.matricule || "—",
       nom: draft.nom || "—",
     });
     if (!checked.success) {
-      setMissionError(checked.error.issues[0]?.message ?? "Données invalides");
+      report(checked.error.issues[0]?.message ?? "Données invalides");
       return;
     }
     const fields = { ...checked.data, numero: draft.numero };
     printFromTemplate(["ordre_mission"], (kit, origin) =>
       printFromKit(kit, "ordre_mission", missionDocData(fields, kit.company, companyLetterheadUrl(letterheadUrl, origin), kit.lists), origin),
-    ).then((problem) => problem && setMissionError(problem));
+    ).then((problem) => problem && report(problem));
   }
 
   function openMissionRow(row: HrCorrespondenceRow) {
@@ -611,15 +676,13 @@ export function DocumentsManager({
         matricule: checked.data.matricule,
         employee_name: `${checked.data.nom} ${checked.data.prenom ?? ""}`.trim(),
         archive_url: r.data.archive_url,
+        signed_url: null,
       };
-      setCorrRows((prev) => [saved, ...prev.filter((row) => row.id !== saved.id)]);
-      setInfo(
-        `${
-          r.data.archive_url
-            ? `Ordre ${r.data.number} enregistré et archivé.`
-            : `Ordre de mission ${r.data.number} enregistré.`
-        }${r.data.archive_error ? ` Archive non créée : ${r.data.archive_error}` : ""} Jours MS proposés dans le pointage, à valider.`,
-      );
+      setCorrRows((prev) => {
+        const previous = prev.find((row) => row.id === saved.id);
+        return [{ ...saved, signed_url: previous?.signed_url ?? null }, ...prev.filter((row) => row.id !== saved.id)];
+      });
+      setInfo(`Ordre de mission ${r.data.number} enregistré. Jours MS proposés dans le pointage, à valider.`);
       setPointageHref(
         missionPointageHref({
           employeeId: missionForm.employee_id,
@@ -739,12 +802,10 @@ export function DocumentsManager({
         setTitleForm(null);
         return;
       }
-      const { row, archive_error } = r.data;
+      const { row } = r.data;
       setCorrRows((prev) => [row, ...prev.filter((item) => item.id !== row.id)]);
       setInfo(
-        `Titre de congé ${leaveTitleReference(row.number, company)} enregistré${row.archive_url ? " et archivé en PDF" : ""}.${
-          archive_error ? ` Archive non créée : ${archive_error}` : ""
-        } Jours proposés dans le pointage, à valider.`,
+        `Titre de congé ${leaveTitleReference(row.number, company)} enregistré. Jours proposés dans le pointage, à valider.`,
       );
       setTitleForm(null);
     });
@@ -755,14 +816,14 @@ export function DocumentsManager({
     setTitleForm(titleDraftFromRow(row));
   }
 
-  function printTitle(draft: LeaveTitleDraft) {
+  function printTitle(draft: LeaveTitleDraft, report: (message: string) => void = setTitleError) {
     const checked = leaveTitleFieldsSchema.safeParse({
       ...draft,
       matricule: draft.matricule || "—",
       nom: draft.nom || "—",
     });
     if (!checked.success) {
-      setTitleError(checked.error.issues[0]?.message ?? "Données invalides");
+      report(checked.error.issues[0]?.message ?? "Données invalides");
       return;
     }
     printFromTemplate(["titre_conge"], (kit, origin) =>
@@ -779,7 +840,42 @@ export function DocumentsManager({
         ),
         origin,
       ),
-    ).then((problem) => problem && setTitleError(problem));
+    ).then((problem) => problem && report(problem));
+  }
+
+  function consultTitle(row: HrCorrespondenceRow) {
+    const draft = titleDraftFromRow(row);
+    const title = leaveTitleReference(row.number, company);
+    setMissionPreview({ title, html: null, error: null });
+    const checked = leaveTitleFieldsSchema.safeParse({
+      ...draft,
+      matricule: draft.matricule || "—",
+      nom: draft.nom || "—",
+    });
+    if (!checked.success) {
+      setMissionPreview({ title, html: null, error: checked.error.issues[0]?.message ?? "Données invalides" });
+      return;
+    }
+    printFromTemplate(
+      ["titre_conge"],
+      (kit, origin) =>
+        printFromKit(
+          kit,
+          "titre_conge",
+          leaveTitleDocData(
+            checked.data,
+            draft.leave,
+            draft.numero,
+            kit.company,
+            companyLetterheadUrl(letterheadUrl, origin),
+            kit.lists,
+          ),
+          origin,
+        ),
+      (html) => setMissionPreview({ title, html, error: null }),
+    ).then((problem) => {
+      if (problem) setMissionPreview({ title, html: null, error: problem });
+    });
   }
 
   function saveTitle() {
@@ -796,23 +892,13 @@ export function DocumentsManager({
         setTitleError(r.error);
         return;
       }
-      const { titre, archive_url, archive_path, archive_error } = r.data;
+      const { titre } = r.data;
       setCorrRows((prev) =>
-        prev.map((row) =>
-          row.id !== draft.id
-            ? row
-            : archive_url
-              ? { ...row, archive_url, payload: { ...row.payload, titre, archive_url, archive_path } }
-              : { ...row, payload: { ...row.payload, titre } },
-        ),
+        prev.map((row) => (row.id !== draft.id ? row : { ...row, payload: { ...row.payload, titre } })),
       );
       setPointageHref(null);
       setError(null);
-      setInfo(
-        `Titre de congé ${leaveTitleReference(draft.numero, company)} enregistré${archive_url ? " et archivé en PDF" : ""}.${
-          archive_error ? ` Archive non créée : ${archive_error}` : ""
-        }`,
-      );
+      setInfo(`Titre de congé ${leaveTitleReference(draft.numero, company)} enregistré.`);
       setTitleForm(null);
     });
   }
@@ -844,8 +930,8 @@ export function DocumentsManager({
       header: "Mission",
       cell: (info) => (
         <div className="min-w-0">
-          <div className="truncate text-foreground/85">{info.getValue() || "—"}</div>
-          <div className="whitespace-nowrap text-xs tabular-nums text-foreground/45">
+          <div className="truncate font-medium text-foreground">{info.getValue() || "—"}</div>
+          <div className="whitespace-nowrap text-[13px] font-medium tabular-nums text-foreground">
             {periodLabel(
               info.row.original.start_date,
               info.row.original.end_date || (info.row.original.start_date ? openReturnLabel(company) || null : null),
@@ -857,7 +943,7 @@ export function DocumentsManager({
     corrCol.accessor((r) => r.created_by_name || "—", {
       id: "created_by",
       header: "Établi par",
-      cell: (info) => <span className="text-foreground/65">{info.getValue()}</span>,
+      cell: (info) => <span className="font-medium text-foreground">{info.getValue()}</span>,
     }),
     corrCol.display({
       id: "actions",
@@ -866,13 +952,17 @@ export function DocumentsManager({
       enableHiding: false,
       meta: { align: "right" },
       cell: ({ row: { original: r } }) => (
-        <div className="flex justify-end gap-0.5">
-          <RowAction label="Consulter" icon={Eye} onClick={() => consultMission(r)} />
-          <RowAction label="Modifier" icon={Pencil} onClick={() => openMissionRow(r)} />
+        <div className="flex flex-wrap justify-end gap-1.5">
+          <RegisterAction label="Afficher" icon={Eye} tone="view" onClick={() => consultMission(r)} />
+          <RegisterAction label="Modifier" icon={Pencil} tone="edit" onClick={() => openMissionRow(r)} />
+          <RegisterAction label="Imprimer" icon={Printer} tone="print" onClick={() => printMission(draftFromRow(r), setError)} />
+          <SignedPdfButton url={r.signed_url} onAttach={() => chooseSignedPdf(r)} />
           {r.start_date ? (
-            <RowAction
-              label="Voir le pointage"
+            <RegisterAction
+              label="Pointage"
               icon={CalendarDays}
+              tone="pointage"
+              title="Voir le pointage"
               onClick={() =>
                 router.push(
                   missionPointageHref({ employeeId: r.employee_id, siteId: r.site_id, dateDepart: r.start_date }),
@@ -906,8 +996,8 @@ export function DocumentsManager({
         const leave = leaveOfCorrespondence(r);
         return (
           <div className="whitespace-nowrap">
-            <div className="tabular-nums text-foreground/85">{periodLabel(leave.dateDebut, leave.dateFin)}</div>
-            <div className="text-xs text-foreground/45">{leaveDaysLabel(leave.jours)}</div>
+            <div className="font-medium tabular-nums text-foreground">{periodLabel(leave.dateDebut, leave.dateFin)}</div>
+            <div className="text-[13px] font-medium text-foreground">{leaveDaysLabel(leave.jours)}</div>
           </div>
         );
       },
@@ -932,16 +1022,16 @@ export function DocumentsManager({
       meta: { align: "right" },
       cell: ({ row: { original: r } }) =>
         r.status_code === "CANCELLED" ? null : (
-          <div className="flex justify-end gap-0.5">
-            {r.archive_url ? (
-              <RowAction
-                label="Ouvrir le PDF archivé"
-                icon={ExternalLink}
-                onClick={() => window.open(r.archive_url ?? "", "_blank", "noopener,noreferrer")}
-              />
-            ) : null}
-            <RowAction label="Ouvrir le titre" icon={Pencil} onClick={() => openTitle(r)} />
-            <RowAction label="Imprimer" icon={Printer} onClick={() => printTitle(titleDraftFromRow(r))} />
+          <div className="flex flex-wrap justify-end gap-1.5">
+            <RegisterAction label="Afficher" icon={Eye} tone="view" onClick={() => consultTitle(r)} />
+            <RegisterAction label="Modifier" icon={Pencil} tone="edit" onClick={() => openTitle(r)} />
+            <RegisterAction
+              label="Imprimer"
+              icon={Printer}
+              tone="print"
+              onClick={() => printTitle(titleDraftFromRow(r), setError)}
+            />
+            <SignedPdfButton url={r.signed_url} onAttach={() => chooseSignedPdf(r)} />
           </div>
         ),
     }),
@@ -968,7 +1058,7 @@ export function DocumentsManager({
       meta: { label: "Documents" },
       cell: ({ row: { original: r } }) => {
         const level = r.card_completion?.documents;
-        if (!level) return <span className="text-sm text-foreground/40">—</span>;
+        if (!level) return <span className="text-sm font-semibold text-foreground">—</span>;
         const label = COMPLETION_LABELS.documents[level];
         return <CompletionMark level={level} detail={`${label.fr} — ${label.ar}`} />;
       },
@@ -987,7 +1077,7 @@ export function DocumentsManager({
       meta: { label: "Champs" },
       cell: ({ row: { original: r } }) => {
         const level = r.card_completion?.fields;
-        if (!level) return <span className="text-sm text-foreground/40">—</span>;
+        if (!level) return <span className="text-sm font-semibold text-foreground">—</span>;
         const label = COMPLETION_LABELS.fields[level];
         return <CompletionMark level={level} detail={`${label.fr} — ${label.ar}`} />;
       },
@@ -1009,7 +1099,7 @@ export function DocumentsManager({
             Ouvrir le PDF
           </a>
         ) : (
-          <span className="text-sm text-foreground/40">Pas encore archivée</span>
+          <span className="text-sm font-semibold text-foreground">Pas encore archivée</span>
         );
       },
     }),
@@ -1067,6 +1157,35 @@ export function DocumentsManager({
     });
   }
 
+  function chooseSignedPdf(row: HrCorrespondenceRow) {
+    signTarget.current = row;
+    const input = signedFile.current;
+    if (!input) return;
+    input.value = "";
+    input.click();
+  }
+
+  function onSignedPdf(file: File | undefined) {
+    const row = signTarget.current;
+    if (!file || !row) return;
+    start(async () => {
+      const result = await uploadSignedPdf(row.id, file);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setCorrRows((prev) =>
+        prev.map((item) =>
+          item.id === row.id
+            ? { ...item, signed_url: result.signed_url, payload: { ...item.payload, signed_url: result.signed_url } }
+            : item,
+        ),
+      );
+      setError(null);
+      setInfo(`PDF signé ajouté au document ${row.number}.`);
+    });
+  }
+
   function newMission() {
     setMissionError(null);
     setMissionForm(emptyMission());
@@ -1103,6 +1222,13 @@ export function DocumentsManager({
 
   return (
     <div className="space-y-5">
+      <input
+        ref={signedFile}
+        type="file"
+        accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"
+        className="sr-only"
+        onChange={(event) => onSignedPdf(event.target.files?.[0])}
+      />
       {error ? <RhAlert tone="danger">{error}</RhAlert> : null}
       {info && !error ? (
         <RhAlert tone="success">
@@ -1127,7 +1253,6 @@ export function DocumentsManager({
           icon={Plane}
           color="#0ea5e9"
           title="Ordres de mission"
-          description="Archivés à l'enregistrement et consultables à tout moment."
           action={
             <Button onClick={newMission}>
               <Plus aria-hidden />
@@ -1150,7 +1275,6 @@ export function DocumentsManager({
           icon={CalendarCheck}
           color="#22a06b"
           title="Titres de congé"
-          description="Un titre numéroté par congé approuvé : complétez-le, puis imprimez."
           action={
             <Button onClick={newTitle}>
               <Plus aria-hidden />
@@ -1173,7 +1297,6 @@ export function DocumentsManager({
           icon={ClipboardList}
           color="#6366f1"
           title="Fiches de renseignements"
-          description="Les fiches enregistrées : affichez-les, imprimez-les ou complétez-les."
           action={
             <Button disabled={pending} onClick={() => openFicheWindow(null)}>
               <Users aria-hidden />
@@ -1185,7 +1308,7 @@ export function DocumentsManager({
             {ficheFilter.bar}
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <div className="inline-flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground/50">
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
                   <span>Tri</span>
                   <span aria-hidden className="text-foreground/25">·</span>
                   <bdi>الترتيب</bdi>
@@ -1202,12 +1325,12 @@ export function DocumentsManager({
                         className={
                           selected
                             ? "inline-flex items-center rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white"
-                            : "inline-flex items-center rounded-full px-3 py-1 text-xs font-medium text-foreground/70 hover:bg-surface"
+                            : "inline-flex items-center rounded-full px-3 py-1 text-[13px] font-semibold text-foreground hover:bg-surface"
                         }
                       >
                         {item.fr}
                         <span aria-hidden className={selected ? "mx-1.5 text-white/45" : "mx-1.5 text-foreground/25"}>·</span>
-                        <bdi className={selected ? "font-normal text-white/85" : "font-normal text-foreground/50"}>{item.ar}</bdi>
+                        <bdi className={selected ? "font-semibold text-white" : "font-semibold text-foreground"}>{item.ar}</bdi>
                       </button>
                     );
                   })}
@@ -1263,7 +1386,7 @@ export function DocumentsManager({
       ) : null}
 
       {missionPreview ? (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Aperçu de l'ordre de mission">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={`Aperçu · ${missionPreview.title}`}>
           <div className="flex h-[min(92vh,960px)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-xl">
             <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
               <h3 className="font-display text-base font-semibold text-foreground">Aperçu · {missionPreview.title}</h3>
@@ -1276,7 +1399,7 @@ export function DocumentsManager({
               </button>
             </div>
             {missionPreview.html ? (
-              <MissionPreviewFrame html={missionPreview.html} />
+              <MissionPreviewFrame html={missionPreview.html} title={`Aperçu · ${missionPreview.title}`} />
             ) : (
               <p className="p-6 text-center text-sm text-foreground/60">{missionPreview.error ?? "Chargement de l'aperçu…"}</p>
             )}

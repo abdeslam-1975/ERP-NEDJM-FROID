@@ -92,7 +92,6 @@ const NODE_SCREENS: Record<string, string[]> = {
   "rh.declarations": ["hr_payroll_social", "hr_payroll_tax"],
   "rh.operations_externes": ["hr_external_operations"],
   "rh.couts": ["hr_costs"],
-  "rh.interim": ["hr_interim"],
   "rh.sorties": ["hr_exits"],
   "rh.documents": ["hr_documents", "contracts", "hr_payroll_slips"],
   "rh.legal_propositions": ["rule_proposals"],

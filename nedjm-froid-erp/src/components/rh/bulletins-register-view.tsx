@@ -105,7 +105,6 @@ export function BulletinsRegisterView({
     <div className="space-y-5">
       <RhPageHeader
         title="Bulletins de paie"
-        description="Bulletins déjà établis, tous mois confondus. Un nouveau bulletin se demande par employé et par mois ; la paie du mois couvre tous les chantiers."
         actions={
           <Button onClick={() => setCreating(true)}>
             <Plus aria-hidden />
@@ -143,14 +142,14 @@ export function BulletinsRegisterView({
             </option>
           ))}
         </select>
-        <span className="text-xs text-foreground/60">
+        <span className="text-sm font-semibold text-foreground">
           {visible.length} bulletin{visible.length > 1 ? "s" : ""}
         </span>
       </div>
 
       <RhTableWrap>
         <table className="min-w-full text-sm">
-          <thead className="border-b border-border/70 bg-surface-muted/80 text-xs text-foreground/60">
+          <thead className="border-b border-border/70 bg-surface-muted/80 text-[13px] font-bold text-foreground">
             <tr>
               <th className="px-3.5 py-3 text-left">Période</th>
               <th className="px-3.5 py-3 text-left">Employé</th>
@@ -173,15 +172,15 @@ export function BulletinsRegisterView({
                 const archive = archives[bulletinArchiveKey(r.employee_id, r.period_year, r.period_month)];
                 return (
                   <tr key={r.id} className="border-b border-border/60">
-                    <td className="whitespace-nowrap px-3.5 py-3 font-mono text-xs">
+                    <td className="whitespace-nowrap px-3.5 py-3 font-mono text-sm font-semibold text-foreground">
                       {periodLabel(r.period_year, r.period_month)}
                     </td>
-                    <td className="px-3.5 py-3">
-                      <span className="font-mono text-xs">{r.matricule}</span> {r.employee_name}
+                    <td className="px-3.5 py-3 font-semibold text-foreground">
+                      <span className="font-mono text-[13px] font-medium">{r.matricule}</span> {r.employee_name}
                     </td>
-                    <td className="px-3.5 py-3">{r.site_name || "—"}</td>
-                    <td className="px-3.5 py-3 text-right">{r.days_paid}</td>
-                    <td className="whitespace-nowrap px-3.5 py-3 text-right">{money(r.net_payable)} DA</td>
+                    <td className="px-3.5 py-3 font-medium text-foreground">{r.site_name || "—"}</td>
+                    <td className="px-3.5 py-3 text-right font-semibold tabular-nums text-foreground">{r.days_paid}</td>
+                    <td className="whitespace-nowrap px-3.5 py-3 text-right font-semibold tabular-nums text-foreground">{money(r.net_payable)} DA</td>
                     <td className="px-3.5 py-3">
                       <RhChip tone={statusTone(r.status_code)}>{runStatusLabel(r.status_code).fr}</RhChip>
                     </td>

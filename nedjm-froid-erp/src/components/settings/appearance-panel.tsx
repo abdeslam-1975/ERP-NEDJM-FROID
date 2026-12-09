@@ -19,7 +19,7 @@ import {
 import { EMPTY_THEME, isHexColor, themeCss, type UiTheme } from "@/lib/ui/resolve";
 import { cn } from "@/lib/utils";
 
-const DEFAULT_BRAND = "#3b6ef5";
+const DEFAULT_BRAND = "#1e40af";
 const DEFAULT_SIDEBAR = "#1a2f8a";
 const PREVIEW_SCOPE = ".ui-preview";
 

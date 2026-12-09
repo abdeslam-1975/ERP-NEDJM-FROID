@@ -49,12 +49,18 @@ export function DocumentTabBar({ counts }: { counts: DocumentCounts }) {
     (pathname === "/rh/documents" ? "missions" : null);
   const selected = pressed && pressed !== routeTab ? pressed : routeTab;
 
-  const cards = CARDS.filter((card) => !isKeyHidden(layout, itemKey("hr_documents", card.tab))).map((card) => ({
+  const cards = CARDS.filter((card) => !isKeyHidden(layout, itemKey("hr_documents", card.tab))).map((card) => {
+    const count = card.summary ? null : counts[card.tab];
+    const singular = card.singular ?? "document";
+    const plural = card.plural ?? "documents";
+    return {
     key: card.tab,
     title: card.title,
     icon: card.icon,
     color: card.color,
-    summary: card.summary ?? countLabel(counts[card.tab], card.singular ?? "document", card.plural ?? "documents"),
+    summary: card.summary ?? countLabel(count, singular, plural),
+    count,
+    unit: count === 1 ? singular : plural,
     href: cardHref(card.tab),
     prefetch: false,
     selected: selected === card.tab,
@@ -65,6 +71,7 @@ export function DocumentTabBar({ counts }: { counts: DocumentCounts }) {
       warmed.current.add(href);
       router.prefetch(href, { kind: "full" as never });
     },
-  }));
+  };
+  });
   return <DocumentTypeCards cards={cards} />;
 }

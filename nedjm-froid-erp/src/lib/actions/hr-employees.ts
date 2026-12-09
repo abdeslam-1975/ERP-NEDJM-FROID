@@ -21,6 +21,11 @@ import {
   validateFicheConstraints,
 } from "@/lib/hr/employee-fiche-constraints";
 import { nextMatriculeForHire } from "@/lib/hr/employee-matricule";
+import {
+  resolveFicheCreationSearch,
+  registerFicheValues,
+  type RegisterPeriod,
+} from "@/lib/hr/employee-fiche-search";
 import { assessFicheCompletion, compareCompletedFiches, type FicheCompletion } from "@/lib/hr/fiche-completion";
 import type { CardPeriod } from "@/lib/hr/filter-sentence";
 import { missingRequiredDocuments } from "@/lib/hr/required-documents";
@@ -428,11 +433,146 @@ async function loadCardCompletion(
 export async function nextHrMatricule(hiredAt?: string): Promise<ActionResult<{ matricule: string }>> {
   const supabase = await createClient();
   const hired = /^\d{4}-\d{2}-\d{2}$/.test(hiredAt ?? "") ? (hiredAt as string) : new Date().toISOString().slice(0, 10);
-  const { data, error } = await supabase.from("hr_employees").select("matricule");
-  if (error) return { ok: false, error: error.message };
-  const matricule = nextMatriculeForHire(hired, (data ?? []).map((row) => String(row.matricule ?? "")));
+  const pool = await loadMatriculePool(supabase);
+  if ("error" in pool) return { ok: false, error: pool.error };
+  const matricule = nextMatriculeForHire(hired, pool.matricules);
   if (!matricule) return { ok: false, error: "Matricule automatique indisponible." };
   return { ok: true, data: { matricule } };
+}
+
+function todayInAlgiers(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Algiers" }).format(new Date());
+}
+
+async function loadColumn(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  table: "hr_employees" | "hr_worker_register",
+  column: string,
+): Promise<{ values: string[] } | { error: string }> {
+  const values: string[] = [];
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from(table)
+      .select(column)
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) return { error: error.message };
+    const page = (data ?? []) as unknown as Array<Record<string, unknown>>;
+    for (const row of page) {
+      const value = String(row[column] ?? "").trim();
+      if (value) values.push(value);
+    }
+    if (page.length < pageSize) return { values };
+  }
+}
+
+async function loadMatriculePool(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<{ matricules: string[] } | { error: string }> {
+  const [employees, register] = await Promise.all([
+    loadColumn(supabase, "hr_employees", "matricule"),
+    loadColumn(supabase, "hr_worker_register", "matricule"),
+  ]);
+  if ("error" in employees) return employees;
+  if ("error" in register) return register;
+  return { matricules: [...employees.values, ...register.values] };
+}
+
+/** Every matricule already used by an employee or by a register period. */
+export async function listHrMatriculePool(): Promise<ActionResult<string[]>> {
+  const supabase = await createClient();
+  const pool = await loadMatriculePool(supabase);
+  if ("error" in pool) return { ok: false, error: pool.error };
+  return { ok: true, data: pool.matricules };
+}
+
+export type FicheDirectoryHit =
+  | { ok: true; source: "employee"; id: string }
+  | {
+      ok: true;
+      source: "register";
+      values: Record<string, string>;
+      known: {
+        matricule: string;
+        last_name: string;
+        first_name: string;
+        nss: string | null;
+        birth_date: string | null;
+        hired_at: string | null;
+      };
+    }
+  | { ok: true; source: "new"; matricule: string }
+  | { ok: false; error: string };
+
+/**
+ * Looks through every employee and the worker register.
+ * A miss returns the next free matricule instead of "nobody found".
+ */
+export async function searchDirectoryForFiche(query: string, hiredAt?: string): Promise<FicheDirectoryHit> {
+  const supabase = await createClient();
+  const [employees, register, pool] = await Promise.all([
+    loadEmployeeSource(supabase, false, EMPLOYEE_PICKER_SELECT),
+    loadRegisterPeriods(supabase),
+    loadMatriculePool(supabase),
+  ]);
+  if ("error" in employees) return { ok: false, error: employees.error.message };
+  if ("error" in register) return register;
+  if ("error" in pool) return { ok: false, error: pool.error };
+
+  const found = resolveFicheCreationSearch(employees.source, register.rows, query);
+  if (!found.ok) return found;
+  if (found.source === "employee") return { ok: true, source: "employee", id: found.employee.id };
+  if (found.source === "register") {
+    return {
+      ok: true,
+      source: "register",
+      values: registerFicheValues(found.person),
+      known: {
+        matricule: found.person.matricule,
+        last_name: found.person.last_name,
+        first_name: found.person.first_name,
+        nss: found.person.nss ?? null,
+        birth_date: (found.person.birth_date ?? "").slice(0, 10) || null,
+        hired_at: (found.person.hired_at ?? "").slice(0, 10) || null,
+      },
+    };
+  }
+  const hired = /^\d{4}-\d{2}-\d{2}$/.test(hiredAt ?? "") ? (hiredAt as string) : todayInAlgiers();
+  const matricule = nextMatriculeForHire(hired, pool.matricules);
+  if (!matricule) return { ok: false, error: "Matricule automatique indisponible." };
+  return { ok: true, source: "new", matricule };
+}
+
+async function loadRegisterPeriods(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<{ rows: RegisterPeriod[] } | { ok: false; error: string }> {
+  const rows: RegisterPeriod[] = [];
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from("hr_worker_register")
+      .select("matricule, last_name, first_name, birth_date, birth_place, sex, poste, hired_at, nss, status")
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) return { ok: false, error: error.message };
+    const page = (data ?? []) as unknown as Array<Record<string, string | null>>;
+    for (const row of page) {
+      rows.push({
+        matricule: String(row.matricule ?? ""),
+        last_name: String(row.last_name ?? ""),
+        first_name: String(row.first_name ?? ""),
+        nss: row.nss,
+        birth_date: row.birth_date,
+        birth_place: row.birth_place,
+        sex: row.sex,
+        poste: row.poste,
+        hired_at: row.hired_at,
+        status: row.status,
+      });
+    }
+    if (page.length < pageSize) return { rows };
+  }
 }
 
 export async function listHrEmployeeFiches(): Promise<ActionResult<HrEmployeeFiche[]>> {

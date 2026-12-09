@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, type LucideIcon } from "lucide-react";
+import { type LucideIcon } from "lucide-react";
 
 export type DocumentTypeCard = {
   key: string;
@@ -7,6 +7,9 @@ export type DocumentTypeCard = {
   icon: LucideIcon;
   color: string;
   summary: string;
+  /** A positive count is drawn large, in the card colour, beside its unit. */
+  count?: number | null;
+  unit?: string;
   /** Cards with a register select it in place; the others link to their own page. */
   href?: string;
   /** Dynamic registers stay unloaded until the card is chosen. */
@@ -21,29 +24,37 @@ export type DocumentTypeCard = {
 export function DocumentTypeCards({ cards }: { cards: DocumentTypeCard[] }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-      {cards.map(({ key, title, icon: Icon, color, summary, href, prefetch = true, selected, onSelect, onPointerDown, onPointerEnter }) => {
+      {cards.map(({ key, title, icon: Icon, color, summary, count, unit, href, prefetch = true, selected, onSelect, onPointerDown, onPointerEnter }) => {
         const body = (
           <>
             <span
               className="flex size-11 shrink-0 items-center justify-center rounded-2xl"
-              style={{ background: `${color}17`, color }}
+              style={{ background: `${color}22`, color }}
             >
-              <Icon className="size-5" strokeWidth={1.8} aria-hidden />
+              <Icon className="size-5" strokeWidth={2.25} aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold leading-snug text-foreground">{title}</span>
-              <span className="block truncate text-xs text-foreground/50">{summary}</span>
+              <span
+                className="block text-[15px] font-bold leading-tight tracking-tight text-foreground"
+                style={selected ? { color } : undefined}
+              >
+                {title}
+              </span>
+              {typeof count === "number" && count > 0 ? (
+                <span className="mt-0.5 flex items-baseline gap-1.5 text-[15px] font-semibold leading-tight">
+                  <span className="tabular-nums" style={{ color }}>
+                    {count.toLocaleString("fr-FR")}
+                  </span>
+                  <span className="text-foreground">{unit}</span>
+                </span>
+              ) : (
+                <span className="mt-0.5 block text-[15px] font-semibold leading-tight text-foreground">{summary}</span>
+              )}
             </span>
-            {href ? (
-              <ArrowUpRight
-                className="size-4 shrink-0 text-foreground/30 transition group-hover:text-brand"
-                aria-hidden
-              />
-            ) : null}
           </>
         );
         const className =
-          "group flex items-center gap-3.5 rounded-2xl border-2 bg-[var(--card-bg,var(--surface))] p-4 text-left shadow-[var(--card-shadow)] transition hover:-translate-y-0.5";
+          "group flex items-center gap-3.5 rounded-2xl border-4 bg-[var(--card-bg,var(--surface))] p-4 text-left shadow-[var(--card-shadow)] transition hover:-translate-y-0.5";
         const style = {
           borderColor: color,
           background: selected ? `${color}14` : undefined,

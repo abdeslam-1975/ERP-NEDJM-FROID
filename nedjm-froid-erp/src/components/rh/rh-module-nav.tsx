@@ -79,28 +79,28 @@ export function RhSectionTabs() {
 
   return (
     <nav aria-label="Ressources humaines" className="min-w-0 flex-1">
-      <ul className="flex items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
+      <ul className="flex w-full items-center gap-1 overflow-x-auto [scrollbar-width:none]">
         {sections.map((section) => {
           const Icon = RH_SECTION_ICONS[section.key] ?? (section.custom ? FolderOpen : LayoutDashboard);
           const first = section.items[0];
           const active = pending ? first?.href === pending : section.key === current?.key;
           if (!first) {
             return (
-              <li key={section.key}>
+              <li key={section.key} className="flex min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={start}
                   title="Vide : cliquez pour y ranger des onglets (Réorganiser) · فارغ، اضغط لنقل تبويبات إليه"
-                  className="inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-medium whitespace-nowrap text-foreground/40 transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand/50"
+                  className="inline-flex h-10 w-full min-w-max items-center justify-center gap-2 rounded-xl px-3 text-[15px] font-semibold whitespace-nowrap text-foreground transition-colors outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-brand/50"
                 >
-                  <Icon className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+                  <Icon className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
                   {section.titleFr}
                 </button>
               </li>
             );
           }
           return (
-            <li key={section.key}>
+            <li key={section.key} className="flex min-w-0 flex-1">
               <Link
                 href={first.href ?? "/rh"}
                 prefetch={false}
@@ -109,14 +109,15 @@ export function RhSectionTabs() {
                 title={section.titleAr}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group relative inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand/50",
-                  active ? "text-white" : "text-foreground/60 hover:text-foreground",
+                  "group relative inline-flex h-10 w-full min-w-max items-center justify-center gap-2 rounded-xl px-3 text-[15px] font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand/50",
+                  active ? "text-white" : "text-foreground hover:bg-surface",
                 )}
               >
                 {active ? (
                   <motion.span
                     layoutId={marker}
-                    className="absolute inset-0 rounded-xl bg-brand shadow-[0_8px_20px_-8px_var(--color-brand),inset_0_1px_0_rgba(255,255,255,0.25)]"
+                    className="absolute inset-0 rounded-xl"
+                    style={{ background: "var(--color-brand)", boxShadow: "0 8px 20px -8px var(--color-brand), inset 0 1px 0 rgba(255,255,255,0.25)" }}
                     transition={SPRING}
                   />
                 ) : null}

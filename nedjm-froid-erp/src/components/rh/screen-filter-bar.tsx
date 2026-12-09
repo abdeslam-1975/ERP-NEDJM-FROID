@@ -220,7 +220,7 @@ export function useScreenFilter<T>({
             </ul>
           ) : null}
         </div>
-        <p className="pt-2 text-sm text-foreground/60 tabular-nums">{filterCountLabel(filtered.length, rows.length)}</p>
+        <p className="pt-2 text-sm font-semibold tabular-nums text-foreground">{filterCountLabel(filtered.length, rows.length)}</p>
         <Button type="button" variant="secondary" disabled={!active && view.source !== "shared"} onClick={onNormal}>
           État normal
         </Button>

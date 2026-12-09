@@ -231,7 +231,7 @@ export function DataTable<T extends RowData>({
                         key={header.id}
                         aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
                         className={cn(
-                          "h-10 px-3.5 align-middle text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap text-foreground/50 uppercase",
+                          "h-11 px-3.5 align-middle text-[13px] font-bold whitespace-nowrap text-foreground",
                           ALIGN[meta.align ?? "left"],
                           meta.headerClassName,
                         )}
@@ -241,7 +241,7 @@ export function DataTable<T extends RowData>({
                             type="button"
                             onClick={header.column.getToggleSortingHandler()}
                             className={cn(
-                              "-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 uppercase transition hover:bg-surface hover:text-foreground",
+                              "-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 transition hover:bg-surface hover:text-foreground",
                               sorted && "text-foreground",
                             )}
                           >
@@ -276,7 +276,7 @@ export function DataTable<T extends RowData>({
                       return (
                         <td
                           key={cell.id}
-                          className={cn("px-3.5 py-3 align-middle text-sm text-foreground/85", ALIGN[meta.align ?? "left"], meta.className)}
+                          className={cn("px-3.5 py-3 align-middle text-sm font-medium text-foreground", ALIGN[meta.align ?? "left"], meta.className)}
                         >
                           <table.FlexRender cell={cell} />
                         </td>
@@ -320,7 +320,7 @@ export function DataTable<T extends RowData>({
             </div>
           </div>
         ) : filteredCount > 0 && (globalFilter || !paged) ? (
-          <div className="border-t border-border/60 px-3.5 py-2 text-xs text-foreground/50">
+          <div className="border-t border-border/60 px-3.5 py-2 text-sm font-semibold text-foreground">
             {filteredCount} ligne{filteredCount > 1 ? "s" : ""}
           </div>
         ) : null}

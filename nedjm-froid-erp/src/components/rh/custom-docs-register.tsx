@@ -321,7 +321,7 @@ export function CustomDocsRegister({
       cell: ({ row: { original: r } }) => (
         <div className="whitespace-nowrap">
           <div className="font-mono text-[13px] font-semibold tracking-tight text-brand">{r.reference || "—"}</div>
-          <div className="mt-0.5 text-xs text-foreground/45">{dateTime(r.created_at)}</div>
+          <div className="mt-0.5 text-[13px] font-medium text-foreground">{dateTime(r.created_at)}</div>
         </div>
       ),
     }),
@@ -331,8 +331,8 @@ export function CustomDocsRegister({
       header: "Employé",
       cell: ({ row: { original: r } }) => (
         <div className="min-w-0">
-          <div className="truncate font-medium">{r.employee_name || "—"}</div>
-          {r.matricule ? <div className="font-mono text-xs text-foreground/45">{r.matricule}</div> : null}
+          <div className="truncate font-semibold text-foreground">{r.employee_name || "—"}</div>
+          {r.matricule ? <div className="font-mono text-[13px] font-medium text-foreground">{r.matricule}</div> : null}
         </div>
       ),
     }),
@@ -372,8 +372,7 @@ export function CustomDocsRegister({
             <FileStack className="size-5" strokeWidth={1.8} aria-hidden />
           </span>
           <div className="min-w-0">
-            <h3 className="font-display text-base font-semibold tracking-tight text-foreground">Autres documents</h3>
-            <p className="text-sm text-foreground/55">Documents créés dans Paramètres › Modèles de documents : numérotés, imprimés et archivés en PDF.</p>
+            <h3 className="font-display text-lg font-bold tracking-tight text-foreground">Autres documents</h3>
           </div>
         </div>
         <Button disabled={!defs.length} onClick={() => setOpen(true)}>

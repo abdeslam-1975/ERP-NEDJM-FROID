@@ -9,6 +9,8 @@ import {
   deleteHrEmployeeField,
   getHrEmployeeFiche,
   listHrEmployeeFiches,
+  listHrMatriculePool,
+  searchDirectoryForFiche,
   setHrEmployeeFieldActive,
   setHrEmployeeStatus,
   upsertHrEmployeeField,
@@ -63,7 +65,8 @@ import { EmployeeImportDialog } from "@/components/rh/employee-import-dialog";
 import { EmployeeTableReport } from "@/components/rh/employee-table-report";
 import { EmployeeExportDialog } from "@/components/rh/employee-export-dialog";
 import { DEFAULT_FICHE_SETTINGS, type HrFicheSettings } from "@/lib/hr/fiche-settings";
-import { findEmployeeForFicheSearch } from "@/lib/hr/employee-fiche-search";
+import { ficheSearchNotice } from "@/lib/hr/employee-fiche-search";
+import type { ExistingEmployee } from "@/lib/hr/employee-import";
 import { mergeAffectationCatalog } from "@/lib/hr/affectation-options";
 import { sortEmployees } from "@/lib/hr/employee-order";
 import {
@@ -162,6 +165,9 @@ export function EmployeesManager({
   const [registerFault, setRegisterFault] = useState(registerError);
   const [registerDetail, setRegisterDetail] = useState<WorkerRegisterRow | null>(null);
   const autoMatricule = useRef("");
+  const matriculeHold = useRef<"auto" | "held" | null>(null);
+  const [matriculePool, setMatriculePool] = useState<string[] | null>(null);
+  const [directoryKnown, setDirectoryKnown] = useState<ExistingEmployee | null>(null);
   const previousHire = useRef("");
   const newEntryRef = useRef(false);
   const [newEntry, setNewEntry] = useState(false);
@@ -254,21 +260,35 @@ export function EmployeesManager({
     () =>
       nextMatriculeForHire(
         values.hired_at || "",
-        rows.filter((row) => row.id !== values.id).map((row) => row.matricule),
+        matriculePool ?? rows.filter((row) => row.id !== values.id).map((row) => row.matricule),
       ),
-    [values.hired_at, values.id, rows],
+    [matriculePool, values.hired_at, values.id, rows],
   );
 
   useEffect(() => {
-    if (values.id) return;
+    if (!open || matriculePool) return;
+    let cancelled = false;
+    void listHrMatriculePool().then((result) => {
+      if (!cancelled && result.ok) setMatriculePool(result.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, matriculePool]);
+
+  useEffect(() => {
+    if (values.id || matriculeHold.current === "held") return;
+    if (matriculeHold.current === "auto" && !matriculePool) return;
     setValues((current) => {
       const typed = current.matricule || "";
       if (typed && typed !== autoMatricule.current) return current;
+      if (!hireMatricule) return current;
       if (typed === hireMatricule) return current;
+      matriculeHold.current = null;
       autoMatricule.current = hireMatricule;
       return { ...current, matricule: hireMatricule };
     });
-  }, [hireMatricule, values.id]);
+  }, [hireMatricule, matriculePool, values.id]);
 
   const fallbackText = useCallback(
     (row: HrEmployeeFiche, code: "fiche_affectation" | "fiche_poste") => {
@@ -400,6 +420,8 @@ export function EmployeesManager({
     setNewEntry(false);
     previousHire.current = "";
     autoMatricule.current = "";
+    matriculeHold.current = null;
+    setDirectoryKnown(null);
     setValues(emptyValues(activeFields));
     setFormError(null);
     setSaveNotice(null);
@@ -411,6 +433,8 @@ export function EmployeesManager({
     newEntryRef.current = false;
     setNewEntry(false);
     previousHire.current = "";
+    matriculeHold.current = null;
+    setDirectoryKnown(null);
     setFormError(null);
     setSaveNotice(null);
     setSaved(false);
@@ -511,16 +535,22 @@ export function EmployeesManager({
     });
   }
 
-  const existingIds = rows.map((r) => ({
-    id: r.id,
-    matricule: r.matricule,
-    nin: r.nin,
-    nss: r.nss,
-    last_name: r.last_name,
-    first_name: r.first_name,
-    birth_date: r.birth_date,
-    hired_at: r.hired_at,
-  }));
+  const existingIds = [
+    ...rows.map((r) => ({
+      id: r.id,
+      matricule: r.matricule,
+      nin: r.nin,
+      nss: r.nss,
+      last_name: r.last_name,
+      first_name: r.first_name,
+      birth_date: r.birth_date,
+      hired_at: r.hired_at,
+    })),
+    ...(directoryKnown &&
+    !rows.some((row) => matriculeKey(row.matricule) === matriculeKey(directoryKnown.matricule))
+      ? [directoryKnown]
+      : []),
+  ];
 
   function refreshRows() {
     startTransition(async () => {
@@ -544,13 +574,49 @@ export function EmployeesManager({
   }
 
   function searchFromFiche(q: string) {
-    const found = findEmployeeForFicheSearch(rows, q);
-    if (!found.ok) {
-      setFormError(found.error);
-      return;
-    }
-    const row = rows.find((r) => r.id === found.employee.id);
-    if (row) openEdit(row);
+    setFormError(null);
+    startTransition(async () => {
+      const found = await searchDirectoryForFiche(q, values.hired_at);
+      if (!found.ok) {
+        setFormError(found.error);
+        return;
+      }
+      if (found.source === "employee") {
+        const row = rows.find((item) => item.id === found.id);
+        if (row) {
+          openEdit(row);
+          return;
+        }
+        const fiche = await getHrEmployeeFiche(found.id);
+        if (!fiche.ok) {
+          setFormError(fiche.error);
+          return;
+        }
+        openEdit(fiche.data);
+        return;
+      }
+      newEntryRef.current = false;
+      setNewEntry(false);
+      previousHire.current = "";
+      setSaved(false);
+      setFormError(null);
+      if (found.source === "register") {
+        matriculeHold.current = "held";
+        autoMatricule.current = found.values.matricule;
+        setDirectoryKnown(found.known);
+        setValues({ ...emptyValues(activeFields), ...found.values, id: "" });
+        setSaveNotice(ficheSearchNotice("register", found.values.matricule));
+        return;
+      }
+      matriculeHold.current = "auto";
+      autoMatricule.current = found.matricule;
+      setDirectoryKnown(null);
+      setValues((current) => {
+        const base = current.id ? emptyValues(activeFields) : current;
+        return { ...base, id: "", matricule: found.matricule };
+      });
+      setSaveNotice(ficheSearchNotice("new", found.matricule));
+    });
   }
 
   const columns: DataColumn<HrEmployeeFiche>[] = [

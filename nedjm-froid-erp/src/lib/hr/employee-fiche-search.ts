@@ -74,3 +74,124 @@ export function findEmployeeForFicheSearch(
 
   return { ok: false, error: "Aucun employé pour cette recherche. · لا يوجد عامل بهذا البحث." };
 }
+
+/** One hiring period from the worker register. Several periods can share a matricule. */
+export type RegisterPeriod = {
+  matricule: string;
+  last_name: string;
+  first_name: string;
+  nss?: string | null;
+  birth_date?: string | null;
+  birth_place?: string | null;
+  sex?: string | null;
+  poste?: string | null;
+  hired_at?: string | null;
+  status?: string | null;
+};
+
+export type FicheCreationSearch =
+  | { ok: true; source: "employee"; employee: FicheSearchable }
+  | { ok: true; source: "register"; person: RegisterPeriod }
+  | { ok: true; source: "new" }
+  | { ok: false; error: string };
+
+function sexCode(value: string | null | undefined): string {
+  const text = norm(value).replace(/\s+/g, "");
+  if (text === "m" || text === "h" || text.startsWith("masc")) return "M";
+  if (text === "f" || text.startsWith("fem")) return "F";
+  return "";
+}
+
+function withBlanksFilled(preferred: RegisterPeriod, other: RegisterPeriod): RegisterPeriod {
+  return {
+    ...preferred,
+    last_name: preferred.last_name || other.last_name,
+    first_name: preferred.first_name || other.first_name,
+    nss: preferred.nss || other.nss,
+    birth_date: preferred.birth_date || other.birth_date,
+    birth_place: preferred.birth_place || other.birth_place,
+    sex: preferred.sex || other.sex,
+    poste: preferred.poste || other.poste,
+    hired_at: preferred.hired_at || other.hired_at,
+  };
+}
+
+/** One person per matricule. The active period wins, otherwise the latest hire. */
+export function collapseRegisterPeriods(rows: readonly RegisterPeriod[]): RegisterPeriod[] {
+  const byMatricule = new Map<string, RegisterPeriod>();
+  for (const row of rows) {
+    const key = norm(row.matricule);
+    if (!key) continue;
+    const previous = byMatricule.get(key);
+    if (!previous) {
+      byMatricule.set(key, row);
+      continue;
+    }
+    const previousActive = previous.status === "ACTIVE";
+    const rowActive = row.status === "ACTIVE";
+    const rowWins = rowActive !== previousActive ? rowActive : (row.hired_at ?? "") >= (previous.hired_at ?? "");
+    byMatricule.set(key, rowWins ? withBlanksFilled(row, previous) : withBlanksFilled(previous, row));
+  }
+  return [...byMatricule.values()];
+}
+
+/** Fields copied from the register onto a new fiche. The matricule stays the one already stored. */
+export function registerFicheValues(person: RegisterPeriod): Record<string, string> {
+  const values: Record<string, string> = {
+    matricule: person.matricule.trim(),
+    last_name: person.last_name.trim(),
+    first_name: person.first_name.trim(),
+  };
+  const nss = (person.nss ?? "").trim();
+  const birth = (person.birth_date ?? "").slice(0, 10);
+  const hired = (person.hired_at ?? "").slice(0, 10);
+  const place = (person.birth_place ?? "").trim();
+  const poste = (person.poste ?? "").trim();
+  const sex = sexCode(person.sex);
+  if (nss) values.nss = nss;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(birth)) values.birth_date = birth;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(hired)) values.hired_at = hired;
+  if (place) values.birth_place_fr = place;
+  if (poste) values.poste = poste;
+  if (sex) values.sex_code = sex;
+  return values;
+}
+
+export function ficheSearchNotice(source: "register" | "new", matricule: string): string {
+  if (source === "new") {
+    return `Introuvable dans la base. Nouveau matricule : ${matricule}. · غير موجود في القاعدة. الرقم الجديد: ${matricule}`;
+  }
+  return `Présent dans la base. Matricule conservé : ${matricule}. · موجود في القاعدة. الرقم محفوظ: ${matricule}`;
+}
+
+/**
+ * Search for a new fiche: every employee, then the worker register.
+ * No match means a new matricule, not an error.
+ */
+export function resolveFicheCreationSearch(
+  employees: readonly FicheSearchable[],
+  registerRows: readonly RegisterPeriod[],
+  query: string,
+): FicheCreationSearch {
+  const people = findEmployeeForFicheSearch(employees, query);
+  if (people.ok) return { ok: true, source: "employee", employee: people.employee };
+  if (!people.error.startsWith("Aucun employé")) return people;
+
+  const periods = collapseRegisterPeriods(registerRows);
+  const fromRegister = findEmployeeForFicheSearch(
+    periods.map((person) => ({
+      id: person.matricule,
+      matricule: person.matricule,
+      last_name: person.last_name,
+      first_name: person.first_name,
+      nss: person.nss,
+    })),
+    query,
+  );
+  if (fromRegister.ok) {
+    const person = periods.find((row) => row.matricule === fromRegister.employee.matricule);
+    if (person) return { ok: true, source: "register", person };
+  }
+  if (!fromRegister.ok && !fromRegister.error.startsWith("Aucun employé")) return fromRegister;
+  return { ok: true, source: "new" };
+}

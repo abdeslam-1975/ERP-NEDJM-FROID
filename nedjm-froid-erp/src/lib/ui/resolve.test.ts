@@ -236,7 +236,7 @@ describe("resolveNav", () => {
   it("sends the RH entry to the first visible RH page when the dashboard is hidden", () => {
     const nav = resolveNav(layout({ hidden: ["rh.dashboard", "rh.employes"] }));
     const rh = nav.flatMap((g) => g.items).find((i) => i.key === "nav.rh");
-    expect(rh).toMatchObject({ href: "/rh/couts", activeHref: "/rh" });
+    expect(rh).toMatchObject({ href: "/rh/candidats", activeHref: "/rh" });
   });
 });
 
@@ -258,11 +258,12 @@ describe("resolveRhSections / activeItemKey", () => {
       "settings",
     ]);
     const keys = (section: string) => sections.find((s) => s.key === section)?.items.map((i) => i.key);
-    expect(keys("overview")).toEqual(["rh.dashboard", "rh.couts"]);
-    expect(keys("people")).toEqual(["rh.employes", "rh.candidats", "rh.postes", "rh.interim", "rh.sorties"]);
+    expect(keys("overview")).toEqual(["rh.dashboard"]);
+    expect(keys("people")).toEqual(["rh.employes", "rh.candidats", "rh.sorties", "rh.postes"]);
     expect(keys("time")).toEqual(["rh.presence", "rh.conges", "rh.presence_imports"]);
     expect(keys("payroll")).toEqual([
       "rh.paie",
+      "rh.couts",
       "rh.preparation",
       "rh.avances",
       "rh.exceptions",

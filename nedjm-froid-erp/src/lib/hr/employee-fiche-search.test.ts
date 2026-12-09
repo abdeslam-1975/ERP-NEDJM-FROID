@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { findEmployeeForFicheSearch } from "@/lib/hr/employee-fiche-search";
+import {
+  findEmployeeForFicheSearch,
+  registerFicheValues,
+  resolveFicheCreationSearch,
+  type RegisterPeriod,
+} from "@/lib/hr/employee-fiche-search";
 
 const rows = [
   {
@@ -55,5 +60,81 @@ describe("findEmployeeForFicheSearch", () => {
   it("returns a clear miss", () => {
     expect(findEmployeeForFicheSearch(rows, "zzz")).toMatchObject({ ok: false });
     expect(findEmployeeForFicheSearch(rows, "  ")).toMatchObject({ ok: false });
+  });
+});
+
+const derrahi: RegisterPeriod[] = [
+  {
+    matricule: "096/08",
+    last_name: "DERRAHI",
+    first_name: "ABDELKADER",
+    nss: "686191000146",
+    hired_at: "2008-12-19",
+    poste: "MANOEUVRE",
+    status: "INACTIVE",
+    birth_place: "CONSTANTINE",
+    sex: "Masculin",
+  },
+  {
+    matricule: "096/08",
+    last_name: "DERRAHI",
+    first_name: "ABDELKADER",
+    nss: "686191000146",
+    hired_at: "2025-06-03",
+    poste: "FACTOTUM",
+    status: "ACTIVE",
+  },
+];
+
+describe("resolveFicheCreationSearch", () => {
+  it("opens an employee even when the fiche was never saved", () => {
+    const found = resolveFicheCreationSearch(
+      [
+        {
+          id: "emp-1",
+          matricule: "096/08",
+          last_name: "DERRAHI",
+          first_name: "ABDELKADER",
+          nss: "686191000146",
+        },
+      ],
+      derrahi,
+      "DERRAHI ABDE",
+    );
+    expect(found).toMatchObject({ ok: true, source: "employee", employee: { id: "emp-1" } });
+  });
+
+  it("keeps the register matricule and the active period when there is no employee card", () => {
+    const found = resolveFicheCreationSearch([], derrahi, "derrahi");
+    expect(found).toMatchObject({
+      ok: true,
+      source: "register",
+      person: { matricule: "096/08", poste: "FACTOTUM", hired_at: "2025-06-03" },
+    });
+    if (found.ok && found.source === "register") {
+      expect(registerFicheValues(found.person)).toMatchObject({
+        matricule: "096/08",
+        last_name: "DERRAHI",
+        first_name: "ABDELKADER",
+        nss: "686191000146",
+        hired_at: "2025-06-03",
+        poste: "FACTOTUM",
+        sex_code: "M",
+        birth_place_fr: "CONSTANTINE",
+      });
+    }
+  });
+
+  it("asks for a new matricule when the name is in neither list", () => {
+    expect(resolveFicheCreationSearch(rows, derrahi, "inconnu")).toEqual({ ok: true, source: "new" });
+  });
+
+  it("still asks to refine when several different people match", () => {
+    const found = resolveFicheCreationSearch([], [
+      { matricule: "01/10", last_name: "BENALI", first_name: "KARIM", status: "ACTIVE", hired_at: "2010-01-01" },
+      { matricule: "02/11", last_name: "BENALI", first_name: "SARA", status: "ACTIVE", hired_at: "2011-01-01" },
+    ], "benali");
+    expect(found.ok).toBe(false);
+    if (!found.ok) expect(found.error).toMatch(/Plusieurs employés/);
   });
 });
