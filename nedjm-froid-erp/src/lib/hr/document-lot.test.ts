@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { planPrincipalClose } from "@/lib/hr/principal-contract";
-import { eligibleEmployeeIds, lotCrew, lotHeadcount, lotKindRank, lotOutcomeLine, lotPeriods, lotSpan, pickRenewalSource, renewalPlan, suggestContractDates } from "@/lib/hr/document-lot";
+import { eligibleEmployeeIds, employeeCoverNote, lotCrew, lotHeadcount, lotKindRank, lotOutcomeLine, lotPeriods, lotSpan, pickRenewalSource, renewalPlan, suggestContractDates } from "@/lib/hr/document-lot";
 
 const open = {
   id: "old",
@@ -113,6 +113,22 @@ describe("renewal plan", () => {
   it("establishes contracts before missions and leaves", () => {
     expect(lotKindRank("contrat")).toBeLessThan(lotKindRank("mission"));
     expect(lotKindRank("mission")).toBeLessThan(lotKindRank("conge"));
+  });
+
+  it("names the period a contract does not cover", () => {
+    const yahia = { id: "yahia", employee_id: "yahia", start_date: "2024-12-13", end_date: "2025-12-12", status: "ACTIVE", affectation_principale: true };
+    const boukraba = { id: "boukraba", employee_id: "boukraba", start_date: "2025-01-24", end_date: "2026-01-23", status: "ACTIVE", affectation_principale: true };
+    const people = [
+      { id: "yahia", fiche: true },
+      { id: "boukraba", fiche: true },
+    ];
+    const contracts = [yahia, boukraba];
+    expect(employeeCoverNote("mission", people[0], contracts, [{ start: "2025-10-22", end: "2025-10-22" }])).toBeNull();
+    expect(employeeCoverNote("mission", people[0], contracts, [{ start: "2026-01-02", end: "2026-01-02" }])).toContain("02/01/2026");
+    expect(employeeCoverNote("mission", people[1], contracts, [
+      { start: "2025-10-22", end: "2025-10-22" },
+      { start: "2026-01-02", end: "2026-01-02" },
+    ])).toBeNull();
   });
 
   it("keeps a saved document readable and hides a duplicate-archive error", () => {

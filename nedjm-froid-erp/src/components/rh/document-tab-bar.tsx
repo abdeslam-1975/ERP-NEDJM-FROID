@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarCheck, ClipboardList, FilePenLine, FileStack, Plane, Receipt, type LucideIcon } from "lucide-react";
+import { CalendarCheck, ClipboardList, FilePenLine, FileStack, Plane, Receipt, Table2, type LucideIcon } from "lucide-react";
 import { useUiLayout } from "@/components/layout/ui-layout-context";
+import { DocumentLotWindow } from "@/components/rh/document-lot-window";
 import { DocumentTypeCards } from "@/components/rh/document-type-cards";
 import { documentPath, type DocumentsTab } from "@/lib/hr/document-tabs";
 import type { DocumentCounts } from "@/lib/hr/document-screen";
@@ -44,6 +45,7 @@ export function DocumentTabBar({ counts }: { counts: DocumentCounts }) {
   const warmed = useRef(new Set<string>());
   const layout = useUiLayout();
   const [pressed, setPressed] = useState<DocumentsTab | null>(null);
+  const [lotOpen, setLotOpen] = useState(false);
   const routeTab =
     CARDS.find((card) => pathname === `/rh/documents/${card.tab}` || pathname.startsWith(`/rh/documents/${card.tab}/`))?.tab ??
     (pathname === "/rh/documents" ? "missions" : null);
@@ -73,5 +75,23 @@ export function DocumentTabBar({ counts }: { counts: DocumentCounts }) {
     },
   };
   });
-  return <DocumentTypeCards cards={cards} />;
+  return (
+    <>
+      <DocumentTypeCards
+        cards={[
+          ...cards,
+          {
+            key: "lot",
+            title: "Préparation groupée",
+            icon: Table2,
+            color: "#e11d48",
+            summary: "Plusieurs documents",
+            selected: lotOpen,
+            onSelect: () => setLotOpen(true),
+          },
+        ]}
+      />
+      <DocumentLotWindow open={lotOpen} onClose={() => setLotOpen(false)} />
+    </>
+  );
 }

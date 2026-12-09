@@ -124,6 +124,30 @@ export function eligibleEmployeeIds(
   return ids;
 }
 
+/** Why this worker is absent from the list. Null means the document can be prepared for them. */
+export function employeeCoverNote(
+  kind: LotKind,
+  employee: { id: string; fiche: boolean },
+  contracts: readonly LotEligibilityContract[],
+  periods: readonly { start: string; end: string }[],
+): string | null {
+  const mine = contracts.filter((contract) => contract.employee_id === employee.id);
+  if (kind === "contrat") {
+    if (!employee.fiche) return "La fiche n'est pas enregistrée. · البطاقة غير محفوظة.";
+    if (!pickRenewalSource(mine)) return "Pas de contrat principal. · لا يوجد عقد رئيسي.";
+    return null;
+  }
+  if (!hasOpenWorkContract(mine, employee.id)) return "Pas de contrat ouvert. · لا يوجد عقد مفتوح.";
+  for (const period of periods) {
+    if (!ISO_DAY.test(period.start)) continue;
+    const end = period.end && ISO_DAY.test(period.end) && period.end >= period.start ? period.end : period.start;
+    if (mine.some((contract) => coversWorkPeriod(contract, period.start, end))) continue;
+    const label = period.start === end ? shown(period.start) : `${shown(period.start)} – ${shown(end)}`;
+    return `Le contrat ne couvre pas ${label}. · العقد لا يغطي ${label}.`;
+  }
+  return null;
+}
+
 /** One row can describe several copies of a mission or a leave. A renewal stays a single contract. */
 export const LOT_COPY_MAX = 12;
 

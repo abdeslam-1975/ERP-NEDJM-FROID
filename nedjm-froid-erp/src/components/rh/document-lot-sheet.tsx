@@ -1,13 +1,13 @@
 "use client";
 
-import { cloneElement, isValidElement, useEffect, useId, useState, useTransition } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useState, useTransition, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, CircleCheck, Plus, Trash2, TriangleAlert, X } from "lucide-react";
 import { useDeleteConfirm } from "@/components/rh/delete-confirm";
-import { DayMonthYearField } from "@/components/rh/day-month-year-field";
+import { DayFirstDateField } from "@/components/rh/day-first-date-field";
 import { produceDocumentLot } from "@/lib/actions/hr-document-lot";
 import { typedDigits } from "@/lib/hr/day-first-date";
-import { eligibleEmployeeIds, lotCrew, lotHeadcount, lotOutcomeLine, lotPeriods, lotSpan, pickRenewalSource, suggestContractDates, type LotDateSpan, type LotKind, type LotOutcomeLine, type LotOutcomeTone, type LotSpan } from "@/lib/hr/document-lot";
+import { eligibleEmployeeIds, employeeCoverNote, lotCrew, lotHeadcount, lotOutcomeLine, lotPeriods, lotSpan, pickRenewalSource, suggestContractDates, type LotDateSpan, type LotKind, type LotOutcomeLine, type LotOutcomeTone, type LotSpan } from "@/lib/hr/document-lot";
 import { calendarDays } from "@/lib/hr/leave";
 import { showsMissionAffectation, showsMissionPoste, type PointageCode } from "@/lib/hr/mission-order";
 import { cn } from "@/lib/utils";
@@ -71,8 +71,27 @@ type Draft = {
 };
 
 const control =
-  "h-10 w-full rounded-xl border border-border/80 bg-surface px-3 text-sm text-foreground outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:bg-surface-muted";
-const dateControl = "!mt-0 h-10 w-full rounded-xl px-3";
+  "h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-[15px] font-medium text-black outline-none placeholder:font-medium placeholder:text-slate-700 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-300";
+const fieldLabel = "text-sm font-semibold text-black dark:text-white";
+function focusNextField(event: ReactKeyboardEvent<HTMLElement>) {
+  if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return;
+  if (target.tagName === "TEXTAREA" || target.tagName === "BUTTON") return;
+  if (target instanceof HTMLInputElement && ["hidden", "checkbox", "radio"].includes(target.type)) return;
+  const fields = [...event.currentTarget.querySelectorAll<HTMLElement>("input, select, textarea")].filter((field) => {
+    if (field.hasAttribute("disabled") || field.tabIndex < 0) return false;
+    if (field instanceof HTMLInputElement && ["hidden", "checkbox", "radio"].includes(field.type)) return false;
+    return true;
+  });
+  const index = fields.indexOf(target);
+  if (index < 0) return;
+  const next = fields[index + 1];
+  if (!next) return;
+  event.preventDefault();
+  next.focus();
+  if (next instanceof HTMLInputElement) next.select();
+}
 
 function blank(key: string, leaveKind: string): Draft {
   return {
@@ -137,6 +156,7 @@ export function DocumentLotSheet({
   leaveKinds,
   today,
   loadError,
+  embedded = false,
 }: {
   employees: LotEmployee[];
   contracts: LotContractOption[];
@@ -144,6 +164,8 @@ export function DocumentLotSheet({
   leaveKinds: LeaveKind[];
   today: string;
   loadError?: string;
+  /** The window already shows the title, so the sheet keeps only the working rows. */
+  embedded?: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -155,7 +177,9 @@ export function DocumentLotSheet({
   useEffect(() => {
     if (!notice) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setNotice(null);
+      if (event.key !== "Escape") return;
+      event.stopImmediatePropagation();
+      setNotice(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -348,30 +372,27 @@ export function DocumentLotSheet({
   }
 
   return (
-    <section className="ui-panel overflow-visible rounded-[calc(var(--radius-2xl)+0.5rem)] border">
-      <div className="flex flex-col gap-3 border-b border-border/70 px-4 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-        <div className="max-w-3xl space-y-1">
-          <h3 className="font-display text-lg font-semibold text-foreground">Préparation groupée</h3>
-          <p className="text-sm leading-relaxed text-foreground/65">
-            Chaque document ne propose que les employés qui remplissent sa condition. Indiquez d&apos;abord la période : la liste se limite
-            au contrat qui la couvre.
-          </p>
-          <p className="text-sm leading-relaxed text-foreground/55" dir="rtl">
-            كل وثيقة تعرض فقط العمال الذين تتوفر فيهم شروطها. حدّدوا الفترة أولاً فيظهر من يغطي عقده تلك الفترة.
-          </p>
+    <section
+      className={embedded ? "space-y-4" : "ui-panel overflow-visible rounded-[calc(var(--radius-2xl)+0.5rem)] border"}
+      onKeyDown={focusNextField}
+    >
+      {embedded ? null : (
+        <div className="border-b border-border/70 px-4 py-4 sm:px-6">
+          <div className="max-w-3xl space-y-1">
+            <h3 className="font-display text-lg font-semibold text-black dark:text-white">Préparation groupée</h3>
+            <p className="text-sm font-medium leading-relaxed text-slate-800 dark:text-slate-100">
+              Chaque document ne propose que les employés qui remplissent sa condition. Indiquez d&apos;abord la période : la liste se limite
+              au contrat qui la couvre.
+            </p>
+            <p className="text-sm font-medium leading-relaxed text-slate-800 dark:text-slate-100" dir="rtl">
+              كل وثيقة تعرض فقط العمال الذين تتوفر فيهم شروطها. حدّدوا الفترة أولاً فيظهر من يغطي عقده تلك الفترة.
+            </p>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => submit()}
-          disabled={pending}
-          className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm shadow-brand/20 hover:bg-brand-hover disabled:opacity-50"
-        >
-          {pending ? "Établissement…" : "Établir la sélection"}
-        </button>
-      </div>
+      )}
       {loadError ? <p className="px-4 py-3 text-sm text-alert-critical sm:px-6">{loadError}</p> : null}
       {notice ? <LotNoticeCard notice={notice} onClose={() => setNotice(null)} /> : null}
-      <div className="space-y-3 px-4 py-4 sm:px-6">
+      <div className={embedded ? "space-y-3" : "space-y-3 px-4 py-4 sm:px-6"}>
         {rows.map((row) => {
           const source = row.employee_id
             ? pickRenewalSource(contracts.filter((contract) => contract.employee_id === row.employee_id))
@@ -381,81 +402,47 @@ export function DocumentLotSheet({
           return (
             <article
               key={row.key}
-              className={cn("rounded-2xl border border-border/70 bg-surface-muted/30 p-3 sm:p-4", row.settled && "opacity-70")}
+              className={cn(
+                "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900",
+                row.settled && "opacity-70",
+              )}
             >
-              <div className="flex items-start gap-2">
-                <select
-                  aria-label="Document"
-                  className={cn(control, "w-52 shrink-0")}
-                  value={row.kind}
-                  disabled={row.settled}
-                  onChange={(event) => {
-                    const kind = event.target.value as Draft["kind"];
-                    const still = kind ? eligibleFor({ ...row, kind }) : new Set<string>();
-                    const crew = lotCrew(kind, row.employee_id, row.crew, row.count, row.span).filter((id) => still.has(id));
-                    const kept = crew[0] ? employees.find((emp) => emp.id === crew[0]) : undefined;
-                    const many = lotSpan(kind, row.count, row.span) === "workers" && lotHeadcount(kind, row.count) > 1;
-                    patch(row.key, {
-                      kind,
-                      count: kind === "contrat" ? 1 : row.count,
-                      crew: kind === "contrat" ? undefined : crew,
-                      employee_id: crew[0] ?? "",
-                      query: kept && !many ? personLabel(kept) : "",
-                    });
-                  }}
-                >
-                  <option value="">Document</option>
-                  <option value="contrat">Contrat de travail</option>
-                  <option value="mission">Ordre de mission</option>
-                  <option value="conge">Titre de congé</option>
-                </select>
-                <div className="min-w-0 flex-1">
-                  {row.kind ? (
-                    <VariableCells
-                      row={row}
-                      source={source}
-                      sites={sites}
-                      leaveKinds={leaveKinds}
-                      choices={choices}
-                      people={employees}
-                      disabled={row.settled}
-                      onChange={(next) => changeFields(row, next)}
-                      onQuery={(query) =>
-                        patch(
-                          row.key,
-                          lotSpan(row.kind, row.count, row.span) === "workers" && lotHeadcount(row.kind, row.count) > 1
-                            ? { query }
-                            : { query, employee_id: "", crew: [] },
-                        )
-                      }
-                      onPick={(emp) => chooseEmployee(row, emp)}
-                      onRemove={(id) => removeEmployee(row, id)}
-                    />
-                  ) : (
-                    <p className="flex h-10 items-center text-sm text-foreground/45">Choisissez d&apos;abord le document.</p>
-                  )}
-                  {row.result ? (
-                    <p className={cn("mt-2 text-xs", row.result.ok ? "text-emerald-700 dark:text-emerald-300" : "text-alert-critical")}>
-                      {row.result.message}
-                    </p>
-                  ) : null}
-                  {row.kind ? (
-                    <div className="mt-3 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => submit(row.key)}
-                        disabled={pending || row.settled}
-                        className="inline-flex h-10 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm shadow-brand/20 hover:bg-brand-hover disabled:opacity-50"
-                      >
-                        {row.settled ? "Enregistré" : pending ? "Enregistrement…" : lotHeadcount(row.kind, row.count) > 1 ? `Enregistrer (${lotHeadcount(row.kind, row.count)})` : "Enregistrer"}
-                      </button>
-                    </div>
-                  ) : null}
+              <div className="mb-5 flex items-end gap-3 border-b border-slate-200 pb-4 dark:border-slate-700">
+                <div className="flex w-full max-w-sm flex-col gap-1.5">
+                  <label className={fieldLabel} htmlFor={`lot-doc-${row.key}`}>
+                    Document
+                  </label>
+                  <select
+                    id={`lot-doc-${row.key}`}
+                    aria-label="Document"
+                    className={control}
+                    value={row.kind}
+                    disabled={row.settled}
+                    onChange={(event) => {
+                      const kind = event.target.value as Draft["kind"];
+                      const still = kind ? eligibleFor({ ...row, kind }) : new Set<string>();
+                      const crew = lotCrew(kind, row.employee_id, row.crew, row.count, row.span).filter((id) => still.has(id));
+                      const kept = crew[0] ? employees.find((emp) => emp.id === crew[0]) : undefined;
+                      const many = lotSpan(kind, row.count, row.span) === "workers" && lotHeadcount(kind, row.count) > 1;
+                      patch(row.key, {
+                        kind,
+                        count: kind === "contrat" ? 1 : row.count,
+                        crew: kind === "contrat" ? undefined : crew,
+                        employee_id: crew[0] ?? "",
+                        query: kept && !many ? personLabel(kept) : "",
+                      });
+                    }}
+                  >
+                    <option value="">Choisir…</option>
+                    <option value="contrat">Contrat de travail</option>
+                    <option value="mission">Ordre de mission</option>
+                    <option value="conge">Titre de congé</option>
+                  </select>
                 </div>
                 <button
                   type="button"
                   aria-label="Retirer la ligne"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-foreground/45 hover:bg-surface hover:text-foreground"
+                  className="ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-600 dark:text-slate-200"
                   onClick={() => {
                     void confirmDelete({
                       message: "Retirer cette ligne ?",
@@ -469,14 +456,56 @@ export function DocumentLotSheet({
                   <Trash2 className="size-4" aria-hidden />
                 </button>
               </div>
+              {row.kind ? (
+                <VariableCells
+                  row={row}
+                  source={source}
+                  sites={sites}
+                  leaveKinds={leaveKinds}
+                  choices={choices}
+                  people={employees}
+                  noteFor={(emp) => (row.kind ? employeeCoverNote(row.kind, emp, contracts, coverPeriods(row)) : null)}
+                  disabled={row.settled}
+                  onChange={(next) => changeFields(row, next)}
+                  onQuery={(query) =>
+                    patch(
+                      row.key,
+                      lotSpan(row.kind, row.count, row.span) === "workers" && lotHeadcount(row.kind, row.count) > 1
+                        ? { query }
+                        : { query, employee_id: "", crew: [] },
+                    )
+                  }
+                  onPick={(emp) => chooseEmployee(row, emp)}
+                  onRemove={(id) => removeEmployee(row, id)}
+                />
+              ) : (
+                <p className="text-sm font-medium text-black dark:text-white">Choisissez d&apos;abord le document.</p>
+              )}
+              {row.result ? (
+                <p className={cn("mt-3 text-sm font-medium", row.result.ok ? "text-emerald-700 dark:text-emerald-300" : "text-alert-critical")}>
+                  {row.result.message}
+                </p>
+              ) : null}
+              {row.kind ? (
+                <div className="mt-5 flex justify-end border-t border-slate-200 pt-4 dark:border-slate-700">
+                  <button
+                    type="button"
+                    onClick={() => submit(row.key)}
+                    disabled={pending || row.settled}
+                    className="inline-flex h-11 items-center justify-center rounded-lg bg-brand px-5 text-sm font-semibold text-white shadow-sm shadow-brand/20 hover:bg-brand-hover disabled:opacity-50"
+                  >
+                    {row.settled ? "Enregistré" : pending ? "Enregistrement…" : lotHeadcount(row.kind, row.count) > 1 ? `Enregistrer (${lotHeadcount(row.kind, row.count)})` : "Enregistrer"}
+                  </button>
+                </div>
+              ) : null}
             </article>
           );
         })}
       </div>
-      <div className="px-4 pb-4 sm:px-6">
+      <div className={cn("flex flex-wrap items-center justify-between gap-3", embedded ? "" : "px-4 pb-4 sm:px-6")}>
         <button
           type="button"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-brand hover:bg-brand-muted"
+          className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-black hover:bg-slate-100 dark:text-white dark:hover:bg-slate-800"
           onClick={() => {
             setSeq((value) => value + 1);
             setRows((current) => [...current, blank(`n${seq + 1}`, defaultKind)]);
@@ -484,6 +513,14 @@ export function DocumentLotSheet({
         >
           <Plus className="size-4" aria-hidden />
           Ajouter une ligne
+        </button>
+        <button
+          type="button"
+          onClick={() => submit()}
+          disabled={pending}
+          className="inline-flex h-11 items-center justify-center rounded-lg bg-brand px-5 text-sm font-semibold text-white shadow-sm shadow-brand/20 hover:bg-brand-hover disabled:opacity-50"
+        >
+          {pending ? "Établissement…" : "Établir la sélection"}
         </button>
       </div>
     </section>
@@ -623,6 +660,14 @@ function periodFor(row: Draft): { start: string; end: string } | undefined {
   return undefined;
 }
 
+function coverPeriods(row: Draft): { start: string; end: string }[] {
+  if (lotSpan(row.kind, row.count, row.span) === "periods") {
+    return rowRanges(row).filter((range) => /^\d{4}-\d{2}-\d{2}$/.test(range.start));
+  }
+  const one = periodFor(row);
+  return one ? [one] : [];
+}
+
 function listHint(row: Draft) {
   if (row.kind === "contrat") return "Fiche enregistrée et contrat principal.";
   if (periodFor(row)) return "Contrat ouvert qui couvre cette période.";
@@ -717,6 +762,7 @@ function EmployeePick({
   row,
   choices,
   people,
+  noteFor,
   disabled,
   onQuery,
   onPick,
@@ -725,6 +771,7 @@ function EmployeePick({
   row: Draft;
   choices: LotEmployee[];
   people: LotEmployee[];
+  noteFor: (emp: LotEmployee) => string | null;
   disabled: boolean;
   onQuery: (query: string) => void;
   onPick: (emp: LotEmployee) => void;
@@ -738,10 +785,10 @@ function EmployeePick({
   const selected = choices.find((emp) => emp.id === row.employee_id);
   const browsing = !needle || (!many && selected && needle === personLabel(selected).toLocaleLowerCase("fr"));
   const pool = many ? choices.filter((emp) => !crew.includes(emp.id)) : choices;
-  const matches = (browsing ? pool : pool.filter((emp) => personHay(emp).includes(needle))).slice(0, 12);
+  const found = (browsing ? pool : people.filter((emp) => personHay(emp).includes(needle))).slice(0, 12);
   const named = (id: string) => people.find((emp) => emp.id === id);
   return (
-    <Mini label="Employé" className="col-span-full">
+    <Mini label="Employé">
       <div className="relative">
         {many && crew.length ? (
           <ul className="mb-2 flex flex-wrap gap-1.5">
@@ -775,8 +822,15 @@ function EmployeePick({
             onQuery(event.target.value);
             setOpen(true);
           }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || !open || !found[0] || noteFor(found[0])) return;
+            event.preventDefault();
+            event.stopPropagation();
+            onPick(found[0]);
+            setOpen(false);
+          }}
         />
-        <p className="mt-1 text-[11px] font-normal text-foreground/45">
+        <p className="mt-1.5 text-sm font-medium text-slate-800 dark:text-slate-100">
           {span === "periods"
             ? `Même employé, un document par période. ${listHint(row)}`
             : many
@@ -785,25 +839,35 @@ function EmployeePick({
         </p>
         {open && !disabled ? (
           <ul className="mt-1 max-h-56 w-full overflow-auto rounded-xl border border-border/80 bg-surface shadow-lg">
-            {matches.length ? (
-              matches.map((emp) => (
-                <li key={emp.id}>
-                  <button
-                    type="button"
-                    className="block w-full px-3 py-2 text-left text-sm hover:bg-brand-muted"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      onPick(emp);
-                      setOpen(false);
-                    }}
-                  >
-                    {personLabel(emp)}
-                  </button>
-                </li>
-              ))
+            {found.length ? (
+              found.map((emp) => {
+                const note = noteFor(emp);
+                return (
+                  <li key={emp.id}>
+                    {note ? (
+                      <div className="px-3 py-2.5 text-left">
+                        <p className="text-sm font-medium text-black dark:text-white">{personLabel(emp)}</p>
+                        <p className="mt-0.5 text-xs font-medium text-amber-800 dark:text-amber-200">{note}</p>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="block w-full px-3 py-2.5 text-left text-sm font-medium text-black hover:bg-brand-muted dark:text-white"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => {
+                          onPick(emp);
+                          setOpen(false);
+                        }}
+                      >
+                        {personLabel(emp)}
+                      </button>
+                    )}
+                  </li>
+                );
+              })
             ) : (
-              <li className="px-3 py-2 text-sm text-foreground/55">
-                {choices.length ? "Aucun employé ne correspond." : emptyHint(row)}
+              <li className="px-3 py-2.5 text-sm font-medium text-black dark:text-white">
+                {needle ? "Aucun employé ne correspond." : emptyHint(row)}
               </li>
             )}
           </ul>
@@ -827,6 +891,7 @@ function VariableCells({
   leaveKinds,
   choices,
   people,
+  noteFor,
   disabled,
   onChange,
   onQuery,
@@ -839,6 +904,7 @@ function VariableCells({
   leaveKinds: LeaveKind[];
   choices: LotEmployee[];
   people: LotEmployee[];
+  noteFor: (emp: LotEmployee) => string | null;
   disabled: boolean;
   onChange: (next: Partial<Draft>) => void;
   onQuery: (query: string) => void;
@@ -846,7 +912,7 @@ function VariableCells({
   onRemove: (id: string) => void;
 }) {
   const employee = (
-    <EmployeePick row={row} choices={choices} people={people} disabled={disabled} onQuery={onQuery} onPick={onPick} onRemove={onRemove} />
+    <EmployeePick row={row} choices={choices} people={people} noteFor={noteFor} disabled={disabled} onQuery={onQuery} onPick={onPick} onRemove={onRemove} />
   );
   const count = lotHeadcount(row.kind, row.count);
   const span = lotSpan(row.kind, row.count, row.span);
@@ -908,7 +974,7 @@ function VariableCells({
     });
   }
   const copies = (
-    <Mini label="Nombre" className="max-w-24">
+    <Mini label="Nombre">
       <input
         aria-label="Nombre"
         className={control}
@@ -922,15 +988,15 @@ function VariableCells({
       />
     </Mini>
   );
-  const mode = count > 1 ? (
-    <div className="col-span-full flex flex-wrap items-end gap-3">
-      {copies}
-      <div className="flex h-10 items-center rounded-xl border border-border/80 bg-surface p-1" role="group" aria-label="Répartition">
+  const repartition = count > 1 ? (
+    <div className="flex flex-col gap-1.5 sm:col-span-2">
+      <span className={fieldLabel}>Répartition</span>
+      <div className="flex h-11 w-fit items-center rounded-lg border border-slate-300 bg-white p-1 dark:border-slate-600 dark:bg-slate-900" role="group" aria-label="Répartition">
         <button
           type="button"
           aria-pressed={span === "workers"}
           disabled={disabled}
-          className={cn("h-8 rounded-lg px-3 text-xs font-semibold", span === "workers" ? "bg-brand text-white" : "text-foreground/70")}
+          className={cn("h-9 rounded-md px-3 text-sm font-semibold", span === "workers" ? "bg-brand text-white" : "text-black dark:text-white")}
           onClick={() => onChange(sized("workers", count))}
         >
           Employés
@@ -939,32 +1005,36 @@ function VariableCells({
           type="button"
           aria-pressed={span === "periods"}
           disabled={disabled}
-          className={cn("h-8 rounded-lg px-3 text-xs font-semibold", span === "periods" ? "bg-brand text-white" : "text-foreground/70")}
+          className={cn("h-9 rounded-md px-3 text-sm font-semibold", span === "periods" ? "bg-brand text-white" : "text-black dark:text-white")}
           onClick={() => onChange(sized("periods", count))}
         >
           Périodes
         </button>
       </div>
     </div>
-  ) : (
-    copies
+  ) : null;
+  const mode = (
+    <>
+      {copies}
+      {repartition}
+    </>
   );
   const periodRows = span === "periods" ? lotPeriods(row.kind, row.count, "periods", sharedDates(), row.periods) : [];
   if (row.kind === "contrat") {
     return (
       <div className="space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6">{employee}</div>
-        <p className="text-xs text-foreground/55">
+        <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
           {source
             ? `Contrat ${source.contract_number ?? "sans numéro"} · ${source.site_name || "—"} · ${shown(source.start_date)} → ${shown(source.end_date)}. L'ancien reste enregistré.`
             : "Choisissez l'employé pour reprendre son contrat principal."}
         </p>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <Mini label="Début">
-            <DayMonthYearField className={dateControl} value={row.start_date} disabled={disabled || !source} onChange={(start_date) => onChange({ start_date })} />
+            <DayFirstDateField className={control} value={row.start_date} disabled={disabled || !source} onChange={(start_date) => onChange({ start_date })} />
           </Mini>
           <Mini label="Fin">
-            <DayMonthYearField className={dateControl} value={row.end_date} disabled={disabled || !source} onChange={(end_date) => onChange({ end_date })} />
+            <DayFirstDateField className={control} value={row.end_date} disabled={disabled || !source} onChange={(end_date) => onChange({ end_date })} />
           </Mini>
           <Mini label="Poste">
             <input className={control} value={row.poste_fr} disabled={disabled || !source} onChange={(event) => onChange({ poste_fr: event.target.value })} />
@@ -981,33 +1051,33 @@ function VariableCells({
   }
   if (row.kind === "mission") {
     return (
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {mode}
         {span === "periods" ? (
-          <div className="col-span-full space-y-3">
+          <div className="col-span-full space-y-4">
             {periodRows.map((range, index) => (
-              <div key={index} className="grid grid-cols-2 gap-3">
-                <p className="col-span-full text-xs font-semibold text-foreground/70">Période {index + 1}</p>
-                <Mini label="Départ" className="col-span-1 min-w-0">
-                  <DayMonthYearField className={dateControl} value={range.start} disabled={disabled} onChange={(start) => setPeriod(index, { start })} />
+              <div key={index} className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 p-4 sm:grid-cols-2 dark:border-slate-700">
+                <p className={cn(fieldLabel, "sm:col-span-2")}>Période {index + 1}</p>
+                <Mini label="Départ">
+                  <DayFirstDateField className={control} value={range.start} disabled={disabled} onChange={(start) => setPeriod(index, { start })} />
                 </Mini>
-                <Mini label="Retour" className="col-span-1 min-w-0">
-                  <DayMonthYearField className={dateControl} value={range.end} disabled={disabled} onChange={(end) => setPeriod(index, { end })} />
+                <Mini label="Retour">
+                  <DayFirstDateField className={control} value={range.end} disabled={disabled} onChange={(end) => setPeriod(index, { end })} />
                 </Mini>
               </div>
             ))}
           </div>
         ) : (
           <>
-            <Mini label="Départ" className="col-span-2">
-              <DayMonthYearField className={dateControl} value={row.dateDepart} disabled={disabled} onChange={(dateDepart) => onChange({ dateDepart })} />
+            <Mini label="Départ">
+              <DayFirstDateField className={control} value={row.dateDepart} disabled={disabled} onChange={(dateDepart) => onChange({ dateDepart })} />
             </Mini>
-            <Mini label="Retour" className="col-span-2">
-              <DayMonthYearField className={dateControl} value={row.dateRetour} disabled={disabled} onChange={(dateRetour) => onChange({ dateRetour })} />
+            <Mini label="Retour">
+              <DayFirstDateField className={control} value={row.dateRetour} disabled={disabled} onChange={(dateRetour) => onChange({ dateRetour })} />
             </Mini>
           </>
         )}
-        <Mini label="Destination">
+        <Mini label="Destination" className={span === "periods" ? "sm:col-span-2" : undefined}>
           <input className={control} value={row.dest1} disabled={disabled} onChange={(event) => onChange({ dest1: event.target.value })} />
         </Mini>
         <Mini label="Code">
@@ -1035,7 +1105,7 @@ function VariableCells({
             <input className={control} value={row.missionPoste} disabled={disabled} onChange={(event) => onChange({ missionPoste: event.target.value })} />
           </Mini>
         ) : null}
-        <Mini label="Motif">
+        <Mini label="Motif" className="xl:col-span-3">
           <input className={control} value={row.motif} disabled={disabled} onChange={(event) => onChange({ motif: event.target.value })} />
         </Mini>
         {employee}
@@ -1043,38 +1113,38 @@ function VariableCells({
     );
   }
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {mode}
       {span === "periods" ? (
-        <div className="col-span-full space-y-3">
+        <div className="col-span-full space-y-4">
           {periodRows.map((range, index) => (
-            <div key={index} className="grid grid-cols-2 gap-3">
-              <p className="col-span-full text-xs font-semibold text-foreground/70">Période {index + 1}</p>
+            <div key={index} className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 p-4 sm:grid-cols-2 dark:border-slate-700">
+              <p className={cn(fieldLabel, "sm:col-span-2")}>Période {index + 1}</p>
               <Mini label="Du">
-                <DayMonthYearField className={dateControl} value={range.start} disabled={disabled} onChange={(start) => setPeriod(index, { start })} />
+                <DayFirstDateField className={control} value={range.start} disabled={disabled} onChange={(start) => setPeriod(index, { start })} />
               </Mini>
               <Mini label="Au">
-                <DayMonthYearField className={dateControl} value={range.end} disabled={disabled} onChange={(end) => setPeriod(index, { end })} />
+                <DayFirstDateField className={control} value={range.end} disabled={disabled} onChange={(end) => setPeriod(index, { end })} />
               </Mini>
               {range.start && range.end && range.end >= range.start ? (
-                <p className="col-span-full text-[11px] font-normal text-foreground/50">{calendarDays(range.start, range.end)} j</p>
+                <p className="text-sm font-semibold text-black sm:col-span-2 dark:text-white">{calendarDays(range.start, range.end)} jours</p>
               ) : null}
             </div>
           ))}
         </div>
       ) : (
         <>
-          <Mini label="Du" className="col-span-2">
-            <DayMonthYearField
-              className={dateControl}
+          <Mini label="Du">
+            <DayFirstDateField
+              className={control}
               value={row.start_date}
               disabled={disabled}
               onChange={(start_date) => onChange({ start_date, days: start_date && row.end_date ? String(calendarDays(start_date, row.end_date)) : row.days })}
             />
           </Mini>
-          <Mini label="Au" className="col-span-2">
-            <DayMonthYearField
-              className={dateControl}
+          <Mini label="Au">
+            <DayFirstDateField
+              className={control}
               value={row.end_date}
               disabled={disabled}
               onChange={(end_date) => onChange({ end_date, days: row.start_date && end_date ? String(calendarDays(row.start_date, end_date)) : row.days })}
@@ -1082,7 +1152,7 @@ function VariableCells({
           </Mini>
         </>
       )}
-      <Mini label="Nature">
+      <Mini label="Nature" className="sm:col-span-2">
         <select className={control} value={row.leaveKind} disabled={disabled} onChange={(event) => onChange({ leaveKind: event.target.value })}>
           {leaveKinds.map((kind) => (
             <option key={kind.code} value={kind.code}>
@@ -1096,8 +1166,8 @@ function VariableCells({
           <input className={control} value={row.days} disabled={disabled} onChange={(event) => onChange({ days: event.target.value })} />
         </Mini>
       )}
-      <label className="flex h-10 items-end gap-2 pb-2 text-xs text-foreground/70 sm:col-span-2">
-        <input type="checkbox" checked={row.confirmBalance} disabled={disabled} onChange={(event) => onChange({ confirmBalance: event.target.checked })} />
+      <label className="flex items-center gap-2 self-end pb-3 text-sm font-semibold text-black sm:col-span-2 dark:text-white">
+        <input type="checkbox" className="size-4 accent-brand" checked={row.confirmBalance} disabled={disabled} onChange={(event) => onChange({ confirmBalance: event.target.checked })} />
         malgré le solde
       </label>
       {employee}
@@ -1109,7 +1179,7 @@ function Mini({ label, children, className }: { label: string; children: React.R
   const id = useId();
   const field = isValidElement(children) ? cloneElement(children as React.ReactElement<{ id?: string }>, { id }) : children;
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-foreground/50", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-1.5", fieldLabel, className)}>
       <label htmlFor={id}>{label}</label>
       {field}
     </div>

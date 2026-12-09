@@ -23,7 +23,7 @@ export type DocumentTypeCard = {
 /** The HR documents, one compact card each: selecting a card shows its register below. */
 export function DocumentTypeCards({ cards }: { cards: DocumentTypeCard[] }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+    <div className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-4 ${cards.length > 6 ? "2xl:grid-cols-7" : "2xl:grid-cols-6"}`}>
       {cards.map(({ key, title, icon: Icon, color, summary, count, unit, href, prefetch = true, selected, onSelect, onPointerDown, onPointerEnter }) => {
         const body = (
           <>
