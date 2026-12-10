@@ -731,7 +731,12 @@ export function renderBanqueCourrierSortantHtml(input: {
           if (cur.scrollHeight > lim) {
             cur.removeChild(sigNode);
             var carry = [sigNode];
-            if (cur.lastChild && !isHeaderish(cur.lastChild)) {
+            /*
+             * Ne jamais retirer le dernier paragraphe de la page 1
+             * (ça ouvrait un grand blanc). Emporter un paragraphe seulement
+             * à partir de la page 2 pour éviter une orpheline trop sèche.
+             */
+            if (pages.length > 0 && cur.lastChild && !isHeaderish(cur.lastChild)) {
               carry.unshift(cur.removeChild(cur.lastChild));
             }
             if (cur.childNodes.length > 0) {
@@ -744,6 +749,8 @@ export function renderBanqueCourrierSortantHtml(input: {
         }
         if (cur.childNodes.length > 0) pages.push(cur);
         while (pages.length > 1 && onlySignature(pages[pages.length - 1])) {
+          /* Garder le cachet en page 2 plutôt que regonfler/vider la page 1. */
+          if (pages.length === 2) break;
           var orphan = pages.pop();
           var prev = pages[pages.length - 1];
           while (orphan.firstChild) prev.appendChild(orphan.firstChild);
