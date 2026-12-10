@@ -211,8 +211,19 @@ export function courrierUiLabels(lang: BanqueCourrierLang): CourrierUiLabels {
   return lang === "ar" ? UI_AR : UI_FR;
 }
 
+/** Undo common entities so a second escape does not show literal &#39; etc. */
+function unescapeHtmlEntities(value: string): string {
+  return String(value ?? "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0*39;/g, "'")
+    .replace(/&apos;/g, "'");
+}
+
 function escapeHtml(value: string): string {
-  return value
+  return unescapeHtmlEntities(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -396,25 +407,47 @@ export function renderBanqueCourrierSortantHtml(input: {
       top: 36mm;
       left: 18mm;
       right: 18mm;
-      /* Pied de page lettre (~bleu) ; la réserve signature est gérée en pagination. */
       bottom: 28mm;
       overflow: hidden;
     }
+    /* Multi-pages : remplir page 1 (petit blanc seulement au-dessus du pied). */
+    .sheet.first.multipage .sheet-inner { bottom: 22mm; }
     .sheet.cont .sheet-inner {
-      top: 22mm;
-      bottom: 28mm;
+      top: 18mm;
+      bottom: 20mm;
     }
+    /* N° de page dans la zone blanche, JAMAIS sur la tête de lettre. */
     .page-num {
       position: absolute;
-      bottom: 14mm;
       left: 0;
       right: 0;
       text-align: center;
       font-size: 10pt;
       color: #334155;
+      z-index: 3;
+      pointer-events: none;
     }
-    .sheet.first .page-num { bottom: 18mm; }
+    .sheet.first.multipage .page-num { bottom: 18mm; }
+    .sheet.cont .page-num { bottom: 8mm; }
     /* Même typo que .sheet-inner pour la mesure hors écran. */
+    .measure .header-right {
+      width: fit-content;
+      max-width: 58%;
+      margin-${isRtl ? "right" : "left"}: auto;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .measure .lieu { text-align: center; margin: 4mm 0 8px; white-space: nowrap; }
+    .measure .destinataire { text-align: center; line-height: 1.3; }
+    .measure .refs {
+      text-align: ${isRtl ? "right" : "left"};
+      margin: 0 0 20px;
+      line-height: 1.3;
+    }
+    .measure .salutation {
+      text-align: ${isRtl ? "right" : "left"};
+      margin: 0 0 10px;
+    }
     .measure p.para {
       margin: 0 0 12px;
       text-align: justify;
@@ -425,6 +458,15 @@ export function renderBanqueCourrierSortantHtml(input: {
       color: #94a3b8;
       text-indent: 0;
       margin-bottom: 0;
+    }
+    .measure .signature {
+      margin-top: 6mm;
+      text-align: ${isRtl ? "left" : "right"};
+      padding-${isRtl ? "left" : "right"}: 8mm;
+    }
+    .measure .signature .sig-box {
+      min-height: 34mm;
+      height: 34mm;
     }
     /* Date + destinataire : colonne droite, destinataire centré sous la date. */
     .header-right {
@@ -469,7 +511,7 @@ export function renderBanqueCourrierSortantHtml(input: {
     .body p.empty,
     .sheet-inner > p.empty { color: #94a3b8; text-indent: 0; margin-bottom: 0; }
     .signature {
-      margin-top: 8mm;
+      margin-top: 6mm;
       min-height: 0;
       page-break-inside: avoid;
       break-inside: avoid;
@@ -481,10 +523,10 @@ export function renderBanqueCourrierSortantHtml(input: {
       font-weight: 700;
       margin-bottom: 2px;
     }
-    /* Zone cachet/signature ~4–5 cm au total avec le margin-top. */
+    /* ~4 cm cachet/signature (page unique) ; pages suivantes : pas de réserve vide page 1. */
     .signature .sig-box {
-      min-height: 32mm;
-      height: 32mm;
+      min-height: 34mm;
+      height: 34mm;
     }
     .courrier-table {
       width: 100%;
@@ -539,24 +581,28 @@ export function renderBanqueCourrierSortantHtml(input: {
     if (!source || !pagesRoot) return;
     try {
       var MM = 96 / 25.4;
-      var maxHFirst = Math.floor(233 * MM); /* 297 - 36 - 28 */
-      /* Réserver ~4,5 cm pour cachet/signature en bas de la page 1 (corps seul). */
-      var sigReserveFirst = Math.floor(45 * MM);
-      var maxHFirstBody = maxHFirst - sigReserveFirst;
-      var maxHCont = Math.floor(247 * MM); /* 297 - 22 - 28, page blanche */
-      function pageMaxH(forSignature) {
-        if (pages.length > 0) return maxHCont;
-        return forSignature ? maxHFirst : maxHFirstBody;
-      }
+      /* Page unique : place pour ~4 cm signature. Multi : zone utile max page 1. */
+      var maxHFirstSingle = Math.floor(233 * MM); /* 297 - 36 - 28 */
+      var maxHFirstMulti = Math.floor(239 * MM); /* 297 - 36 - 22, petit blanc */
+      var maxHCont = Math.floor(259 * MM); /* 297 - 18 - 20 */
+      var maxHFirst = maxHFirstMulti;
+      /*
+       * Logique métier :
+       * - 1 page : corps + cachet → ~4 cm pour signature sur la même feuille.
+       * - 2+ pages : remplir page 1 (petit blanc seulement), cachet en dernière
+       *   page avec le texte restant — pas de réserve vide page 1.
+       */
       var raw = Array.prototype.slice.call(source.children);
-      var nodes = [];
+      var contentNodes = [];
+      var sigNode = null;
       for (var r = 0; r < raw.length; r++) {
         var child = raw[r];
         if (child.classList && child.classList.contains("body")) {
-          /* removeChild: push alone would loop forever on the same firstChild. */
-          while (child.firstChild) nodes.push(child.removeChild(child.firstChild));
+          while (child.firstChild) contentNodes.push(child.removeChild(child.firstChild));
+        } else if (child.classList && child.classList.contains("signature")) {
+          sigNode = child;
         } else {
-          nodes.push(child);
+          contentNodes.push(child);
         }
       }
       var host = document.createElement("div");
@@ -586,7 +632,9 @@ export function renderBanqueCourrierSortantHtml(input: {
       function isPara(el) {
         return !!(el && el.classList && el.classList.contains("para"));
       }
-      /* Coupe un paragraphe trop long pour remplir la page jusqu'à la marge basse (~4–5 cm). */
+      function pageLimit() {
+        return pages.length === 0 ? maxHFirst : maxHCont;
+      }
       function splitParaToFit(para, limit) {
         var html = para.innerHTML;
         var joiner = "<br>";
@@ -636,34 +684,19 @@ export function renderBanqueCourrierSortantHtml(input: {
         else rest.textContent = leftover;
         return { keep: keep, rest: rest };
       }
-      for (var i = 0; i < nodes.length; i++) {
-        var node = nodes[i];
-        var limit = pageMaxH(isSignature(node));
+      function appendWithBreak(node, queue, qi) {
+        var limit = pageLimit();
         cur.appendChild(node);
-        if (cur.scrollHeight <= limit) continue;
+        if (cur.scrollHeight <= limit) return qi;
         cur.removeChild(node);
-        if (isSignature(node) && cur.childNodes.length > 0) {
-          /* Emporter un paragraphe avec la signature hors page 1 déjà réservée. */
-          var carry = [node];
-          if (pages.length > 0 && cur.lastChild && !isHeaderish(cur.lastChild)) {
-            carry.unshift(cur.removeChild(cur.lastChild));
-          }
-          if (cur.childNodes.length > 0) {
-            pages.push(cur);
-            cur = document.createElement("div");
-            host.appendChild(cur);
-          }
-          for (var c = 0; c < carry.length; c++) cur.appendChild(carry[c]);
-          continue;
-        }
         if (isPara(node) && cur.childNodes.length > 0) {
-          var split = splitParaToFit(node, pageMaxH(false));
+          var split = splitParaToFit(node, limit);
           if (split && split.keep) {
-            if (split.rest) nodes.splice(i + 1, 0, split.rest);
+            if (split.rest) queue.splice(qi + 1, 0, split.rest);
             pages.push(cur);
             cur = document.createElement("div");
             host.appendChild(cur);
-            continue;
+            return qi;
           }
         }
         if (cur.childNodes.length > 0) {
@@ -672,26 +705,76 @@ export function renderBanqueCourrierSortantHtml(input: {
           host.appendChild(cur);
         }
         cur.appendChild(node);
+        return qi;
       }
-      if (cur.childNodes.length > 0) pages.push(cur);
-      while (pages.length > 1 && onlySignature(pages[pages.length - 1])) {
-        var orphan = pages.pop();
-        var prev = pages[pages.length - 1];
-        while (orphan.firstChild) prev.appendChild(orphan.firstChild);
+      /* Probe : une seule page (corps + signature) ? */
+      var probe = document.createElement("div");
+      host.appendChild(probe);
+      for (var p0 = 0; p0 < contentNodes.length; p0++) probe.appendChild(contentNodes[p0].cloneNode(true));
+      if (sigNode) probe.appendChild(sigNode.cloneNode(true));
+      var fitsOnePage = probe.scrollHeight <= maxHFirstSingle;
+      host.removeChild(probe);
+      if (fitsOnePage) {
+        maxHFirst = maxHFirstSingle;
+        for (var o = 0; o < contentNodes.length; o++) cur.appendChild(contentNodes[o]);
+        if (sigNode) cur.appendChild(sigNode);
+        pages.push(cur);
+      } else {
+        maxHFirst = maxHFirstMulti;
+        /* Multi-pages : remplir page 1 entièrement, signature en fin avec le reste. */
+        for (var i = 0; i < contentNodes.length; i++) {
+          i = appendWithBreak(contentNodes[i], contentNodes, i);
+        }
+        if (sigNode) {
+          var lim = pageLimit();
+          cur.appendChild(sigNode);
+          if (cur.scrollHeight > lim) {
+            cur.removeChild(sigNode);
+            var carry = [sigNode];
+            /*
+             * Ne jamais retirer le dernier paragraphe de la page 1
+             * (ça ouvrait un grand blanc). Emporter un paragraphe seulement
+             * à partir de la page 2 pour éviter une orpheline trop sèche.
+             */
+            if (pages.length > 0 && cur.lastChild && !isHeaderish(cur.lastChild)) {
+              carry.unshift(cur.removeChild(cur.lastChild));
+            }
+            if (cur.childNodes.length > 0) {
+              pages.push(cur);
+              cur = document.createElement("div");
+              host.appendChild(cur);
+            }
+            for (var c = 0; c < carry.length; c++) cur.appendChild(carry[c]);
+          }
+        }
+        if (cur.childNodes.length > 0) pages.push(cur);
+        while (pages.length > 1 && onlySignature(pages[pages.length - 1])) {
+          /* Garder le cachet en page 2 plutôt que regonfler/vider la page 1. */
+          if (pages.length === 2) break;
+          var orphan = pages.pop();
+          var prev = pages[pages.length - 1];
+          while (orphan.firstChild) prev.appendChild(orphan.firstChild);
+        }
       }
       if (pages.length === 0) pages.push(document.createElement("div"));
       var total = pages.length;
       for (var p = 0; p < total; p++) {
         var sheet = document.createElement("div");
-        sheet.className = p === 0 ? "sheet first" : "sheet cont";
+        if (p === 0) {
+          sheet.className = total > 1 ? "sheet first multipage" : "sheet first single";
+        } else {
+          sheet.className = "sheet cont";
+        }
         var inner = document.createElement("div");
         inner.className = "sheet-inner";
         inner.appendChild(pages[p]);
         sheet.appendChild(inner);
-        var num = document.createElement("div");
-        num.className = "page-num";
-        num.textContent = (p + 1) + "/" + total;
-        sheet.appendChild(num);
+        if (total > 1) {
+          var num = document.createElement("div");
+          num.className = "page-num";
+          num.textContent = (p + 1) + "/" + total;
+          sheet.appendChild(num);
+        }
         pagesRoot.appendChild(sheet);
       }
       host.parentNode && host.parentNode.removeChild(host);

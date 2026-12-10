@@ -39,6 +39,13 @@ describe("banque courrier body / print", () => {
     expect(html).not.toContain("<script>");
   });
 
+  it("does not show literal &#39; for apostrophes already entity-encoded", () => {
+    const html = courrierBodyToHtml("l&#39;expression de notre considération");
+    expect(html).toContain("l'expression");
+    expect(html).not.toContain("&#39;");
+    expect(html).not.toContain("&amp;#39;");
+  });
+
   it("uses blank line for new indented paragraphs", () => {
     const html = courrierBodyToHtml("Premier paragraphe.\n\nDeuxième paragraphe.");
     expect(html).toContain('class="para"');
@@ -83,14 +90,17 @@ describe("banque courrier body / print", () => {
     expect(html).toContain("onlySignature");
     expect(html).toContain("removeChild(child.firstChild)");
     expect(html).not.toContain("while (child.firstChild) nodes.push(child.firstChild);");
-    expect(html).toContain('sheet.className = p === 0 ? "sheet first" : "sheet cont"');
+    expect(html).toContain("sheet first multipage");
+    expect(html).toContain("sheet first single");
     expect(html).toContain(".sheet.first");
     expect(html).toContain(".sheet.cont .sheet-inner");
-    expect(html).toContain("sigReserveFirst");
-    expect(html).toContain("maxHFirstBody");
+    expect(html).toContain("fitsOnePage");
     expect(html).toContain("splitParaToFit");
-    expect(html).toContain("min-height: 32mm");
-    expect(html).toContain("height: 32mm");
+    expect(html).not.toContain("sigReserveFirst");
+    expect(html).toContain("min-height: 34mm");
+    expect(html).toContain("height: 34mm");
+    expect(html).toContain("maxHFirstMulti");
+    expect(html).toContain("if (total > 1)");
     expect(html).toContain("margin: 0 0 20px");
     expect(html).toContain("margin: 0 0 12px");
     expect(html).toContain("top: 36mm");
