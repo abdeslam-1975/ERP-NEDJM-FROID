@@ -212,7 +212,7 @@ export function BanqueCourrierModal({
         aria-modal="true"
         aria-label="Courrier banque"
       >
-        <div className="modal-head navy">
+        <div className="modal-head courrier">
           <span>COURRIER BANQUE — Sortant / Entrant</span>
           <button type="button" className="modal-close" onClick={onClose}>
             ×
@@ -384,8 +384,7 @@ export function BanqueCourrierModal({
                 </button>
                 <button
                   type="button"
-                  className="btn-add-aff"
-                  style={{ width: "auto" }}
+                  className="btn-courrier-primary"
                   disabled={pending || !canWrite}
                   onClick={() => save(true)}
                 >
