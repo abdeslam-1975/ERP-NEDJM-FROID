@@ -90,7 +90,8 @@ describe("banque courrier body / print", () => {
     expect(html).toContain("onlySignature");
     expect(html).toContain("removeChild(child.firstChild)");
     expect(html).not.toContain("while (child.firstChild) nodes.push(child.firstChild);");
-    expect(html).toContain('sheet.className = p === 0 ? "sheet first" : "sheet cont"');
+    expect(html).toContain("sheet first multipage");
+    expect(html).toContain("sheet first single");
     expect(html).toContain(".sheet.first");
     expect(html).toContain(".sheet.cont .sheet-inner");
     expect(html).toContain("fitsOnePage");
@@ -98,7 +99,7 @@ describe("banque courrier body / print", () => {
     expect(html).not.toContain("sigReserveFirst");
     expect(html).toContain("min-height: 34mm");
     expect(html).toContain("height: 34mm");
-    expect(html).toContain(".sheet.first .page-num { bottom: 28mm; }");
+    expect(html).toContain("maxHFirstMulti");
     expect(html).toContain("if (total > 1)");
     expect(html).toContain("margin: 0 0 20px");
     expect(html).toContain("margin: 0 0 12px");

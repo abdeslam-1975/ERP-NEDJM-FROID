@@ -407,15 +407,16 @@ export function renderBanqueCourrierSortantHtml(input: {
       top: 36mm;
       left: 18mm;
       right: 18mm;
-      /* Au-dessus du n° de page + bandeau bleu de la tête de lettre. */
-      bottom: 34mm;
+      bottom: 28mm;
       overflow: hidden;
     }
+    /* Multi-pages : remplir page 1 (petit blanc seulement au-dessus du pied). */
+    .sheet.first.multipage .sheet-inner { bottom: 22mm; }
     .sheet.cont .sheet-inner {
-      top: 20mm;
-      bottom: 22mm;
+      top: 18mm;
+      bottom: 20mm;
     }
-    /* N° de page dans la zone blanche, JAMAIS sur la tête/pied de lettre. */
+    /* N° de page dans la zone blanche, JAMAIS sur la tête de lettre. */
     .page-num {
       position: absolute;
       left: 0;
@@ -426,8 +427,8 @@ export function renderBanqueCourrierSortantHtml(input: {
       z-index: 3;
       pointer-events: none;
     }
-    .sheet.first .page-num { bottom: 28mm; }
-    .sheet.cont .page-num { bottom: 10mm; }
+    .sheet.first.multipage .page-num { bottom: 18mm; }
+    .sheet.cont .page-num { bottom: 8mm; }
     /* Même typo que .sheet-inner pour la mesure hors écran. */
     .measure .header-right {
       width: fit-content;
@@ -580,8 +581,11 @@ export function renderBanqueCourrierSortantHtml(input: {
     if (!source || !pagesRoot) return;
     try {
       var MM = 96 / 25.4;
-      var maxHFirst = Math.floor(227 * MM); /* 297 - 36 - 34 */
-      var maxHCont = Math.floor(255 * MM); /* 297 - 20 - 22, page blanche */
+      /* Page unique : place pour ~4 cm signature. Multi : zone utile max page 1. */
+      var maxHFirstSingle = Math.floor(233 * MM); /* 297 - 36 - 28 */
+      var maxHFirstMulti = Math.floor(239 * MM); /* 297 - 36 - 22, petit blanc */
+      var maxHCont = Math.floor(259 * MM); /* 297 - 18 - 20 */
+      var maxHFirst = maxHFirstMulti;
       /*
        * Logique métier :
        * - 1 page : corps + cachet → ~4 cm pour signature sur la même feuille.
@@ -708,13 +712,15 @@ export function renderBanqueCourrierSortantHtml(input: {
       host.appendChild(probe);
       for (var p0 = 0; p0 < contentNodes.length; p0++) probe.appendChild(contentNodes[p0].cloneNode(true));
       if (sigNode) probe.appendChild(sigNode.cloneNode(true));
-      var fitsOnePage = probe.scrollHeight <= maxHFirst;
+      var fitsOnePage = probe.scrollHeight <= maxHFirstSingle;
       host.removeChild(probe);
       if (fitsOnePage) {
+        maxHFirst = maxHFirstSingle;
         for (var o = 0; o < contentNodes.length; o++) cur.appendChild(contentNodes[o]);
         if (sigNode) cur.appendChild(sigNode);
         pages.push(cur);
       } else {
+        maxHFirst = maxHFirstMulti;
         /* Multi-pages : remplir page 1 entièrement, signature en fin avec le reste. */
         for (var i = 0; i < contentNodes.length; i++) {
           i = appendWithBreak(contentNodes[i], contentNodes, i);
@@ -747,7 +753,11 @@ export function renderBanqueCourrierSortantHtml(input: {
       var total = pages.length;
       for (var p = 0; p < total; p++) {
         var sheet = document.createElement("div");
-        sheet.className = p === 0 ? "sheet first" : "sheet cont";
+        if (p === 0) {
+          sheet.className = total > 1 ? "sheet first multipage" : "sheet first single";
+        } else {
+          sheet.className = "sheet cont";
+        }
         var inner = document.createElement("div");
         inner.className = "sheet-inner";
         inner.appendChild(pages[p]);
