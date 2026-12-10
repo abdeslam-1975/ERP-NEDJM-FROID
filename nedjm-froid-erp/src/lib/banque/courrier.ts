@@ -396,8 +396,8 @@ export function renderBanqueCourrierSortantHtml(input: {
       top: 36mm;
       left: 18mm;
       right: 18mm;
-      /* Page 1 : laisser ~4,5 cm au-dessus du pied de page. */
-      bottom: 45mm;
+      /* Pied de page lettre (~bleu) ; la réserve signature est gérée en pagination. */
+      bottom: 28mm;
       overflow: hidden;
     }
     .sheet.cont .sheet-inner {
@@ -413,7 +413,7 @@ export function renderBanqueCourrierSortantHtml(input: {
       font-size: 10pt;
       color: #334155;
     }
-    .sheet.first .page-num { bottom: 28mm; }
+    .sheet.first .page-num { bottom: 18mm; }
     /* Même typo que .sheet-inner pour la mesure hors écran. */
     .measure p.para {
       margin: 0 0 12px;
@@ -469,7 +469,7 @@ export function renderBanqueCourrierSortantHtml(input: {
     .body p.empty,
     .sheet-inner > p.empty { color: #94a3b8; text-indent: 0; margin-bottom: 0; }
     .signature {
-      margin-top: 10mm;
+      margin-top: 8mm;
       min-height: 0;
       page-break-inside: avoid;
       break-inside: avoid;
@@ -481,10 +481,10 @@ export function renderBanqueCourrierSortantHtml(input: {
       font-weight: 700;
       margin-bottom: 2px;
     }
-    /* Espace cachet/signature modéré (~3–4 cm), pas une demi-page. */
+    /* Zone cachet/signature ~4–5 cm au total avec le margin-top. */
     .signature .sig-box {
-      min-height: 28mm;
-      height: 28mm;
+      min-height: 32mm;
+      height: 32mm;
     }
     .courrier-table {
       width: 100%;
@@ -539,10 +539,14 @@ export function renderBanqueCourrierSortantHtml(input: {
     if (!source || !pagesRoot) return;
     try {
       var MM = 96 / 25.4;
-      var maxHFirst = Math.floor(216 * MM); /* 297 - 36 - 45 → ~4,5 cm libres en bas page 1 */
+      var maxHFirst = Math.floor(233 * MM); /* 297 - 36 - 28 */
+      /* Réserver ~4,5 cm pour cachet/signature en bas de la page 1 (corps seul). */
+      var sigReserveFirst = Math.floor(45 * MM);
+      var maxHFirstBody = maxHFirst - sigReserveFirst;
       var maxHCont = Math.floor(247 * MM); /* 297 - 22 - 28, page blanche */
-      function pageMaxH() {
-        return pages.length === 0 ? maxHFirst : maxHCont;
+      function pageMaxH(forSignature) {
+        if (pages.length > 0) return maxHCont;
+        return forSignature ? maxHFirst : maxHFirstBody;
       }
       var raw = Array.prototype.slice.call(source.children);
       var nodes = [];
@@ -634,21 +638,14 @@ export function renderBanqueCourrierSortantHtml(input: {
       }
       for (var i = 0; i < nodes.length; i++) {
         var node = nodes[i];
+        var limit = pageMaxH(isSignature(node));
         cur.appendChild(node);
-        if (cur.scrollHeight <= pageMaxH()) continue;
+        if (cur.scrollHeight <= limit) continue;
         cur.removeChild(node);
         if (isSignature(node) && cur.childNodes.length > 0) {
-          var usedH = cur.scrollHeight;
-          var limitH = pageMaxH();
-          var remainMm = (limitH - usedH) / MM;
-          /*
-           * Page 1 déjà remplie (reste ≤ ~5 cm) : ne pas vider la page en emportant
-           * le dernier paragraphe — on laisse la bande ~4–5 cm et la signature suit.
-           * Sur pages suivantes, on emporte encore un paragraphe pour éviter l'orpheline.
-           */
+          /* Emporter un paragraphe avec la signature hors page 1 déjà réservée. */
           var carry = [node];
-          var onFirst = pages.length === 0;
-          if ((!onFirst || remainMm > 55) && cur.lastChild && !isHeaderish(cur.lastChild)) {
+          if (pages.length > 0 && cur.lastChild && !isHeaderish(cur.lastChild)) {
             carry.unshift(cur.removeChild(cur.lastChild));
           }
           if (cur.childNodes.length > 0) {
@@ -660,7 +657,7 @@ export function renderBanqueCourrierSortantHtml(input: {
           continue;
         }
         if (isPara(node) && cur.childNodes.length > 0) {
-          var split = splitParaToFit(node, pageMaxH());
+          var split = splitParaToFit(node, pageMaxH(false));
           if (split && split.keep) {
             if (split.rest) nodes.splice(i + 1, 0, split.rest);
             pages.push(cur);
@@ -678,10 +675,6 @@ export function renderBanqueCourrierSortantHtml(input: {
       }
       if (cur.childNodes.length > 0) pages.push(cur);
       while (pages.length > 1 && onlySignature(pages[pages.length - 1])) {
-        /* Ne pas regonfler la page 1 si elle a déjà du corps (bande 4–5 cm voulue). */
-        if (pages.length === 2 && pages[0].querySelector && pages[0].querySelector("p.para")) {
-          break;
-        }
         var orphan = pages.pop();
         var prev = pages[pages.length - 1];
         while (orphan.firstChild) prev.appendChild(orphan.firstChild);
