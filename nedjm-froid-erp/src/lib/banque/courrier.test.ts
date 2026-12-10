@@ -39,6 +39,14 @@ describe("banque courrier body / print", () => {
     expect(html).not.toContain("<script>");
   });
 
+  it("makes each line an indented paragraph", () => {
+    const html = courrierBodyToHtml("Premier paragraphe.\nDeuxième paragraphe.");
+    expect(html).toContain('class="para"');
+    expect(html).toContain("Premier paragraphe.");
+    expect(html).toContain("Deuxième paragraphe.");
+    expect(html.match(/class="para"/g)?.length).toBe(2);
+  });
+
   it("embeds letterhead and outgoing number (LTR)", () => {
     const html = renderBanqueCourrierSortantHtml({
       letterheadUrl: "/hr-letterhead.png",
@@ -59,6 +67,7 @@ describe("banque courrier body / print", () => {
     expect(html).toContain("Demande de relevé");
     expect(html).toContain('"Times New Roman"');
     expect(html).toContain("font-size: 14pt");
+    expect(html).toContain("text-indent: 1.25cm");
   });
 
   it("prints Arabic body as rtl when lang=ar", () => {
