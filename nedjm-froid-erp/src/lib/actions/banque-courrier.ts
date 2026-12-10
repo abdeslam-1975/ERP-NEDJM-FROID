@@ -14,7 +14,9 @@ import type {
   BanqueCourrierStatus,
 } from "@/lib/banque/courrier";
 import {
+  COURRIER_DEFAULT_PLACE,
   courrierUiLabels,
+  defaultSalutation,
   parseBanqueCourrierLang,
   renderBanqueCourrierSortantHtml,
 } from "@/lib/banque/courrier";
@@ -57,6 +59,9 @@ async function canRead(): Promise<boolean> {
   return !!data;
 }
 
+const COURRIER_SELECT =
+  "id, direction, account_id, ref_no, doc_date, lang, place, recipient_title, recipient_org, recipient_city, account_ref, salutation, subject, body_text, scan_url, scan_name, status, created_at, updated_at";
+
 function mapRow(row: Record<string, unknown>, accountName?: string | null): BanqueCourrier {
   return {
     id: String(row.id),
@@ -66,6 +71,12 @@ function mapRow(row: Record<string, unknown>, accountName?: string | null): Banq
     ref_no: (row.ref_no as string | null) ?? null,
     doc_date: String(row.doc_date),
     lang: parseBanqueCourrierLang(row.lang),
+    place: String(row.place ?? COURRIER_DEFAULT_PLACE),
+    recipient_title: String(row.recipient_title ?? ""),
+    recipient_org: String(row.recipient_org ?? ""),
+    recipient_city: String(row.recipient_city ?? ""),
+    account_ref: String(row.account_ref ?? ""),
+    salutation: String(row.salutation ?? ""),
     subject: String(row.subject ?? ""),
     body_text: String(row.body_text ?? ""),
     scan_url: (row.scan_url as string | null) ?? null,
@@ -83,9 +94,7 @@ export async function listBanqueCourriers(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("fin_bank_courriers")
-    .select(
-      "id, direction, account_id, ref_no, doc_date, lang, subject, body_text, scan_url, scan_name, status, created_at, updated_at",
-    )
+    .select(COURRIER_SELECT)
     .eq("direction", direction)
     .order("doc_date", { ascending: false })
     .order("created_at", { ascending: false })
@@ -93,7 +102,7 @@ export async function listBanqueCourriers(
   if (error) {
     if (/schema cache|does not exist|PGRST/i.test(error.message)) {
       return fail(
-        "Table courrier Banque absente. Appliquez la migration 20261209160000_banque_courrier.",
+        "Table courrier Banque absente ou colonnes manquantes. Appliquez les migrations courrier (dont 20261210120000_banque_courrier_letter_fields).",
       );
     }
     return fail(error);
@@ -107,15 +116,13 @@ export async function listBanqueCourriers(
     ),
   ];
   const nameById = new Map<string, string>();
-  if (accountIds.length) {
-    const accRes = await supabase
+  if (accountIds.length > 0) {
+    const { data: accounts } = await supabase
       .from("fin_accounts")
       .select("id, name")
       .in("id", accountIds);
-    if (!accRes.error) {
-      for (const a of accRes.data ?? []) {
-        nameById.set(String(a.id), String(a.name));
-      }
+    for (const a of accounts ?? []) {
+      nameById.set(String(a.id), String(a.name));
     }
   }
 
@@ -135,6 +142,12 @@ export async function saveBanqueCourrier(input: {
   lang?: string | null;
   account_id?: string | null;
   doc_date: string;
+  place?: string | null;
+  recipient_title?: string | null;
+  recipient_org?: string | null;
+  recipient_city?: string | null;
+  account_ref?: string | null;
+  salutation?: string | null;
   subject: string;
   body_text?: string;
   scan_url?: string | null;
@@ -151,6 +164,15 @@ export async function saveBanqueCourrier(input: {
   const subject = String(input.subject ?? "").trim();
   if (!subject) return fail(labels.subjectMissing);
   const body = String(input.body_text ?? "");
+  const place =
+    String(input.place ?? COURRIER_DEFAULT_PLACE).trim() || COURRIER_DEFAULT_PLACE;
+  const recipientTitle = String(input.recipient_title ?? "").trim();
+  const recipientOrg = String(input.recipient_org ?? "").trim();
+  const recipientCity = String(input.recipient_city ?? "").trim();
+  const accountRef = String(input.account_ref ?? "").trim();
+  const salutation =
+    String(input.salutation ?? "").trim() ||
+    defaultSalutation(lang, recipientTitle);
   const accountId =
     input.account_id && /^[0-9a-f-]{36}$/i.test(input.account_id) ? input.account_id : null;
 
@@ -195,6 +217,12 @@ export async function saveBanqueCourrier(input: {
       account_id: accountId,
       doc_date: input.doc_date,
       lang,
+      place,
+      recipient_title: recipientTitle,
+      recipient_org: recipientOrg,
+      recipient_city: recipientCity,
+      account_ref: accountRef,
+      salutation,
       subject,
       body_text: body,
       scan_url: scanUrl,
@@ -224,17 +252,26 @@ export async function saveBanqueCourrier(input: {
     return { ok: true, data: mapRow(data as Record<string, unknown>) };
   }
 
-  // OUT
+  // OUT — header fields required on finalize (and recommended on draft)
+  if (input.finalize) {
+    if (!accountId) return fail(labels.bankMissing);
+    if (!place) return fail(labels.placeMissing);
+    if (!recipientTitle || !recipientOrg || !recipientCity) {
+      return fail(labels.recipientMissing);
+    }
+    if (!accountRef) return fail(labels.accountRefMissing);
+    if (!body.trim()) return fail(labels.bodyMissing);
+  }
+
   let refNo = (existing?.ref_no as string | null) ?? null;
   let status: BanqueCourrierStatus = (existing?.status as BanqueCourrierStatus) ?? "DRAFT";
   if (input.finalize) {
-    if (!body.trim()) return fail(labels.bodyMissing);
     if (!refNo) {
       const { data: nextNo, error: noErr } = await supabase.rpc("fin_bank_next_courrier_out_no");
       if (noErr) {
         if (/schema cache|does not exist|PGRST/i.test(noErr.message)) {
           return fail(
-            "Fonction numéro de sortant absente. Appliquez la migration 20261209160000_banque_courrier.",
+            "Fonction numéro de sortant absente. Appliquez la migration courrier.",
           );
         }
         return fail(noErr);
@@ -250,6 +287,12 @@ export async function saveBanqueCourrier(input: {
     ref_no: refNo,
     doc_date: input.doc_date,
     lang,
+    place,
+    recipient_title: recipientTitle,
+    recipient_org: recipientOrg,
+    recipient_city: recipientCity,
+    account_ref: accountRef,
+    salutation,
     subject,
     body_text: body,
     scan_url: null,
@@ -348,9 +391,7 @@ export async function getBanqueCourrierPrintHtml(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("fin_bank_courriers")
-    .select(
-      "id, direction, account_id, ref_no, doc_date, lang, subject, body_text, status",
-    )
+    .select(COURRIER_SELECT)
     .eq("id", courrierId)
     .maybeSingle();
   if (error) return fail(error);
@@ -374,6 +415,12 @@ export async function getBanqueCourrierPrintHtml(
     docDate: String(data.doc_date),
     subject: String(data.subject ?? ""),
     bodyText: String(data.body_text ?? ""),
+    place: String(data.place ?? COURRIER_DEFAULT_PLACE),
+    recipientTitle: String(data.recipient_title ?? ""),
+    recipientOrg: String(data.recipient_org ?? ""),
+    recipientCity: String(data.recipient_city ?? ""),
+    accountRef: String(data.account_ref ?? ""),
+    salutation: String(data.salutation ?? ""),
     bankName,
     lang: parseBanqueCourrierLang(data.lang),
   });

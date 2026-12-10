@@ -1054,7 +1054,14 @@ export function BanqueDesk({
       {modal === "courrier" && (
         <BanqueCourrierModal
           today={data.today}
-          accounts={data.accounts.filter((a) => a.active).map((a) => ({ id: a.id, name: a.name }))}
+          accounts={data.accounts
+            .filter((a) => a.active)
+            .map((a) => ({
+              id: a.id,
+              name: a.name,
+              bank_name: a.bank_name,
+              account_number: a.account_number,
+            }))}
           canWrite={data.canCreate || data.canUpdate}
           onClose={() => setModal(null)}
           onNotify={(ok, err) => {

@@ -5,6 +5,18 @@ export type BanqueCourrierStatus = "DRAFT" | "SENT" | "RECEIVED" | "ARCHIVED";
 export type BanqueCourrierLang = "ar" | "fr";
 export type TextDir = "rtl" | "ltr";
 
+export const COURRIER_DEFAULT_PLACE = "Hassi Messaoud";
+
+export const COURRIER_RECIPIENT_TITLES_FR = [
+  "Monsieur le directeur de",
+  "Madame La directrice de",
+] as const;
+
+export const COURRIER_RECIPIENT_TITLES_AR = [
+  "السيد مدير",
+  "السيدة مديرة",
+] as const;
+
 export type BanqueCourrier = {
   id: string;
   direction: BanqueCourrierDirection;
@@ -13,6 +25,12 @@ export type BanqueCourrier = {
   ref_no: string | null;
   doc_date: string;
   lang: BanqueCourrierLang;
+  place: string;
+  recipient_title: string;
+  recipient_org: string;
+  recipient_city: string;
+  account_ref: string;
+  salutation: string;
   subject: string;
   body_text: string;
   scan_url: string | null;
@@ -33,13 +51,32 @@ export function langToDir(lang: BanqueCourrierLang): TextDir {
   return lang === "ar" ? "rtl" : "ltr";
 }
 
+export function defaultSalutation(
+  lang: BanqueCourrierLang,
+  recipientTitle: string,
+): string {
+  const t = recipientTitle.toLowerCase();
+  if (lang === "ar") {
+    if (t.includes("سيدة") || t.includes("مديرة")) return "السيدة،";
+    return "السيد،";
+  }
+  if (t.includes("madame") || t.includes("directrice")) return "Madame,";
+  return "Monsieur ;";
+}
+
 export type CourrierUiLabels = {
   language: string;
   arabic: string;
   french: string;
   date: string;
-  bankOptional: string;
+  placeRequired: string;
+  bankRequired: string;
+  recipientTitleRequired: string;
+  recipientOrgRequired: string;
+  recipientCityRequired: string;
+  accountRefRequired: string;
   subjectRequired: string;
+  salutation: string;
   bodyOut: string;
   noteOptional: string;
   scanRequired: string;
@@ -54,6 +91,7 @@ export type CourrierUiLabels = {
   btnArchive: string;
   refPending: string;
   refLabel: string;
+  envoiLabel: string;
   listOut: string;
   listIn: string;
   colDate: string;
@@ -67,6 +105,10 @@ export type CourrierUiLabels = {
   subjectMissing: string;
   bodyMissing: string;
   scanMissing: string;
+  placeMissing: string;
+  recipientMissing: string;
+  accountRefMissing: string;
+  bankMissing: string;
 };
 
 const UI_FR: CourrierUiLabels = {
@@ -74,13 +116,19 @@ const UI_FR: CourrierUiLabels = {
   arabic: "Arabe",
   french: "Français",
   date: "Date",
-  bankOptional: "Banque (optionnel)",
+  placeRequired: "Lieu *",
+  bankRequired: "Banque *",
+  recipientTitleRequired: "Destinataire (titre) *",
+  recipientOrgRequired: "Organisme / Banque *",
+  recipientCityRequired: "Ville *",
+  accountRefRequired: "Réf. Compte N° *",
   subjectRequired: "Objet *",
+  salutation: "Salutation",
   bodyOut: "Texte (écriture seule)",
   noteOptional: "Note (optionnel)",
   scanRequired: "Scan PDF / image *",
   helpOut:
-    "Écrivez le texte : chaque paragraphe commence en retrait. Entrée = nouveau paragraphe (même retrait). Tables : une ligne par rangée, cellules séparées par |. Le N° est attribué à l'envoi.",
+    "Remplissez l'en-tête (lieu, destinataire, objet, compte) puis le texte. Entrée = nouveau paragraphe en retrait. Envoi N° attribué à l'envoi.",
   helpIn: "Archivez le courrier reçu : date, objet, banque, et scan (PDF/image).",
   formNewOut: "Nouveau sortant",
   formNewIn: "Nouveau reçu (scan)",
@@ -89,8 +137,9 @@ const UI_FR: CourrierUiLabels = {
   btnDraft: "Brouillon",
   btnSend: "Envoyer + N°",
   btnArchive: "Archiver",
-  refPending: "N° sortant : attribué à l'envoi",
-  refLabel: "N° sortant",
+  refPending: "Envoi N° : attribué à l'envoi",
+  refLabel: "Envoi N°",
+  envoiLabel: "Envoi N°",
   listOut: "Courriers sortants",
   listIn: "Courriers reçus",
   colDate: "Date",
@@ -104,6 +153,10 @@ const UI_FR: CourrierUiLabels = {
   subjectMissing: "Objet requis.",
   bodyMissing: "Rédigez le texte du courrier sortant.",
   scanMissing: "Joignez le scan du courrier reçu.",
+  placeMissing: "Lieu requis.",
+  recipientMissing: "Destinataire incomplet (titre, organisme, ville).",
+  accountRefMissing: "N° de compte requis.",
+  bankMissing: "Banque requise.",
 };
 
 const UI_AR: CourrierUiLabels = {
@@ -111,13 +164,19 @@ const UI_AR: CourrierUiLabels = {
   arabic: "العربية",
   french: "الفرنسية",
   date: "التاريخ",
-  bankOptional: "البنك (اختياري)",
+  placeRequired: "المكان *",
+  bankRequired: "البنك *",
+  recipientTitleRequired: "المستلم (الصفة) *",
+  recipientOrgRequired: "الجهة / البنك *",
+  recipientCityRequired: "المدينة *",
+  accountRefRequired: "مرجع رقم الحساب *",
   subjectRequired: "الموضوع *",
+  salutation: "التحية",
   bodyOut: "النص (كتابة فقط)",
   noteOptional: "ملاحظة (اختياري)",
   scanRequired: "مسح PDF / صورة *",
   helpOut:
-    "اكتب النص: كل فقرة تبدأ بمسافة بادئة. Enter = فقرة جديدة بنفس المسافة. الجداول: سطر لكل صف، الخلايا مفصولة بـ |. يُمنح الرقم عند الإرسال.",
+    "املأ الرأس (المكان، المستلم، الموضوع، الحساب) ثم النص. Enter = فقرة جديدة بمسافة بادئة. يُمنح رقم الإرسال عند الإرسال.",
   helpIn: "أرشف المراسلة الواردة: التاريخ، الموضوع، البنك، والمسح (PDF/صورة).",
   formNewOut: "صادر جديد",
   formNewIn: "وارد جديد (مسح)",
@@ -126,8 +185,9 @@ const UI_AR: CourrierUiLabels = {
   btnDraft: "مسودة",
   btnSend: "إرسال + رقم",
   btnArchive: "أرشفة",
-  refPending: "رقم الصادر : يُمنح عند الإرسال",
-  refLabel: "رقم الصادر",
+  refPending: "رقم الإرسال : يُمنح عند الإرسال",
+  refLabel: "رقم الإرسال",
+  envoiLabel: "رقم الإرسال",
   listOut: "المراسلات الصادرة",
   listIn: "المراسلات الواردة",
   colDate: "التاريخ",
@@ -141,6 +201,10 @@ const UI_AR: CourrierUiLabels = {
   subjectMissing: "الموضوع مطلوب.",
   bodyMissing: "اكتب نص المراسلة الصادرة.",
   scanMissing: "أرفق مسح المراسلة الواردة.",
+  placeMissing: "المكان مطلوب.",
+  recipientMissing: "المستلم غير مكتمل (الصفة، الجهة، المدينة).",
+  accountRefMissing: "رقم الحساب مطلوب.",
+  bankMissing: "البنك مطلوب.",
 };
 
 export function courrierUiLabels(lang: BanqueCourrierLang): CourrierUiLabels {
@@ -172,13 +236,6 @@ export function detectTextDir(text: string): TextDir {
   }
   if (arabic === 0 && latin === 0) return "ltr";
   return arabic >= latin ? "rtl" : "ltr";
-}
-
-function formatDateForDir(iso: string, dir: TextDir): string {
-  const fr = formatDateFrLong(iso);
-  if (dir !== "rtl" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return fr;
-  const [y, m, d] = iso.split("-");
-  return `${y}/${m}/${d}`;
 }
 
 /** Plain text → HTML. Each line = paragraph with first-line indent; « | » rows = table. */
@@ -257,6 +314,12 @@ export function renderBanqueCourrierSortantHtml(input: {
   docDate: string;
   subject: string;
   bodyText: string;
+  place?: string | null;
+  recipientTitle?: string | null;
+  recipientOrg?: string | null;
+  recipientCity?: string | null;
+  accountRef?: string | null;
+  salutation?: string | null;
   bankName?: string | null;
   origin?: string;
   lang?: BanqueCourrierLang;
@@ -267,18 +330,30 @@ export function renderBanqueCourrierSortantHtml(input: {
     `${origin}${COMPANY_LETTERHEAD_PATH}`;
   const subjectRaw = input.subject.trim() || (input.lang === "ar" ? "بدون موضوع" : "Sans objet");
   const subject = escapeHtml(subjectRaw);
-  const bank = (input.bankName ?? "").trim();
   const lang: BanqueCourrierLang =
     input.lang ?? (detectTextDir(`${subjectRaw}\n${input.bodyText}`) === "rtl" ? "ar" : "fr");
   const contentDir = langToDir(lang);
-  const body = courrierBodyToHtml(input.bodyText, contentDir);
-  const dateLabel = formatDateForDir(input.docDate, contentDir);
-  const ref = escapeHtml(input.refNo);
   const isRtl = contentDir === "rtl";
+  const body = courrierBodyToHtml(input.bodyText, contentDir);
+  const dateFr = formatDateFrLong(input.docDate);
+  const place = (input.place ?? COURRIER_DEFAULT_PLACE).trim() || COURRIER_DEFAULT_PLACE;
+  const recipientTitle = (input.recipientTitle ?? "").trim();
+  const recipientOrg =
+    (input.recipientOrg ?? "").trim() || (input.bankName ?? "").trim();
+  const recipientCity = (input.recipientCity ?? "").trim();
+  const accountRef = (input.accountRef ?? "").trim();
+  const salutation =
+    (input.salutation ?? "").trim() ||
+    defaultSalutation(lang, recipientTitle);
+  const ref = escapeHtml(input.refNo);
+
+  const lieuLine = isRtl
+    ? `${escapeHtml(place)} في : ${escapeHtml(dateFr)}`
+    : `${escapeHtml(place)} le : ${escapeHtml(dateFr)}`;
+  const envoiLabel = isRtl ? "رقم الإرسال" : "Envoi N°";
   const objetLabel = isRtl ? "الموضوع" : "Objet";
-  const dateLabelTxt = isRtl ? "التاريخ" : "Date";
-  const numLabel = isRtl ? "الرقم" : "N°";
-  const align = isRtl ? "right" : "left";
+  const refCompteLabel = isRtl ? "المرجع : رقم الحساب" : "Réf : Compte N°";
+  const toMark = isRtl ? "إلى" : "A";
 
   return `<!DOCTYPE html>
 <html lang="${lang}" dir="${contentDir}">
@@ -292,7 +367,7 @@ export function renderBanqueCourrierSortantHtml(input: {
       margin: 0;
       padding: 0;
       background: #fff;
-      color: #0f172a;
+      color: #000;
       font-family: "Times New Roman", Times, "Noto Naskh Arabic", "Traditional Arabic", serif;
       font-size: 14pt;
       line-height: 1.55;
@@ -312,41 +387,38 @@ export function renderBanqueCourrierSortantHtml(input: {
       top: 48mm;
       left: 18mm;
       right: 18mm;
-      bottom: 48mm;
+      bottom: 40mm;
       overflow: hidden;
-      direction: ${contentDir};
-      text-align: ${align};
     }
-    .meta {
-      display: flex;
-      flex-direction: ${isRtl ? "row-reverse" : "row"};
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 14px;
-      font-size: 14pt;
-      direction: ltr;
-      unicode-bidi: isolate;
+    .lieu {
+      text-align: right;
+      margin: 0 0 18px;
     }
-    .meta strong { font-weight: 700; }
-    .bank {
-      margin: 0 0 10px;
-      font-size: 14pt;
-      color: #1e3a5f;
-      font-weight: 700;
+    .destinataire {
+      width: 48%;
+      margin-${isRtl ? "right" : "left"}: auto;
+      text-align: center;
+      margin-bottom: 22px;
+      line-height: 1.35;
     }
-    .subject {
-      margin: 0 0 16px;
-      font-size: 14pt;
-      font-weight: 800;
+    .destinataire .a { font-weight: 700; }
+    .destinataire .org,
+    .destinataire .city { font-weight: 700; }
+    .refs {
+      text-align: ${isRtl ? "right" : "left"};
+      margin: 0 0 18px;
     }
-    .subject span { font-weight: 600; }
+    .refs div { margin: 0 0 4px; }
+    .refs .lbl { font-weight: 700; }
+    .salutation {
+      text-align: ${isRtl ? "right" : "left"};
+      margin: 0 0 14px;
+    }
     .body p {
       margin: 0 0 10px;
       text-align: justify;
     }
-    .body p.para {
-      text-indent: 1.25cm;
-    }
+    .body p.para { text-indent: 1.25cm; }
     .body p.empty { color: #94a3b8; text-indent: 0; }
     .courrier-table {
       width: 100%;
@@ -368,12 +440,19 @@ export function renderBanqueCourrierSortantHtml(input: {
 <body>
   <div class="page">
     <div class="content">
-      <div class="meta">
-        <div>${numLabel} <strong>${ref}</strong></div>
-        <div>${dateLabelTxt} : <strong>${escapeHtml(dateLabel)}</strong></div>
+      <div class="lieu">${lieuLine}</div>
+      <div class="destinataire">
+        <div class="a">${toMark}</div>
+        ${recipientTitle ? `<div>${escapeHtml(recipientTitle)}</div>` : ""}
+        ${recipientOrg ? `<div class="org">${escapeHtml(recipientOrg)}</div>` : ""}
+        ${recipientCity ? `<div class="city">${escapeHtml(recipientCity)}</div>` : ""}
       </div>
-      ${bank ? `<div class="bank" dir="auto">${escapeHtml(bank)}</div>` : ""}
-      <div class="subject" dir="${contentDir}">${objetLabel} : <span>${subject}</span></div>
+      <div class="refs">
+        <div><span class="lbl">${envoiLabel} :</span> ${ref}</div>
+        <div><span class="lbl">${objetLabel} :</span> ${subject}</div>
+        <div><span class="lbl">${refCompteLabel} :</span> ${escapeHtml(accountRef || "—")}</div>
+      </div>
+      <div class="salutation">${escapeHtml(salutation)}</div>
       <div class="body">${body}</div>
     </div>
   </div>
