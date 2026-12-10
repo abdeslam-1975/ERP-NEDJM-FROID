@@ -234,6 +234,38 @@
   grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
   gap: 14px;
 }
+.banque-app .courrier-lang-toggle {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.banque-app .courrier-lang-btn {
+  flex: 1;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.banque-app .courrier-lang-btn.active {
+  border-color: #1e3a5f;
+  background: #1e3a5f;
+  color: #fff;
+}
+.banque-app .courrier-lang-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #1e3a5f;
+  background: #e2e8f0;
+  border-radius: 4px;
+  padding: 1px 5px;
+  margin-inline-end: 4px;
+  vertical-align: middle;
+}
 .banque-app .courrier-help {
   font-size: 12px;
   color: #64748b;

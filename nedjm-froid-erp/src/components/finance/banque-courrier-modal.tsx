@@ -8,7 +8,13 @@ import {
   listBanqueCourriers,
   saveBanqueCourrier,
 } from "@/lib/actions/banque-courrier";
-import type { BanqueCourrier, BanqueCourrierDirection } from "@/lib/banque/courrier";
+import {
+  courrierUiLabels,
+  langToDir,
+  type BanqueCourrier,
+  type BanqueCourrierDirection,
+  type BanqueCourrierLang,
+} from "@/lib/banque/courrier";
 import { uploadBanqueCourrierScan } from "@/lib/banque/courrier-upload";
 
 type AccountOpt = { id: string; name: string };
@@ -32,6 +38,7 @@ export function BanqueCourrierModal({
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<BanqueCourrier | null>(null);
   const [form, setForm] = useState({
+    lang: "fr" as BanqueCourrierLang,
     account_id: "",
     doc_date: today,
     subject: "",
@@ -40,6 +47,9 @@ export function BanqueCourrierModal({
     scan_name: "",
   });
   const [scanFile, setScanFile] = useState<File | null>(null);
+  const ui = courrierUiLabels(form.lang);
+  const formDir = langToDir(form.lang);
+  const formAlign = form.lang === "ar" ? "right" : "left";
 
   function reload(direction = tab) {
     setLoading(true);
@@ -63,6 +73,7 @@ export function BanqueCourrierModal({
     setEditing(null);
     setScanFile(null);
     setForm({
+      lang: "fr",
       account_id: "",
       doc_date: today,
       subject: "",
@@ -80,6 +91,7 @@ export function BanqueCourrierModal({
     setEditing(row);
     setScanFile(null);
     setForm({
+      lang: row.lang,
       account_id: row.account_id ?? "",
       doc_date: row.doc_date,
       subject: row.subject,
@@ -106,6 +118,7 @@ export function BanqueCourrierModal({
         const result = await saveBanqueCourrier({
           id: editing?.id,
           direction: tab,
+          lang: form.lang,
           account_id: form.account_id || null,
           doc_date: form.doc_date,
           subject: form.subject,
@@ -121,11 +134,19 @@ export function BanqueCourrierModal({
         onNotify(
           tab === "OUT"
             ? finalize
-              ? `Courrier sortant enregistré — N° ${result.data.ref_no}`
-              : "Brouillon sortant enregistré."
+              ? form.lang === "ar"
+                ? `تم تسجيل الصادر — رقم ${result.data.ref_no}`
+                : `Courrier sortant enregistré — N° ${result.data.ref_no}`
+              : form.lang === "ar"
+                ? "تم حفظ المسودة الصادرة."
+                : "Brouillon sortant enregistré."
             : finalize
-              ? "Courrier reçu archivé."
-              : "Brouillon reçu enregistré.",
+              ? form.lang === "ar"
+                ? "تم أرشفة الوارد."
+                : "Courrier reçu archivé."
+              : form.lang === "ar"
+                ? "تم حفظ مسودة الوارد."
+                : "Brouillon reçu enregistré.",
           null,
         );
         resetForm();
@@ -137,14 +158,16 @@ export function BanqueCourrierModal({
   }
 
   function remove(row: BanqueCourrier) {
-    if (!window.confirm("Supprimer ce courrier ?")) return;
+    if (!window.confirm(form.lang === "ar" ? "حذف هذه المراسلة ؟" : "Supprimer ce courrier ?")) {
+      return;
+    }
     startTransition(async () => {
       const res = await deleteBanqueCourrier(row.id);
       if (!res.ok) {
         onNotify(null, res.error);
         return;
       }
-      onNotify("Courrier supprimé.", null);
+      onNotify(form.lang === "ar" ? "تم الحذف." : "Courrier supprimé.", null);
       if (editing?.id === row.id) resetForm();
       reload(tab);
     });
@@ -219,29 +242,49 @@ export function BanqueCourrierModal({
         </div>
         <div className="modal-body courrier-body">
           <div className="courrier-layout">
-            <div className="courrier-form admin-card" style={{ textAlign: "left" }}>
-              <h6 style={{ textAlign: "left", marginTop: 0 }}>
-                {editing ? "Modifier" : tab === "OUT" ? "Nouveau sortant" : "Nouveau reçu (scan)"}
+            <div
+              className="courrier-form admin-card"
+              dir={formDir}
+              style={{ textAlign: formAlign }}
+            >
+              <h6 style={{ textAlign: formAlign, marginTop: 0 }}>
+                {editing
+                  ? ui.formEdit
+                  : tab === "OUT"
+                    ? ui.formNewOut
+                    : ui.formNewIn}
               </h6>
-              {tab === "OUT" ? (
-                <p className="courrier-help">
-                  Écrivez seulement le texte. Le N° de sortant est attribué automatiquement à
-                  l&apos;envoi. Tables : une ligne par rangée, cellules séparées par{" "}
-                  <code>|</code>.
-                </p>
-              ) : (
-                <p className="courrier-help">
-                  Archivez le courrier reçu : date, objet, banque, et scan (PDF/image).
-                </p>
-              )}
-              <label className="form-label">Date</label>
+
+              <label className="form-label">{ui.language} *</label>
+              <div className="courrier-lang-toggle" role="group" aria-label={ui.language}>
+                <button
+                  type="button"
+                  className={`courrier-lang-btn${form.lang === "ar" ? " active" : ""}`}
+                  disabled={pending || !canWrite}
+                  onClick={() => setForm((f) => ({ ...f, lang: "ar" }))}
+                >
+                  {ui.arabic}
+                </button>
+                <button
+                  type="button"
+                  className={`courrier-lang-btn${form.lang === "fr" ? " active" : ""}`}
+                  disabled={pending || !canWrite}
+                  onClick={() => setForm((f) => ({ ...f, lang: "fr" }))}
+                >
+                  {ui.french}
+                </button>
+              </div>
+
+              <p className="courrier-help">{tab === "OUT" ? ui.helpOut : ui.helpIn}</p>
+
+              <label className="form-label">{ui.date}</label>
               <input
                 type="date"
                 value={form.doc_date}
                 disabled={pending || !canWrite}
                 onChange={(e) => setForm((f) => ({ ...f, doc_date: e.target.value }))}
               />
-              <label className="form-label">Banque (optionnel)</label>
+              <label className="form-label">{ui.bankOptional}</label>
               <select
                 value={form.account_id}
                 disabled={pending || !canWrite}
@@ -255,43 +298,60 @@ export function BanqueCourrierModal({
                   </option>
                 ))}
               </select>
-              <label className="form-label">Objet *</label>
+              <label className="form-label">{ui.subjectRequired}</label>
               <input
                 value={form.subject}
                 disabled={pending || !canWrite}
-                placeholder="Objet du courrier"
+                placeholder={form.lang === "ar" ? "الموضوع" : "Objet"}
+                dir={formDir}
+                style={{ textAlign: formAlign }}
                 onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
               />
               {tab === "OUT" ? (
                 <>
-                  <label className="form-label">Texte (écriture seule)</label>
+                  <label className="form-label">{ui.bodyOut}</label>
                   <textarea
                     value={form.body_text}
                     disabled={pending || !canWrite}
                     rows={12}
-                    style={{ width: "100%", marginBottom: 10, fontFamily: "inherit" }}
-                    placeholder={"Madame, Monsieur,\n\n...\n\nCol A | Col B\n1 000,00 | 2"}
+                    dir={formDir}
+                    style={{
+                      width: "100%",
+                      marginBottom: 10,
+                      fontFamily: "inherit",
+                      textAlign: formAlign,
+                    }}
+                    placeholder={
+                      form.lang === "ar"
+                        ? "السيد المدير المحترم،\n\nتحية طيبة وبعد،\n\nعمود أ | عمود ب\n1 000,00 | 2"
+                        : "Madame, Monsieur,\n\n...\n\nCol A | Col B\n1 000,00 | 2"
+                    }
                     onChange={(e) => setForm((f) => ({ ...f, body_text: e.target.value }))}
                   />
                   {editing?.ref_no ? (
                     <div className="courrier-ref">
-                      N° sortant : <strong>{editing.ref_no}</strong>
+                      {ui.refLabel} : <strong>{editing.ref_no}</strong>
                     </div>
                   ) : (
-                    <div className="courrier-ref muted">N° sortant : attribué à l&apos;envoi</div>
+                    <div className="courrier-ref muted">{ui.refPending}</div>
                   )}
                 </>
               ) : (
                 <>
-                  <label className="form-label">Note (optionnel)</label>
+                  <label className="form-label">{ui.noteOptional}</label>
                   <textarea
                     value={form.body_text}
                     disabled={pending || !canWrite}
                     rows={4}
-                    style={{ width: "100%", marginBottom: 10 }}
+                    dir={formDir}
+                    style={{
+                      width: "100%",
+                      marginBottom: 10,
+                      textAlign: formAlign,
+                    }}
                     onChange={(e) => setForm((f) => ({ ...f, body_text: e.target.value }))}
                   />
-                  <label className="form-label">Scan PDF / image *</label>
+                  <label className="form-label">{ui.scanRequired}</label>
                   <input
                     type="file"
                     accept="application/pdf,image/*"
@@ -300,7 +360,7 @@ export function BanqueCourrierModal({
                   />
                   {(scanFile || form.scan_name) && (
                     <div className="courrier-ref muted" style={{ marginTop: 6 }}>
-                      Fichier : {scanFile?.name || form.scan_name}
+                      {scanFile?.name || form.scan_name}
                     </div>
                   )}
                 </>
@@ -312,7 +372,7 @@ export function BanqueCourrierModal({
                   disabled={pending}
                   onClick={openNew}
                 >
-                  Nouveau
+                  {ui.btnNew}
                 </button>
                 <button
                   type="button"
@@ -320,7 +380,7 @@ export function BanqueCourrierModal({
                   disabled={pending || !canWrite}
                   onClick={() => save(false)}
                 >
-                  Brouillon
+                  {ui.btnDraft}
                 </button>
                 <button
                   type="button"
@@ -329,29 +389,29 @@ export function BanqueCourrierModal({
                   disabled={pending || !canWrite}
                   onClick={() => save(true)}
                 >
-                  {tab === "OUT" ? "Envoyer + N°" : "Archiver"}
+                  {tab === "OUT" ? ui.btnSend : ui.btnArchive}
                 </button>
               </div>
             </div>
 
             <div className="courrier-list admin-card" style={{ padding: 0, overflow: "hidden" }}>
               <div className="courrier-list-head">
-                {tab === "OUT" ? "Courriers sortants" : "Courriers reçus"} ({rows.length})
+                {tab === "OUT" ? ui.listOut : ui.listIn} ({rows.length})
               </div>
               {loading ? (
-                <div style={{ padding: 16, color: "#94a3b8" }}>Chargement...</div>
+                <div style={{ padding: 16, color: "#94a3b8" }}>{ui.loading}</div>
               ) : rows.length === 0 ? (
-                <div style={{ padding: 16, color: "#94a3b8" }}>Aucun courrier</div>
+                <div style={{ padding: 16, color: "#94a3b8" }}>{ui.emptyList}</div>
               ) : (
                 <div className="courrier-list-scroll">
                   <table className="admin-table">
                     <thead>
                       <tr>
-                        <th>Date</th>
-                        <th>{tab === "OUT" ? "N°" : "Scan"}</th>
-                        <th>Objet</th>
-                        <th>Banque</th>
-                        <th>Statut</th>
+                        <th>{ui.colDate}</th>
+                        <th>{tab === "OUT" ? ui.colRef : ui.colScan}</th>
+                        <th>{ui.colSubject}</th>
+                        <th>{ui.colBank}</th>
+                        <th>{ui.colStatus}</th>
                         <th></th>
                       </tr>
                     </thead>
@@ -375,7 +435,13 @@ export function BanqueCourrierModal({
                               "—"
                             )}
                           </td>
-                          <td style={{ textAlign: "left" }}>{r.subject}</td>
+                          <td
+                            dir={langToDir(r.lang)}
+                            style={{ textAlign: r.lang === "ar" ? "right" : "left" }}
+                          >
+                            <span className="courrier-lang-badge">{r.lang.toUpperCase()}</span>{" "}
+                            {r.subject}
+                          </td>
                           <td>{r.account_name || "—"}</td>
                           <td>{r.status}</td>
                           <td style={{ whiteSpace: "nowrap" }}>
