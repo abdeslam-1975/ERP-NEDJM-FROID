@@ -275,8 +275,8 @@ export function renderBanqueCourrierSortantHtml(input: {
       padding: 0;
       background: #fff;
       color: #0f172a;
-      font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif;
-      font-size: 12.5pt;
+      font-family: "Times New Roman", Times, "Noto Naskh Arabic", "Traditional Arabic", serif;
+      font-size: 14pt;
       line-height: 1.55;
       font-variant-numeric: tabular-nums lining-nums;
       -webkit-print-color-adjust: exact;
@@ -305,20 +305,20 @@ export function renderBanqueCourrierSortantHtml(input: {
       justify-content: space-between;
       gap: 16px;
       margin-bottom: 14px;
-      font-size: 11.5pt;
+      font-size: 14pt;
       direction: ltr;
       unicode-bidi: isolate;
     }
     .meta strong { font-weight: 700; }
     .bank {
       margin: 0 0 10px;
-      font-size: 11.5pt;
+      font-size: 14pt;
       color: #1e3a5f;
       font-weight: 700;
     }
     .subject {
       margin: 0 0 16px;
-      font-size: 13pt;
+      font-size: 14pt;
       font-weight: 800;
     }
     .subject span { font-weight: 600; }
@@ -328,7 +328,7 @@ export function renderBanqueCourrierSortantHtml(input: {
       width: 100%;
       border-collapse: collapse;
       margin: 10px 0 14px;
-      font-size: 11pt;
+      font-size: 14pt;
       font-variant-numeric: tabular-nums;
     }
     .courrier-table td {

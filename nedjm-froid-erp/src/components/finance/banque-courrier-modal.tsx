@@ -318,7 +318,6 @@ export function BanqueCourrierModal({
                     style={{
                       width: "100%",
                       marginBottom: 10,
-                      fontFamily: "inherit",
                       textAlign: formAlign,
                     }}
                     placeholder={
