@@ -13,7 +13,11 @@ import type {
   BanqueCourrierDirection,
   BanqueCourrierStatus,
 } from "@/lib/banque/courrier";
-import { renderBanqueCourrierSortantHtml } from "@/lib/banque/courrier";
+import {
+  courrierUiLabels,
+  parseBanqueCourrierLang,
+  renderBanqueCourrierSortantHtml,
+} from "@/lib/banque/courrier";
 import { companyLetterheadUrl } from "@/lib/hr/company-letterhead";
 import { createClient } from "@/lib/supabase/server";
 
@@ -61,6 +65,7 @@ function mapRow(row: Record<string, unknown>, accountName?: string | null): Banq
     account_name: accountName ?? null,
     ref_no: (row.ref_no as string | null) ?? null,
     doc_date: String(row.doc_date),
+    lang: parseBanqueCourrierLang(row.lang),
     subject: String(row.subject ?? ""),
     body_text: String(row.body_text ?? ""),
     scan_url: (row.scan_url as string | null) ?? null,
@@ -79,7 +84,7 @@ export async function listBanqueCourriers(
   const { data, error } = await supabase
     .from("fin_bank_courriers")
     .select(
-      "id, direction, account_id, ref_no, doc_date, subject, body_text, scan_url, scan_name, status, created_at, updated_at",
+      "id, direction, account_id, ref_no, doc_date, lang, subject, body_text, scan_url, scan_name, status, created_at, updated_at",
     )
     .eq("direction", direction)
     .order("doc_date", { ascending: false })
@@ -127,6 +132,7 @@ export async function listBanqueCourriers(
 export async function saveBanqueCourrier(input: {
   id?: string | null;
   direction: BanqueCourrierDirection;
+  lang?: string | null;
   account_id?: string | null;
   doc_date: string;
   subject: string;
@@ -140,8 +146,10 @@ export async function saveBanqueCourrier(input: {
     return fail("Direction invalide.");
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.doc_date)) return fail("Date invalide.");
+  const lang = parseBanqueCourrierLang(input.lang);
+  const labels = courrierUiLabels(lang);
   const subject = String(input.subject ?? "").trim();
-  if (!subject) return fail("Objet requis.");
+  if (!subject) return fail(labels.subjectMissing);
   const body = String(input.body_text ?? "");
   const accountId =
     input.account_id && /^[0-9a-f-]{36}$/i.test(input.account_id) ? input.account_id : null;
@@ -180,12 +188,13 @@ export async function saveBanqueCourrier(input: {
   if (input.direction === "IN") {
     const scanUrl = (input.scan_url ?? (existing?.scan_url as string | null) ?? null)?.trim() || null;
     const scanName = String(input.scan_name ?? existing?.scan_name ?? "").trim();
-    if (input.finalize && !scanUrl) return fail("Joignez le scan du courrier reçu.");
+    if (input.finalize && !scanUrl) return fail(labels.scanMissing);
     const status: BanqueCourrierStatus = input.finalize ? "RECEIVED" : "DRAFT";
     const payload = {
       direction: "IN" as const,
       account_id: accountId,
       doc_date: input.doc_date,
+      lang,
       subject,
       body_text: body,
       scan_url: scanUrl,
@@ -219,7 +228,7 @@ export async function saveBanqueCourrier(input: {
   let refNo = (existing?.ref_no as string | null) ?? null;
   let status: BanqueCourrierStatus = (existing?.status as BanqueCourrierStatus) ?? "DRAFT";
   if (input.finalize) {
-    if (!body.trim()) return fail("Rédigez le texte du courrier sortant.");
+    if (!body.trim()) return fail(labels.bodyMissing);
     if (!refNo) {
       const { data: nextNo, error: noErr } = await supabase.rpc("fin_bank_next_courrier_out_no");
       if (noErr) {
@@ -240,6 +249,7 @@ export async function saveBanqueCourrier(input: {
     account_id: accountId,
     ref_no: refNo,
     doc_date: input.doc_date,
+    lang,
     subject,
     body_text: body,
     scan_url: null,
@@ -339,7 +349,7 @@ export async function getBanqueCourrierPrintHtml(
   const { data, error } = await supabase
     .from("fin_bank_courriers")
     .select(
-      "id, direction, account_id, ref_no, doc_date, subject, body_text, status",
+      "id, direction, account_id, ref_no, doc_date, lang, subject, body_text, status",
     )
     .eq("id", courrierId)
     .maybeSingle();
@@ -365,6 +375,7 @@ export async function getBanqueCourrierPrintHtml(
     subject: String(data.subject ?? ""),
     bodyText: String(data.body_text ?? ""),
     bankName,
+    lang: parseBanqueCourrierLang(data.lang),
   });
   return { ok: true, data: { html } };
 }
