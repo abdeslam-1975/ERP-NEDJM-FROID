@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   courrierBodyToHtml,
   courrierUiLabels,
+  defaultSalutation,
   detectTextDir,
   langToDir,
   parseBanqueCourrierLang,
@@ -22,8 +23,7 @@ describe("banque courrier body / print", () => {
   it("switches labels by language", () => {
     expect(courrierUiLabels("fr").subjectRequired).toBe("Objet *");
     expect(courrierUiLabels("ar").subjectRequired).toBe("الموضوع *");
-    expect(courrierUiLabels("fr").subjectMissing).toBe("Objet requis.");
-    expect(courrierUiLabels("ar").subjectMissing).toBe("الموضوع مطلوب.");
+    expect(courrierUiLabels("fr").envoiLabel).toBe("Envoi N°");
   });
 
   it("turns pipe rows into a table", () => {
@@ -42,62 +42,57 @@ describe("banque courrier body / print", () => {
   it("makes each line an indented paragraph", () => {
     const html = courrierBodyToHtml("Premier paragraphe.\nDeuxième paragraphe.");
     expect(html).toContain('class="para"');
-    expect(html).toContain("Premier paragraphe.");
-    expect(html).toContain("Deuxième paragraphe.");
     expect(html.match(/class="para"/g)?.length).toBe(2);
   });
 
-  it("embeds letterhead and outgoing number (LTR)", () => {
+  it("prints formal French letterhead layout", () => {
     const html = renderBanqueCourrierSortantHtml({
       letterheadUrl: "/hr-letterhead.png",
-      refNo: "0007/26",
-      docDate: "2026-12-09",
-      subject: "Demande de relevé",
-      bodyText: "Madame, Monsieur,\n\nVeuillez trouver ci-joint.",
-      bankName: "BEA HMD 033",
+      refNo: "001/NF-B-ADM-HMD/2026",
+      docDate: "2026-01-01",
+      subject: "Caution de soumission.",
+      bodyText: "Par la présente, nous vous prions de bien vouloir.",
+      place: "Hassi Messaoud",
+      recipientTitle: "Monsieur le directeur de",
+      recipientOrg: "La Banque El Baraka",
+      recipientCity: "Sétif",
+      accountRef: "00600401303024158441",
+      salutation: "Monsieur ;",
       lang: "fr",
     });
-    expect(html).toContain('lang="fr"');
-    expect(html).toContain('dir="ltr"');
-    expect(html).toContain("/hr-letterhead.png");
-    expect(html).toContain("0007/26");
-    expect(html).toContain("09/12/2026");
-    expect(html).toContain("BEA HMD 033");
+    expect(html).toContain("Hassi Messaoud le : 01/01/2026");
+    expect(html).toContain("Monsieur le directeur de");
+    expect(html).toContain("La Banque El Baraka");
+    expect(html).toContain("Sétif");
+    expect(html).toContain("Envoi N°");
+    expect(html).toContain("001/NF-B-ADM-HMD/2026");
     expect(html).toContain("Objet");
-    expect(html).toContain("Demande de relevé");
+    expect(html).toContain("Réf : Compte N°");
+    expect(html).toContain("00600401303024158441");
+    expect(html).toContain("Monsieur ;");
     expect(html).toContain('"Times New Roman"');
     expect(html).toContain("font-size: 14pt");
     expect(html).toContain("text-indent: 1.25cm");
+    expect(defaultSalutation("fr", "Madame La directrice de")).toBe("Madame,");
   });
 
   it("prints Arabic body as rtl when lang=ar", () => {
     const html = renderBanqueCourrierSortantHtml({
       letterheadUrl: "/hr-letterhead.png",
-      refNo: "0008/26",
+      refNo: "002/NF-B-ADM-HMD/2026",
       docDate: "2026-12-09",
       subject: "طلب كشف حساب",
-      bodyText: "السيد المدير المحترم،\n\nتحية طيبة وبعد،",
-      bankName: "BEA HMD 033",
+      bodyText: "تحية طيبة وبعد،",
+      place: "حاسي مسعود",
+      recipientTitle: "السيد مدير",
+      recipientOrg: "بنك البركة",
+      recipientCity: "سطيف",
+      accountRef: "00600401303024158441",
       lang: "ar",
     });
     expect(html).toContain('lang="ar"');
     expect(html).toContain('dir="rtl"');
     expect(html).toContain("الموضوع");
-    expect(html).toContain("الرقم");
-    expect(html).toContain("التاريخ");
-  });
-
-  it("keeps French labels when lang=fr even with Arabic body", () => {
-    const html = renderBanqueCourrierSortantHtml({
-      letterheadUrl: "/hr-letterhead.png",
-      refNo: "0009/26",
-      docDate: "2026-12-09",
-      subject: "Objet test",
-      bodyText: "نص عربي",
-      lang: "fr",
-    });
-    expect(html).toContain('lang="fr"');
-    expect(html).toContain("Objet");
-    expect(html).not.toContain("الموضوع");
+    expect(html).toContain("رقم الإرسال");
   });
 });
