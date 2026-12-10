@@ -379,9 +379,13 @@ export function renderBanqueCourrierSortantHtml(input: {
       margin: 0 auto;
       position: relative;
       overflow: hidden;
-      background: #fff url("${letterhead.replace(/"/g, "%22")}") center top / 100% 100% no-repeat;
+      background: #fff;
       page-break-after: always;
       break-after: page;
+    }
+    /* Tête de lettre uniquement page 1 ; pages suivantes blanches. */
+    .sheet.first {
+      background: #fff url("${letterhead.replace(/"/g, "%22")}") center top / 100% 100% no-repeat;
     }
     .sheet:last-child {
       page-break-after: auto;
@@ -392,18 +396,23 @@ export function renderBanqueCourrierSortantHtml(input: {
       top: 36mm;
       left: 18mm;
       right: 18mm;
-      bottom: 48mm;
+      bottom: 36mm;
       overflow: hidden;
+    }
+    .sheet.cont .sheet-inner {
+      top: 22mm;
+      bottom: 28mm;
     }
     .page-num {
       position: absolute;
-      bottom: 26mm;
+      bottom: 14mm;
       left: 0;
       right: 0;
       text-align: center;
       font-size: 10pt;
       color: #334155;
     }
+    .sheet.first .page-num { bottom: 22mm; }
     /* Date + destinataire : colonne droite, destinataire centré sous la date. */
     .header-right {
       width: fit-content;
@@ -447,8 +456,8 @@ export function renderBanqueCourrierSortantHtml(input: {
     .body p.empty,
     .sheet-inner > p.empty { color: #94a3b8; text-indent: 0; margin-bottom: 0; }
     .signature {
-      margin-top: 12px;
-      min-height: 28mm;
+      margin-top: 10mm;
+      min-height: 0;
       page-break-inside: avoid;
       break-inside: avoid;
       text-align: ${isRtl ? "left" : "right"};
@@ -457,10 +466,12 @@ export function renderBanqueCourrierSortantHtml(input: {
     .signature .sig-label {
       font-size: 11pt;
       font-weight: 700;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
+    /* Espace cachet/signature modéré (~3–4 cm), pas une demi-page. */
     .signature .sig-box {
-      min-height: 22mm;
+      min-height: 28mm;
+      height: 28mm;
     }
     .courrier-table {
       width: 100%;
@@ -515,7 +526,11 @@ export function renderBanqueCourrierSortantHtml(input: {
     if (!source || !pagesRoot) return;
     try {
       var MM = 96 / 25.4;
-      var maxH = Math.floor(213 * MM); /* 297 - 36 - 48 */
+      var maxHFirst = Math.floor(225 * MM); /* 297 - 36 - 36 */
+      var maxHCont = Math.floor(247 * MM); /* 297 - 22 - 28, page blanche */
+      function pageMaxH() {
+        return pages.length === 0 ? maxHFirst : maxHCont;
+      }
       var raw = Array.prototype.slice.call(source.children);
       var nodes = [];
       for (var r = 0; r < raw.length; r++) {
@@ -553,7 +568,7 @@ export function renderBanqueCourrierSortantHtml(input: {
       for (var i = 0; i < nodes.length; i++) {
         var node = nodes[i];
         cur.appendChild(node);
-        if (cur.scrollHeight <= maxH) continue;
+        if (cur.scrollHeight <= pageMaxH()) continue;
         cur.removeChild(node);
         if (isSignature(node) && cur.childNodes.length > 0) {
           /* Emporter au moins le dernier paragraphe avec la signature (évite page orpheline). */
@@ -586,7 +601,7 @@ export function renderBanqueCourrierSortantHtml(input: {
       var total = pages.length;
       for (var p = 0; p < total; p++) {
         var sheet = document.createElement("div");
-        sheet.className = "sheet";
+        sheet.className = p === 0 ? "sheet first" : "sheet cont";
         var inner = document.createElement("div");
         inner.className = "sheet-inner";
         inner.appendChild(pages[p]);
