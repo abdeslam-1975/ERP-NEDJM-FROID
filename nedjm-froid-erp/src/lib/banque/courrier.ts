@@ -389,7 +389,7 @@ export function renderBanqueCourrierSortantHtml(input: {
     }
     .sheet-inner {
       position: absolute;
-      top: 32mm;
+      top: 36mm;
       left: 18mm;
       right: 18mm;
       bottom: 48mm;
@@ -404,17 +404,21 @@ export function renderBanqueCourrierSortantHtml(input: {
       font-size: 10pt;
       color: #334155;
     }
-    .lieu {
-      text-align: right;
-      margin: 0 0 10px;
-    }
-    /* Bloc destinataire à droite : toutes les lignes se terminent sur la même verticale. */
-    .destinataire {
-      width: 55%;
-      max-width: 95mm;
+    /* Date + destinataire : colonne droite, destinataire centré sous la date. */
+    .header-right {
+      width: fit-content;
+      max-width: 58%;
       margin-${isRtl ? "right" : "left"}: auto;
-      text-align: ${isRtl ? "left" : "right"};
       margin-bottom: 14px;
+      text-align: center;
+    }
+    .lieu {
+      text-align: center;
+      margin: 4mm 0 8px;
+      white-space: nowrap;
+    }
+    .destinataire {
+      text-align: center;
       line-height: 1.3;
     }
     .destinataire .a { font-weight: 700; }
@@ -424,6 +428,7 @@ export function renderBanqueCourrierSortantHtml(input: {
       text-align: ${isRtl ? "right" : "left"};
       margin: 0 0 20px;
       line-height: 1.3;
+      clear: both;
     }
     .refs div { margin: 0 0 2px; }
     .refs .lbl { font-weight: 700; }
@@ -431,16 +436,19 @@ export function renderBanqueCourrierSortantHtml(input: {
       text-align: ${isRtl ? "right" : "left"};
       margin: 0 0 10px;
     }
-    .body p {
+    .body p,
+    .sheet-inner > p.para {
       margin: 0 0 12px;
       text-align: justify;
       line-height: 1.28;
     }
-    .body p.para { text-indent: 1.25cm; }
-    .body p.empty { color: #94a3b8; text-indent: 0; margin-bottom: 0; }
+    .body p.para,
+    .sheet-inner > p.para { text-indent: 1.25cm; }
+    .body p.empty,
+    .sheet-inner > p.empty { color: #94a3b8; text-indent: 0; margin-bottom: 0; }
     .signature {
-      margin-top: 14px;
-      min-height: 32mm;
+      margin-top: 12px;
+      min-height: 28mm;
       page-break-inside: avoid;
       break-inside: avoid;
       text-align: ${isRtl ? "left" : "right"};
@@ -452,7 +460,7 @@ export function renderBanqueCourrierSortantHtml(input: {
       margin-bottom: 4px;
     }
     .signature .sig-box {
-      min-height: 26mm;
+      min-height: 22mm;
     }
     .courrier-table {
       width: 100%;
@@ -474,12 +482,14 @@ export function renderBanqueCourrierSortantHtml(input: {
 </head>
 <body>
   <div id="source">
-    <div class="lieu">${lieuLine}</div>
-    <div class="destinataire">
-      <div class="a">${toMark}</div>
-      ${recipientTitle ? `<div>${escapeHtml(recipientTitle)}</div>` : ""}
-      ${recipientOrg ? `<div class="org">${escapeHtml(recipientOrg)}</div>` : ""}
-      ${recipientCity ? `<div class="city">${escapeHtml(recipientCity)}</div>` : ""}
+    <div class="header-right">
+      <div class="lieu">${lieuLine}</div>
+      <div class="destinataire">
+        <div class="a">${toMark}</div>
+        ${recipientTitle ? `<div>${escapeHtml(recipientTitle)}</div>` : ""}
+        ${recipientOrg ? `<div class="org">${escapeHtml(recipientOrg)}</div>` : ""}
+        ${recipientCity ? `<div class="city">${escapeHtml(recipientCity)}</div>` : ""}
+      </div>
     </div>
     <div class="refs">
       <div><span class="lbl">${envoiLabel} :</span> ${ref}</div>
@@ -500,19 +510,59 @@ export function renderBanqueCourrierSortantHtml(input: {
     var pagesRoot = document.getElementById("pages");
     if (!source || !pagesRoot) return;
     var MM = 96 / 25.4;
-    var maxH = Math.floor(217 * MM); /* 297 - 32 - 48 */
-    var nodes = Array.prototype.slice.call(source.children);
+    var maxH = Math.floor(213 * MM); /* 297 - 36 - 48 */
+    var raw = Array.prototype.slice.call(source.children);
+    var nodes = [];
+    for (var r = 0; r < raw.length; r++) {
+      var child = raw[r];
+      if (child.classList && child.classList.contains("body")) {
+        while (child.firstChild) nodes.push(child.firstChild);
+      } else {
+        nodes.push(child);
+      }
+    }
     var host = document.createElement("div");
     host.style.cssText = "position:absolute;left:-10000px;top:0;width:174mm;visibility:hidden;";
     document.body.appendChild(host);
     var pages = [];
     var cur = document.createElement("div");
     host.appendChild(cur);
+    function isHeaderish(el) {
+      if (!el || !el.classList) return false;
+      return el.classList.contains("header-right")
+        || el.classList.contains("refs")
+        || el.classList.contains("salutation");
+    }
+    function isSignature(el) {
+      return !!(el && el.classList && el.classList.contains("signature"));
+    }
+    function onlySignature(page) {
+      var kids = page.children;
+      if (!kids || kids.length === 0) return true;
+      for (var k = 0; k < kids.length; k++) {
+        if (!isSignature(kids[k])) return false;
+      }
+      return true;
+    }
     for (var i = 0; i < nodes.length; i++) {
       var node = nodes[i];
       cur.appendChild(node);
       if (cur.scrollHeight <= maxH) continue;
       cur.removeChild(node);
+      if (isSignature(node) && cur.childNodes.length > 0) {
+        /* Emporter au moins le dernier paragraphe avec la signature (évite page orpheline). */
+        var carry = [node];
+        if (cur.lastChild && !isHeaderish(cur.lastChild)) {
+          carry.unshift(cur.removeChild(cur.lastChild));
+        }
+        if (cur.childNodes.length > 0) {
+          pages.push(cur);
+          cur = document.createElement("div");
+          host.appendChild(cur);
+        }
+        for (var c = 0; c < carry.length; c++) cur.appendChild(carry[c]);
+        continue;
+      }
       if (cur.childNodes.length > 0) {
         pages.push(cur);
         cur = document.createElement("div");
@@ -521,6 +571,11 @@ export function renderBanqueCourrierSortantHtml(input: {
       cur.appendChild(node);
     }
     if (cur.childNodes.length > 0) pages.push(cur);
+    while (pages.length > 1 && onlySignature(pages[pages.length - 1])) {
+      var orphan = pages.pop();
+      var prev = pages[pages.length - 1];
+      while (orphan.firstChild) prev.appendChild(orphan.firstChild);
+    }
     if (pages.length === 0) pages.push(document.createElement("div"));
     var total = pages.length;
     for (var p = 0; p < total; p++) {
