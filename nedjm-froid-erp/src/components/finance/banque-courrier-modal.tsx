@@ -8,7 +8,11 @@ import {
   listBanqueCourriers,
   saveBanqueCourrier,
 } from "@/lib/actions/banque-courrier";
-import type { BanqueCourrier, BanqueCourrierDirection } from "@/lib/banque/courrier";
+import {
+  detectTextDir,
+  type BanqueCourrier,
+  type BanqueCourrierDirection,
+} from "@/lib/banque/courrier";
 import { uploadBanqueCourrierScan } from "@/lib/banque/courrier-upload";
 
 type AccountOpt = { id: string; name: string };
@@ -259,7 +263,9 @@ export function BanqueCourrierModal({
               <input
                 value={form.subject}
                 disabled={pending || !canWrite}
-                placeholder="Objet du courrier"
+                placeholder="Objet / الموضوع"
+                dir={detectTextDir(form.subject)}
+                style={{ textAlign: detectTextDir(form.subject) === "rtl" ? "right" : "left" }}
                 onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
               />
               {tab === "OUT" ? (
@@ -269,8 +275,16 @@ export function BanqueCourrierModal({
                     value={form.body_text}
                     disabled={pending || !canWrite}
                     rows={12}
-                    style={{ width: "100%", marginBottom: 10, fontFamily: "inherit" }}
-                    placeholder={"Madame, Monsieur,\n\n...\n\nCol A | Col B\n1 000,00 | 2"}
+                    dir={detectTextDir(form.body_text)}
+                    style={{
+                      width: "100%",
+                      marginBottom: 10,
+                      fontFamily: "inherit",
+                      textAlign: detectTextDir(form.body_text) === "rtl" ? "right" : "left",
+                    }}
+                    placeholder={
+                      "Madame, Monsieur,  —  السيد المدير،\n\n...\n\nCol A | Col B\n1 000,00 | 2"
+                    }
                     onChange={(e) => setForm((f) => ({ ...f, body_text: e.target.value }))}
                   />
                   {editing?.ref_no ? (
@@ -288,7 +302,12 @@ export function BanqueCourrierModal({
                     value={form.body_text}
                     disabled={pending || !canWrite}
                     rows={4}
-                    style={{ width: "100%", marginBottom: 10 }}
+                    dir={detectTextDir(form.body_text)}
+                    style={{
+                      width: "100%",
+                      marginBottom: 10,
+                      textAlign: detectTextDir(form.body_text) === "rtl" ? "right" : "left",
+                    }}
                     onChange={(e) => setForm((f) => ({ ...f, body_text: e.target.value }))}
                   />
                   <label className="form-label">Scan PDF / image *</label>
