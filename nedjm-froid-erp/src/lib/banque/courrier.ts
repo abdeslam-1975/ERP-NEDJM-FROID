@@ -407,25 +407,46 @@ export function renderBanqueCourrierSortantHtml(input: {
       top: 36mm;
       left: 18mm;
       right: 18mm;
-      /* Pied de page lettre (~bleu) ; la réserve signature est gérée en pagination. */
-      bottom: 28mm;
+      /* Au-dessus du n° de page + bandeau bleu de la tête de lettre. */
+      bottom: 34mm;
       overflow: hidden;
     }
     .sheet.cont .sheet-inner {
-      top: 22mm;
-      bottom: 28mm;
+      top: 20mm;
+      bottom: 22mm;
     }
+    /* N° de page dans la zone blanche, JAMAIS sur la tête/pied de lettre. */
     .page-num {
       position: absolute;
-      bottom: 14mm;
       left: 0;
       right: 0;
       text-align: center;
       font-size: 10pt;
       color: #334155;
+      z-index: 3;
+      pointer-events: none;
     }
-    .sheet.first .page-num { bottom: 18mm; }
+    .sheet.first .page-num { bottom: 28mm; }
+    .sheet.cont .page-num { bottom: 10mm; }
     /* Même typo que .sheet-inner pour la mesure hors écran. */
+    .measure .header-right {
+      width: fit-content;
+      max-width: 58%;
+      margin-${isRtl ? "right" : "left"}: auto;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .measure .lieu { text-align: center; margin: 4mm 0 8px; white-space: nowrap; }
+    .measure .destinataire { text-align: center; line-height: 1.3; }
+    .measure .refs {
+      text-align: ${isRtl ? "right" : "left"};
+      margin: 0 0 20px;
+      line-height: 1.3;
+    }
+    .measure .salutation {
+      text-align: ${isRtl ? "right" : "left"};
+      margin: 0 0 10px;
+    }
     .measure p.para {
       margin: 0 0 12px;
       text-align: justify;
@@ -436,6 +457,15 @@ export function renderBanqueCourrierSortantHtml(input: {
       color: #94a3b8;
       text-indent: 0;
       margin-bottom: 0;
+    }
+    .measure .signature {
+      margin-top: 6mm;
+      text-align: ${isRtl ? "left" : "right"};
+      padding-${isRtl ? "left" : "right"}: 8mm;
+    }
+    .measure .signature .sig-box {
+      min-height: 34mm;
+      height: 34mm;
     }
     /* Date + destinataire : colonne droite, destinataire centré sous la date. */
     .header-right {
@@ -550,13 +580,13 @@ export function renderBanqueCourrierSortantHtml(input: {
     if (!source || !pagesRoot) return;
     try {
       var MM = 96 / 25.4;
-      var maxHFirst = Math.floor(233 * MM); /* 297 - 36 - 28 */
-      var maxHCont = Math.floor(247 * MM); /* 297 - 22 - 28 */
+      var maxHFirst = Math.floor(227 * MM); /* 297 - 36 - 34 */
+      var maxHCont = Math.floor(255 * MM); /* 297 - 20 - 22, page blanche */
       /*
-       * Logique :
-       * - 1 page : tout tient → signature ~4 cm sur la même feuille.
-       * - 2+ pages : remplir la page 1 (pas de réserve signature vide),
-       *   cachet sur la dernière page avec le texte restant.
+       * Logique métier :
+       * - 1 page : corps + cachet → ~4 cm pour signature sur la même feuille.
+       * - 2+ pages : remplir page 1 (petit blanc seulement), cachet en dernière
+       *   page avec le texte restant — pas de réserve vide page 1.
        */
       var raw = Array.prototype.slice.call(source.children);
       var contentNodes = [];
@@ -722,10 +752,12 @@ export function renderBanqueCourrierSortantHtml(input: {
         inner.className = "sheet-inner";
         inner.appendChild(pages[p]);
         sheet.appendChild(inner);
-        var num = document.createElement("div");
-        num.className = "page-num";
-        num.textContent = (p + 1) + "/" + total;
-        sheet.appendChild(num);
+        if (total > 1) {
+          var num = document.createElement("div");
+          num.className = "page-num";
+          num.textContent = (p + 1) + "/" + total;
+          sheet.appendChild(num);
+        }
         pagesRoot.appendChild(sheet);
       }
       host.parentNode && host.parentNode.removeChild(host);

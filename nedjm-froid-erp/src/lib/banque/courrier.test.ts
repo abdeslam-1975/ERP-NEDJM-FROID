@@ -98,6 +98,8 @@ describe("banque courrier body / print", () => {
     expect(html).not.toContain("sigReserveFirst");
     expect(html).toContain("min-height: 34mm");
     expect(html).toContain("height: 34mm");
+    expect(html).toContain(".sheet.first .page-num { bottom: 28mm; }");
+    expect(html).toContain("if (total > 1)");
     expect(html).toContain("margin: 0 0 20px");
     expect(html).toContain("margin: 0 0 12px");
     expect(html).toContain("top: 36mm");
