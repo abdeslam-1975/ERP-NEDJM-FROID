@@ -211,8 +211,19 @@ export function courrierUiLabels(lang: BanqueCourrierLang): CourrierUiLabels {
   return lang === "ar" ? UI_AR : UI_FR;
 }
 
+/** Undo common entities so a second escape does not show literal &#39; etc. */
+function unescapeHtmlEntities(value: string): string {
+  return String(value ?? "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0*39;/g, "'")
+    .replace(/&apos;/g, "'");
+}
+
 function escapeHtml(value: string): string {
-  return value
+  return unescapeHtmlEntities(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -469,7 +480,7 @@ export function renderBanqueCourrierSortantHtml(input: {
     .body p.empty,
     .sheet-inner > p.empty { color: #94a3b8; text-indent: 0; margin-bottom: 0; }
     .signature {
-      margin-top: 8mm;
+      margin-top: 6mm;
       min-height: 0;
       page-break-inside: avoid;
       break-inside: avoid;
@@ -481,10 +492,10 @@ export function renderBanqueCourrierSortantHtml(input: {
       font-weight: 700;
       margin-bottom: 2px;
     }
-    /* Zone cachet/signature ~4–5 cm au total avec le margin-top. */
+    /* ~4 cm cachet/signature (page unique) ; pages suivantes : pas de réserve vide page 1. */
     .signature .sig-box {
-      min-height: 32mm;
-      height: 32mm;
+      min-height: 34mm;
+      height: 34mm;
     }
     .courrier-table {
       width: 100%;
@@ -540,23 +551,24 @@ export function renderBanqueCourrierSortantHtml(input: {
     try {
       var MM = 96 / 25.4;
       var maxHFirst = Math.floor(233 * MM); /* 297 - 36 - 28 */
-      /* Réserver ~4,5 cm pour cachet/signature en bas de la page 1 (corps seul). */
-      var sigReserveFirst = Math.floor(45 * MM);
-      var maxHFirstBody = maxHFirst - sigReserveFirst;
-      var maxHCont = Math.floor(247 * MM); /* 297 - 22 - 28, page blanche */
-      function pageMaxH(forSignature) {
-        if (pages.length > 0) return maxHCont;
-        return forSignature ? maxHFirst : maxHFirstBody;
-      }
+      var maxHCont = Math.floor(247 * MM); /* 297 - 22 - 28 */
+      /*
+       * Logique :
+       * - 1 page : tout tient → signature ~4 cm sur la même feuille.
+       * - 2+ pages : remplir la page 1 (pas de réserve signature vide),
+       *   cachet sur la dernière page avec le texte restant.
+       */
       var raw = Array.prototype.slice.call(source.children);
-      var nodes = [];
+      var contentNodes = [];
+      var sigNode = null;
       for (var r = 0; r < raw.length; r++) {
         var child = raw[r];
         if (child.classList && child.classList.contains("body")) {
-          /* removeChild: push alone would loop forever on the same firstChild. */
-          while (child.firstChild) nodes.push(child.removeChild(child.firstChild));
+          while (child.firstChild) contentNodes.push(child.removeChild(child.firstChild));
+        } else if (child.classList && child.classList.contains("signature")) {
+          sigNode = child;
         } else {
-          nodes.push(child);
+          contentNodes.push(child);
         }
       }
       var host = document.createElement("div");
@@ -586,7 +598,9 @@ export function renderBanqueCourrierSortantHtml(input: {
       function isPara(el) {
         return !!(el && el.classList && el.classList.contains("para"));
       }
-      /* Coupe un paragraphe trop long pour remplir la page jusqu'à la marge basse (~4–5 cm). */
+      function pageLimit() {
+        return pages.length === 0 ? maxHFirst : maxHCont;
+      }
       function splitParaToFit(para, limit) {
         var html = para.innerHTML;
         var joiner = "<br>";
@@ -636,34 +650,19 @@ export function renderBanqueCourrierSortantHtml(input: {
         else rest.textContent = leftover;
         return { keep: keep, rest: rest };
       }
-      for (var i = 0; i < nodes.length; i++) {
-        var node = nodes[i];
-        var limit = pageMaxH(isSignature(node));
+      function appendWithBreak(node, queue, qi) {
+        var limit = pageLimit();
         cur.appendChild(node);
-        if (cur.scrollHeight <= limit) continue;
+        if (cur.scrollHeight <= limit) return qi;
         cur.removeChild(node);
-        if (isSignature(node) && cur.childNodes.length > 0) {
-          /* Emporter un paragraphe avec la signature hors page 1 déjà réservée. */
-          var carry = [node];
-          if (pages.length > 0 && cur.lastChild && !isHeaderish(cur.lastChild)) {
-            carry.unshift(cur.removeChild(cur.lastChild));
-          }
-          if (cur.childNodes.length > 0) {
-            pages.push(cur);
-            cur = document.createElement("div");
-            host.appendChild(cur);
-          }
-          for (var c = 0; c < carry.length; c++) cur.appendChild(carry[c]);
-          continue;
-        }
         if (isPara(node) && cur.childNodes.length > 0) {
-          var split = splitParaToFit(node, pageMaxH(false));
+          var split = splitParaToFit(node, limit);
           if (split && split.keep) {
-            if (split.rest) nodes.splice(i + 1, 0, split.rest);
+            if (split.rest) queue.splice(qi + 1, 0, split.rest);
             pages.push(cur);
             cur = document.createElement("div");
             host.appendChild(cur);
-            continue;
+            return qi;
           }
         }
         if (cur.childNodes.length > 0) {
@@ -672,12 +671,47 @@ export function renderBanqueCourrierSortantHtml(input: {
           host.appendChild(cur);
         }
         cur.appendChild(node);
+        return qi;
       }
-      if (cur.childNodes.length > 0) pages.push(cur);
-      while (pages.length > 1 && onlySignature(pages[pages.length - 1])) {
-        var orphan = pages.pop();
-        var prev = pages[pages.length - 1];
-        while (orphan.firstChild) prev.appendChild(orphan.firstChild);
+      /* Probe : une seule page (corps + signature) ? */
+      var probe = document.createElement("div");
+      host.appendChild(probe);
+      for (var p0 = 0; p0 < contentNodes.length; p0++) probe.appendChild(contentNodes[p0].cloneNode(true));
+      if (sigNode) probe.appendChild(sigNode.cloneNode(true));
+      var fitsOnePage = probe.scrollHeight <= maxHFirst;
+      host.removeChild(probe);
+      if (fitsOnePage) {
+        for (var o = 0; o < contentNodes.length; o++) cur.appendChild(contentNodes[o]);
+        if (sigNode) cur.appendChild(sigNode);
+        pages.push(cur);
+      } else {
+        /* Multi-pages : remplir page 1 entièrement, signature en fin avec le reste. */
+        for (var i = 0; i < contentNodes.length; i++) {
+          i = appendWithBreak(contentNodes[i], contentNodes, i);
+        }
+        if (sigNode) {
+          var lim = pageLimit();
+          cur.appendChild(sigNode);
+          if (cur.scrollHeight > lim) {
+            cur.removeChild(sigNode);
+            var carry = [sigNode];
+            if (cur.lastChild && !isHeaderish(cur.lastChild)) {
+              carry.unshift(cur.removeChild(cur.lastChild));
+            }
+            if (cur.childNodes.length > 0) {
+              pages.push(cur);
+              cur = document.createElement("div");
+              host.appendChild(cur);
+            }
+            for (var c = 0; c < carry.length; c++) cur.appendChild(carry[c]);
+          }
+        }
+        if (cur.childNodes.length > 0) pages.push(cur);
+        while (pages.length > 1 && onlySignature(pages[pages.length - 1])) {
+          var orphan = pages.pop();
+          var prev = pages[pages.length - 1];
+          while (orphan.firstChild) prev.appendChild(orphan.firstChild);
+        }
       }
       if (pages.length === 0) pages.push(document.createElement("div"));
       var total = pages.length;
