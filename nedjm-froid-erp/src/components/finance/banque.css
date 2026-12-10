@@ -265,6 +265,10 @@
   font-size: 14px;
   line-height: 1.55;
 }
+.banque-app .courrier-form textarea.courrier-body-editor {
+  text-indent: 1.25cm;
+  white-space: pre-wrap;
+}
 .banque-app .courrier-lang-toggle {
   display: flex;
   gap: 8px;

@@ -80,7 +80,7 @@ const UI_FR: CourrierUiLabels = {
   noteOptional: "Note (optionnel)",
   scanRequired: "Scan PDF / image *",
   helpOut:
-    "Écrivez seulement le texte. Le N° de sortant est attribué automatiquement à l'envoi. Tables : une ligne par rangée, cellules séparées par |.",
+    "Écrivez le texte : chaque paragraphe commence en retrait. Entrée = nouveau paragraphe (même retrait). Tables : une ligne par rangée, cellules séparées par |. Le N° est attribué à l'envoi.",
   helpIn: "Archivez le courrier reçu : date, objet, banque, et scan (PDF/image).",
   formNewOut: "Nouveau sortant",
   formNewIn: "Nouveau reçu (scan)",
@@ -117,7 +117,7 @@ const UI_AR: CourrierUiLabels = {
   noteOptional: "ملاحظة (اختياري)",
   scanRequired: "مسح PDF / صورة *",
   helpOut:
-    "اكتب النص فقط. يُمنح رقم الصادر تلقائياً عند الإرسال. الجداول: سطر لكل صف، الخلايا مفصولة بـ |.",
+    "اكتب النص: كل فقرة تبدأ بمسافة بادئة. Enter = فقرة جديدة بنفس المسافة. الجداول: سطر لكل صف، الخلايا مفصولة بـ |. يُمنح الرقم عند الإرسال.",
   helpIn: "أرشف المراسلة الواردة: التاريخ، الموضوع، البنك، والمسح (PDF/صورة).",
   formNewOut: "صادر جديد",
   formNewIn: "وارد جديد (مسح)",
@@ -181,28 +181,41 @@ function formatDateForDir(iso: string, dir: TextDir): string {
   return `${y}/${m}/${d}`;
 }
 
-/** Plain text → HTML. Lines with « | » become tables; numbers use tabular figures. */
+/** Plain text → HTML. Each line = paragraph with first-line indent; « | » rows = table. */
 export function courrierBodyToHtml(bodyText: string, fallbackDir?: TextDir): string {
   const raw = String(bodyText ?? "").replace(/\r\n/g, "\n").trim();
   if (!raw) return `<p class="empty" dir="${fallbackDir ?? "auto"}">—</p>`;
 
-  const blocks = raw.split(/\n{2,}/);
+  const lines = raw.split("\n").map((l) => l.trimEnd());
   const parts: string[] = [];
+  let i = 0;
 
-  for (const block of blocks) {
-    const lines = block.split("\n").map((l) => l.trimEnd());
-    const nonEmpty = lines.filter((l) => l.trim().length > 0);
-    const looksLikeTable =
-      nonEmpty.length >= 2 && nonEmpty.every((l) => (l.match(/\|/g) ?? []).length >= 1);
-    const detected = detectTextDir(block);
-    const dir =
-      !LATIN_RE.test(block) && !ARABIC_RE.test(block)
-        ? (fallbackDir ?? detected)
-        : detected;
+  while (i < lines.length) {
+    const line = lines[i] ?? "";
+    if (line.trim().length === 0) {
+      i += 1;
+      continue;
+    }
 
-    if (looksLikeTable) {
-      const rows = nonEmpty.map((line) => {
-        const cells = line.split("|").map((c) => c.trim());
+    const tableChunk: string[] = [];
+    let j = i;
+    while (j < lines.length) {
+      const candidate = (lines[j] ?? "").trimEnd();
+      if (candidate.trim().length === 0) break;
+      if ((candidate.match(/\|/g) ?? []).length < 1) break;
+      tableChunk.push(candidate);
+      j += 1;
+    }
+
+    if (tableChunk.length >= 2) {
+      const block = tableChunk.join("\n");
+      const detected = detectTextDir(block);
+      const dir =
+        !LATIN_RE.test(block) && !ARABIC_RE.test(block)
+          ? (fallbackDir ?? detected)
+          : detected;
+      const rows = tableChunk.map((tableLine) => {
+        const cells = tableLine.split("|").map((c) => c.trim());
         const trimmed =
           cells[0] === "" && cells[cells.length - 1] === ""
             ? cells.slice(1, -1)
@@ -211,9 +224,7 @@ export function courrierBodyToHtml(bodyText: string, fallbackDir?: TextDir): str
           .map((c) => {
             const cellDetected = detectTextDir(c);
             const cellDir =
-              !LATIN_RE.test(c) && !ARABIC_RE.test(c)
-                ? dir
-                : cellDetected;
+              !LATIN_RE.test(c) && !ARABIC_RE.test(c) ? dir : cellDetected;
             return `<td dir="${cellDir}">${escapeHtml(c)}</td>`;
           })
           .join("")}</tr>`;
@@ -221,16 +232,23 @@ export function courrierBodyToHtml(bodyText: string, fallbackDir?: TextDir): str
       parts.push(
         `<table class="courrier-table" dir="${dir}"><tbody>${rows.join("")}</tbody></table>`,
       );
+      i = j;
       continue;
     }
 
-    const htmlLines = lines
-      .map((l) => (l.trim() === "" ? "<br>" : escapeHtml(l)))
-      .join("<br>");
-    parts.push(`<p dir="${dir}">${htmlLines}</p>`);
+    const text = line.trimStart();
+    const detected = detectTextDir(text);
+    const dir =
+      !LATIN_RE.test(text) && !ARABIC_RE.test(text)
+        ? (fallbackDir ?? detected)
+        : detected;
+    parts.push(`<p class="para" dir="${dir}">${escapeHtml(text)}</p>`);
+    i += 1;
   }
 
-  return parts.join("\n");
+  return parts.length > 0
+    ? parts.join("\n")
+    : `<p class="empty" dir="${fallbackDir ?? "auto"}">—</p>`;
 }
 
 export function renderBanqueCourrierSortantHtml(input: {
@@ -322,8 +340,14 @@ export function renderBanqueCourrierSortantHtml(input: {
       font-weight: 800;
     }
     .subject span { font-weight: 600; }
-    .body p { margin: 0 0 10px; text-align: justify; }
-    .body p.empty { color: #94a3b8; }
+    .body p {
+      margin: 0 0 10px;
+      text-align: justify;
+    }
+    .body p.para {
+      text-indent: 1.25cm;
+    }
+    .body p.empty { color: #94a3b8; text-indent: 0; }
     .courrier-table {
       width: 100%;
       border-collapse: collapse;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type KeyboardEvent } from "react";
 import {
   deleteBanqueCourrier,
   getBanqueCourrierPrintHtml,
@@ -203,6 +203,23 @@ export function BanqueCourrierModal({
     });
   }
 
+  /** Entrée = nouveau paragraphe avec retrait (comme l'impression). */
+  function onBodyKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key !== "Enter" || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const indent = "    ";
+    const next = `${form.body_text.slice(0, start)}\n${indent}${form.body_text.slice(end)}`;
+    setForm((f) => ({ ...f, body_text: next }));
+    requestAnimationFrame(() => {
+      const pos = start + 1 + indent.length;
+      el.selectionStart = pos;
+      el.selectionEnd = pos;
+    });
+  }
+
   return (
     <div className="overlay" onClick={onClose}>
       <div
@@ -311,6 +328,7 @@ export function BanqueCourrierModal({
                 <>
                   <label className="form-label">{ui.bodyOut}</label>
                   <textarea
+                    className="courrier-body-editor"
                     value={form.body_text}
                     disabled={pending || !canWrite}
                     rows={12}
@@ -322,9 +340,10 @@ export function BanqueCourrierModal({
                     }}
                     placeholder={
                       form.lang === "ar"
-                        ? "السيد المدير المحترم،\n\nتحية طيبة وبعد،\n\nعمود أ | عمود ب\n1 000,00 | 2"
-                        : "Madame, Monsieur,\n\n...\n\nCol A | Col B\n1 000,00 | 2"
+                        ? "تحية طيبة وبعد،\n    نرجو من سيادتكم...\n    وتفضلوا بقبول فائق الاحترام."
+                        : "Par la présente, nous vous prions...\n    Le montant est de...\n    Veuillez agréer, Madame, Monsieur,..."
                     }
+                    onKeyDown={onBodyKeyDown}
                     onChange={(e) => setForm((f) => ({ ...f, body_text: e.target.value }))}
                   />
                   {editing?.ref_no ? (
