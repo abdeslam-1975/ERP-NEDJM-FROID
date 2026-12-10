@@ -32,6 +32,7 @@ import {
 import { resolveBanqueDocUrl } from "@/lib/banque/doc-upload";
 import { banqueDocsRequirementError } from "@/lib/banque/docs-required";
 import type { BanqueActionWindowUnit } from "@/lib/banque/types";
+import { BanqueCourrierModal } from "@/components/finance/banque-courrier-modal";
 import {
   archiveSheetToRpcRows,
   parseArchiveWorkbookFromExcelJs,
@@ -119,7 +120,7 @@ export function BanqueDesk({
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [modal, setModal] = useState<
-    "op" | "virement" | "import" | "admin" | "trash" | "synthese" | null
+    "op" | "virement" | "import" | "admin" | "trash" | "synthese" | "courrier" | null
   >(null);
   const [trashRows, setTrashRows] = useState<BanqueDeletedLine[]>([]);
   const [opForm, setOpForm] = useState<OpForm>(emptyOp(initialData.today));
@@ -768,6 +769,17 @@ export function BanqueDesk({
         <button type="button" className="btn-action btn-releve" disabled={pending || !accountId || !data.canUpdate} onClick={() => setModal("import")}>
           RELEVÉ
         </button>
+        {(data.canCreate || data.canUpdate || data.canDelete) && (
+          <button
+            type="button"
+            className="btn-action btn-courrier"
+            disabled={pending}
+            title="Courriers sortants (رقم الصادر) et reçus (scan)"
+            onClick={() => setModal("courrier")}
+          >
+            COURRIER
+          </button>
+        )}
         {data.canWorkAllBanks ? (
           <button
             type="button"
@@ -1038,6 +1050,19 @@ export function BanqueDesk({
           </table>
         </div>
       </div>
+
+      {modal === "courrier" && (
+        <BanqueCourrierModal
+          today={data.today}
+          accounts={data.accounts.filter((a) => a.active).map((a) => ({ id: a.id, name: a.name }))}
+          canWrite={data.canCreate || data.canUpdate}
+          onClose={() => setModal(null)}
+          onNotify={(ok, err) => {
+            setMessage(ok);
+            setError(err);
+          }}
+        />
+      )}
 
       {modal === "synthese" && data.canWorkAllBanks && (
         <div className="overlay" onClick={() => setModal(null)}>
