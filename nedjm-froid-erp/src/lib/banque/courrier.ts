@@ -128,7 +128,7 @@ const UI_FR: CourrierUiLabels = {
   noteOptional: "Note (optionnel)",
   scanRequired: "Scan PDF / image *",
   helpOut:
-    "Remplissez l'en-tête (lieu, destinataire, objet, compte) puis le texte. Entrée = nouveau paragraphe en retrait. Envoi N° attribué à l'envoi.",
+    "Remplissez l'en-tête puis le texte. Entrée = nouveau paragraphe (retrait). Maj+Entrée = retour à la ligne. Envoi N° à l'envoi.",
   helpIn: "Archivez le courrier reçu : date, objet, banque, et scan (PDF/image).",
   formNewOut: "Nouveau sortant",
   formNewIn: "Nouveau reçu (scan)",
@@ -176,7 +176,7 @@ const UI_AR: CourrierUiLabels = {
   noteOptional: "ملاحظة (اختياري)",
   scanRequired: "مسح PDF / صورة *",
   helpOut:
-    "املأ الرأس (المكان، المستلم، الموضوع، الحساب) ثم النص. Enter = فقرة جديدة بمسافة بادئة. يُمنح رقم الإرسال عند الإرسال.",
+    "املأ الرأس ثم النص. Enter = فقرة جديدة (مسافة بادئة). Shift+Enter = سطر جديد داخل الفقرة. يُمنح رقم الإرسال عند الإرسال.",
   helpIn: "أرشف المراسلة الواردة: التاريخ، الموضوع، البنك، والمسح (PDF/صورة).",
   formNewOut: "صادر جديد",
   formNewIn: "وارد جديد (مسح)",
@@ -238,40 +238,33 @@ export function detectTextDir(text: string): TextDir {
   return arabic >= latin ? "rtl" : "ltr";
 }
 
-/** Plain text → HTML. Each line = paragraph with first-line indent; « | » rows = table. */
+/**
+ * Plain text → HTML.
+ * Blank line = new paragraph (first-line indent). Single newline = line break in same paragraph.
+ * Lines with « | » become tables.
+ */
 export function courrierBodyToHtml(bodyText: string, fallbackDir?: TextDir): string {
   const raw = String(bodyText ?? "").replace(/\r\n/g, "\n").trim();
   if (!raw) return `<p class="empty" dir="${fallbackDir ?? "auto"}">—</p>`;
 
-  const lines = raw.split("\n").map((l) => l.trimEnd());
+  const blocks = raw.split(/\n{2,}/);
   const parts: string[] = [];
-  let i = 0;
 
-  while (i < lines.length) {
-    const line = lines[i] ?? "";
-    if (line.trim().length === 0) {
-      i += 1;
-      continue;
-    }
+  for (const block of blocks) {
+    const lines = block.split("\n").map((l) => l.trimEnd());
+    const nonEmpty = lines.filter((l) => l.trim().length > 0);
+    if (nonEmpty.length === 0) continue;
 
-    const tableChunk: string[] = [];
-    let j = i;
-    while (j < lines.length) {
-      const candidate = (lines[j] ?? "").trimEnd();
-      if (candidate.trim().length === 0) break;
-      if ((candidate.match(/\|/g) ?? []).length < 1) break;
-      tableChunk.push(candidate);
-      j += 1;
-    }
+    const looksLikeTable =
+      nonEmpty.length >= 2 && nonEmpty.every((l) => (l.match(/\|/g) ?? []).length >= 1);
+    const detected = detectTextDir(block);
+    const dir =
+      !LATIN_RE.test(block) && !ARABIC_RE.test(block)
+        ? (fallbackDir ?? detected)
+        : detected;
 
-    if (tableChunk.length >= 2) {
-      const block = tableChunk.join("\n");
-      const detected = detectTextDir(block);
-      const dir =
-        !LATIN_RE.test(block) && !ARABIC_RE.test(block)
-          ? (fallbackDir ?? detected)
-          : detected;
-      const rows = tableChunk.map((tableLine) => {
+    if (looksLikeTable) {
+      const rows = nonEmpty.map((tableLine) => {
         const cells = tableLine.split("|").map((c) => c.trim());
         const trimmed =
           cells[0] === "" && cells[cells.length - 1] === ""
@@ -289,18 +282,14 @@ export function courrierBodyToHtml(bodyText: string, fallbackDir?: TextDir): str
       parts.push(
         `<table class="courrier-table" dir="${dir}"><tbody>${rows.join("")}</tbody></table>`,
       );
-      i = j;
       continue;
     }
 
-    const text = line.trimStart();
-    const detected = detectTextDir(text);
-    const dir =
-      !LATIN_RE.test(text) && !ARABIC_RE.test(text)
-        ? (fallbackDir ?? detected)
-        : detected;
-    parts.push(`<p class="para" dir="${dir}">${escapeHtml(text)}</p>`);
-    i += 1;
+    const htmlLines = lines
+      .map((l) => (l.trim() === "" ? "" : escapeHtml(l.trimStart())))
+      .filter((l, idx, arr) => l !== "" || (idx > 0 && idx < arr.length - 1))
+      .join("<br>");
+    parts.push(`<p class="para" dir="${dir}">${htmlLines}</p>`);
   }
 
   return parts.length > 0
@@ -354,6 +343,7 @@ export function renderBanqueCourrierSortantHtml(input: {
   const objetLabel = isRtl ? "الموضوع" : "Objet";
   const refCompteLabel = isRtl ? "المرجع : رقم الحساب" : "Réf : Compte N°";
   const toMark = isRtl ? "إلى" : "A";
+  const signLabel = isRtl ? "الختم والتوقيع" : "Cachet et signature";
 
   return `<!DOCTYPE html>
 <html lang="${lang}" dir="${contentDir}">
@@ -370,92 +360,184 @@ export function renderBanqueCourrierSortantHtml(input: {
       color: #000;
       font-family: "Times New Roman", Times, "Noto Naskh Arabic", "Traditional Arabic", serif;
       font-size: 14pt;
-      line-height: 1.55;
+      line-height: 1.28;
       font-variant-numeric: tabular-nums lining-nums;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
-    .page {
+    #source {
+      position: absolute;
+      left: -10000px;
+      top: 0;
+      width: 174mm;
+      visibility: hidden;
+    }
+    #pages { margin: 0 auto; }
+    .sheet {
       width: 210mm;
-      min-height: 297mm;
+      height: 297mm;
       margin: 0 auto;
       position: relative;
+      overflow: hidden;
       background: #fff url("${letterhead.replace(/"/g, "%22")}") center top / 100% 100% no-repeat;
+      page-break-after: always;
+      break-after: page;
     }
-    .content {
+    .sheet:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .sheet-inner {
       position: absolute;
-      top: 48mm;
+      top: 32mm;
       left: 18mm;
       right: 18mm;
-      bottom: 40mm;
+      bottom: 48mm;
       overflow: hidden;
+    }
+    .page-num {
+      position: absolute;
+      bottom: 26mm;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 10pt;
+      color: #334155;
     }
     .lieu {
       text-align: right;
-      margin: 0 0 18px;
+      margin: 0 0 8px;
     }
     .destinataire {
-      width: 48%;
+      width: 52%;
       margin-${isRtl ? "right" : "left"}: auto;
       text-align: center;
-      margin-bottom: 22px;
-      line-height: 1.35;
+      margin-bottom: 10px;
+      line-height: 1.25;
     }
     .destinataire .a { font-weight: 700; }
     .destinataire .org,
     .destinataire .city { font-weight: 700; }
     .refs {
       text-align: ${isRtl ? "right" : "left"};
-      margin: 0 0 18px;
+      margin: 0 0 8px;
+      line-height: 1.25;
     }
-    .refs div { margin: 0 0 4px; }
+    .refs div { margin: 0 0 1px; }
     .refs .lbl { font-weight: 700; }
     .salutation {
       text-align: ${isRtl ? "right" : "left"};
-      margin: 0 0 14px;
+      margin: 0 0 6px;
     }
     .body p {
-      margin: 0 0 10px;
+      margin: 0 0 6px;
       text-align: justify;
+      line-height: 1.28;
     }
     .body p.para { text-indent: 1.25cm; }
     .body p.empty { color: #94a3b8; text-indent: 0; }
+    .signature {
+      margin-top: 14px;
+      min-height: 32mm;
+      page-break-inside: avoid;
+      break-inside: avoid;
+      text-align: ${isRtl ? "left" : "right"};
+      padding-${isRtl ? "left" : "right"}: 8mm;
+    }
+    .signature .sig-label {
+      font-size: 11pt;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .signature .sig-box {
+      min-height: 26mm;
+    }
     .courrier-table {
       width: 100%;
       border-collapse: collapse;
-      margin: 10px 0 14px;
-      font-size: 14pt;
+      margin: 6px 0 8px;
+      font-size: 12pt;
       font-variant-numeric: tabular-nums;
     }
     .courrier-table td {
       border: 1px solid #334155;
-      padding: 5px 8px;
+      padding: 3px 6px;
       vertical-align: top;
     }
     @media print {
-      .page { box-shadow: none; }
+      .sheet { box-shadow: none; margin: 0; }
+      #source { display: none !important; }
     }
   </style>
 </head>
 <body>
-  <div class="page">
-    <div class="content">
-      <div class="lieu">${lieuLine}</div>
-      <div class="destinataire">
-        <div class="a">${toMark}</div>
-        ${recipientTitle ? `<div>${escapeHtml(recipientTitle)}</div>` : ""}
-        ${recipientOrg ? `<div class="org">${escapeHtml(recipientOrg)}</div>` : ""}
-        ${recipientCity ? `<div class="city">${escapeHtml(recipientCity)}</div>` : ""}
-      </div>
-      <div class="refs">
-        <div><span class="lbl">${envoiLabel} :</span> ${ref}</div>
-        <div><span class="lbl">${objetLabel} :</span> ${subject}</div>
-        <div><span class="lbl">${refCompteLabel} :</span> ${escapeHtml(accountRef || "—")}</div>
-      </div>
-      <div class="salutation">${escapeHtml(salutation)}</div>
-      <div class="body">${body}</div>
+  <div id="source">
+    <div class="lieu">${lieuLine}</div>
+    <div class="destinataire">
+      <div class="a">${toMark}</div>
+      ${recipientTitle ? `<div>${escapeHtml(recipientTitle)}</div>` : ""}
+      ${recipientOrg ? `<div class="org">${escapeHtml(recipientOrg)}</div>` : ""}
+      ${recipientCity ? `<div class="city">${escapeHtml(recipientCity)}</div>` : ""}
+    </div>
+    <div class="refs">
+      <div><span class="lbl">${envoiLabel} :</span> ${ref}</div>
+      <div><span class="lbl">${objetLabel} :</span> ${subject}</div>
+      <div><span class="lbl">${refCompteLabel} :</span> ${escapeHtml(accountRef || "—")}</div>
+    </div>
+    <div class="salutation">${escapeHtml(salutation)}</div>
+    <div class="body">${body}</div>
+    <div class="signature">
+      <div class="sig-label">${signLabel}</div>
+      <div class="sig-box"></div>
     </div>
   </div>
+  <div id="pages"></div>
+  <script>
+  (function () {
+    var source = document.getElementById("source");
+    var pagesRoot = document.getElementById("pages");
+    if (!source || !pagesRoot) return;
+    var MM = 96 / 25.4;
+    var maxH = Math.floor(217 * MM); /* 297 - 32 - 48 */
+    var nodes = Array.prototype.slice.call(source.children);
+    var host = document.createElement("div");
+    host.style.cssText = "position:absolute;left:-10000px;top:0;width:174mm;visibility:hidden;";
+    document.body.appendChild(host);
+    var pages = [];
+    var cur = document.createElement("div");
+    host.appendChild(cur);
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      cur.appendChild(node);
+      if (cur.scrollHeight <= maxH) continue;
+      cur.removeChild(node);
+      if (cur.childNodes.length > 0) {
+        pages.push(cur);
+        cur = document.createElement("div");
+        host.appendChild(cur);
+      }
+      cur.appendChild(node);
+    }
+    if (cur.childNodes.length > 0) pages.push(cur);
+    if (pages.length === 0) pages.push(document.createElement("div"));
+    var total = pages.length;
+    for (var p = 0; p < total; p++) {
+      var sheet = document.createElement("div");
+      sheet.className = "sheet";
+      var inner = document.createElement("div");
+      inner.className = "sheet-inner";
+      inner.appendChild(pages[p]);
+      sheet.appendChild(inner);
+      var num = document.createElement("div");
+      num.className = "page-num";
+      num.textContent = (p + 1) + "/" + total;
+      sheet.appendChild(num);
+      pagesRoot.appendChild(sheet);
+    }
+    host.parentNode && host.parentNode.removeChild(host);
+    source.parentNode && source.parentNode.removeChild(source);
+  })();
+  </script>
 </body>
 </html>`;
 }

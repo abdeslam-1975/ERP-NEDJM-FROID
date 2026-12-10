@@ -253,17 +253,18 @@ export function BanqueCourrierModal({
     });
   }
 
+  /** Entrée = nouveau paragraphe (ligne vide). Maj+Entrée = simple retour à la ligne. */
   function onBodyKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key !== "Enter" || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key !== "Enter" || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.shiftKey) return;
     e.preventDefault();
     const el = e.currentTarget;
     const start = el.selectionStart;
     const end = el.selectionEnd;
-    const indent = "    ";
-    const next = `${form.body_text.slice(0, start)}\n${indent}${form.body_text.slice(end)}`;
+    const next = `${form.body_text.slice(0, start)}\n\n${form.body_text.slice(end)}`;
     setForm((f) => ({ ...f, body_text: next }));
     requestAnimationFrame(() => {
-      const pos = start + 1 + indent.length;
+      const pos = start + 2;
       el.selectionStart = pos;
       el.selectionEnd = pos;
     });

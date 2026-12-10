@@ -39,10 +39,13 @@ describe("banque courrier body / print", () => {
     expect(html).not.toContain("<script>");
   });
 
-  it("makes each line an indented paragraph", () => {
-    const html = courrierBodyToHtml("Premier paragraphe.\nDeuxième paragraphe.");
+  it("uses blank line for new indented paragraphs", () => {
+    const html = courrierBodyToHtml("Premier paragraphe.\n\nDeuxième paragraphe.");
     expect(html).toContain('class="para"');
     expect(html.match(/class="para"/g)?.length).toBe(2);
+    const single = courrierBodyToHtml("Ligne A\nLigne B");
+    expect(single.match(/class="para"/g)?.length).toBe(1);
+    expect(single).toContain("Ligne A<br>Ligne B");
   });
 
   it("prints formal French letterhead layout", () => {
@@ -72,7 +75,10 @@ describe("banque courrier body / print", () => {
     expect(html).toContain("Monsieur ;");
     expect(html).toContain('"Times New Roman"');
     expect(html).toContain("font-size: 14pt");
+    expect(html).toContain("line-height: 1.28");
     expect(html).toContain("text-indent: 1.25cm");
+    expect(html).toContain("Cachet et signature");
+    expect(html).toContain('id="pages"');
     expect(defaultSalutation("fr", "Madame La directrice de")).toBe("Madame,");
   });
 
