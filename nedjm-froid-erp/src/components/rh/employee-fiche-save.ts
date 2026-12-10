@@ -78,6 +78,20 @@ export function checkFicheValues(values: Record<string, string>, activeFields: H
   return { normalized, error: issues.length ? issues.map((i) => i.message).join(" ") : null };
 }
 
+/** A failed save must stay in the card. The generic page hides the real cause. */
+export function ficheSaveFailure(error: unknown) {
+  const message = error instanceof Error ? error.message.trim() : "";
+  if (
+    !message ||
+    message.includes("Server Components") ||
+    message.includes("omitted in production") ||
+    message.includes("unexpected response")
+  ) {
+    return "Le serveur n'a pas terminé l'enregistrement. Réessayez. · لم يكتمل الحفظ. أعد المحاولة.";
+  }
+  return message;
+}
+
 export type FicheSaveResult =
   | { ok: true; fiche: HrEmployeeFiche | null; info: string }
   | { ok: false; error: string; fiche?: HrEmployeeFiche | null };

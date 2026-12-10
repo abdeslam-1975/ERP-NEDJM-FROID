@@ -14,6 +14,7 @@ import { EmployeeFicheDialog } from "@/components/rh/employee-fiche";
 import {
   checkFicheValues,
   emptyFicheValues,
+  ficheSaveFailure,
   ficheWindowValues,
   saveEmployeeFiche,
   valuesFromFiche,
@@ -241,6 +242,10 @@ export function EmployeeFicheWindow({
         newEntryRef.current = false;
         setNewEntry(false);
         onSaved?.(result.fiche, result.info);
+      } catch (e) {
+        setFormError(ficheSaveFailure(e));
+        setSaveNotice(null);
+        setSaved(false);
       } finally {
         savingRef.current = false;
         setBusy(false);

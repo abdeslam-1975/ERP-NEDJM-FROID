@@ -3,6 +3,9 @@ import { loadDocumentScreen } from "@/lib/hr/document-screen";
 import { documentPath, isDocumentsTab } from "@/lib/hr/document-tabs";
 import { redirect } from "next/navigation";
 
+/** Saving a fiche also prints its PDF. The default limit cuts the request off. */
+export const maxDuration = 180;
+
 /** The register opens here. A redirect would leave the page blank for a second round trip. */
 export default async function DocumentsPage({
   searchParams,

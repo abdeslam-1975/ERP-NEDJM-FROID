@@ -11,6 +11,8 @@ import { isOpenContract } from "@/lib/hr/dashboard-stats";
 import type { EmployeeAssignment } from "@/components/rh/employees-list";
 
 export const dynamic = "force-dynamic";
+/** Saving a fiche also prints its PDF. The default limit cuts the request off. */
+export const maxDuration = 180;
 
 export default async function EmployesPage() {
   const [result, fields, lookups, fiche, contracts] = await Promise.all([

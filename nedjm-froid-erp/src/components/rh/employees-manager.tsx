@@ -20,6 +20,7 @@ import {
 import {
   checkFicheValues,
   emptyFicheValues as emptyValues,
+  ficheSaveFailure,
   saveEmployeeFiche,
   valuesFromFiche,
 } from "@/components/rh/employee-fiche-save";
@@ -528,6 +529,10 @@ export function EmployeesManager({
         setSaved(true);
         setSaveNotice("تم الحفظ");
         setInfo([decision.note, result.info].filter(Boolean).join(" "));
+      } catch (e) {
+        setFormError(ficheSaveFailure(e));
+        setSaveNotice(null);
+        setSaved(false);
       } finally {
         savingRef.current = false;
         setBusy(false);
