@@ -77,8 +77,11 @@ describe("banque courrier body / print", () => {
     expect(html).toContain("font-size: 14pt");
     expect(html).toContain("line-height: 1.28");
     expect(html).toContain("text-indent: 1.25cm");
+    expect(html).toContain("text-align: right");
     expect(html).toContain("Cachet et signature");
     expect(html).toContain('id="pages"');
+    expect(html).toContain("margin: 0 0 20px");
+    expect(html).toContain("margin: 0 0 12px");
     expect(defaultSalutation("fr", "Madame La directrice de")).toBe("Madame,");
   });
 

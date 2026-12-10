@@ -406,36 +406,38 @@ export function renderBanqueCourrierSortantHtml(input: {
     }
     .lieu {
       text-align: right;
-      margin: 0 0 8px;
+      margin: 0 0 10px;
     }
+    /* Bloc destinataire à droite : toutes les lignes se terminent sur la même verticale. */
     .destinataire {
-      width: 52%;
+      width: 55%;
+      max-width: 95mm;
       margin-${isRtl ? "right" : "left"}: auto;
-      text-align: center;
-      margin-bottom: 10px;
-      line-height: 1.25;
+      text-align: ${isRtl ? "left" : "right"};
+      margin-bottom: 14px;
+      line-height: 1.3;
     }
     .destinataire .a { font-weight: 700; }
     .destinataire .org,
     .destinataire .city { font-weight: 700; }
     .refs {
       text-align: ${isRtl ? "right" : "left"};
-      margin: 0 0 8px;
-      line-height: 1.25;
+      margin: 0 0 20px;
+      line-height: 1.3;
     }
-    .refs div { margin: 0 0 1px; }
+    .refs div { margin: 0 0 2px; }
     .refs .lbl { font-weight: 700; }
     .salutation {
       text-align: ${isRtl ? "right" : "left"};
-      margin: 0 0 6px;
+      margin: 0 0 10px;
     }
     .body p {
-      margin: 0 0 6px;
+      margin: 0 0 12px;
       text-align: justify;
       line-height: 1.28;
     }
     .body p.para { text-indent: 1.25cm; }
-    .body p.empty { color: #94a3b8; text-indent: 0; }
+    .body p.empty { color: #94a3b8; text-indent: 0; margin-bottom: 0; }
     .signature {
       margin-top: 14px;
       min-height: 32mm;
