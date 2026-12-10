@@ -638,9 +638,17 @@ export function renderBanqueCourrierSortantHtml(input: {
         if (cur.scrollHeight <= pageMaxH()) continue;
         cur.removeChild(node);
         if (isSignature(node) && cur.childNodes.length > 0) {
-          /* Emporter au moins le dernier paragraphe avec la signature (évite page orpheline). */
+          var usedH = cur.scrollHeight;
+          var limitH = pageMaxH();
+          var remainMm = (limitH - usedH) / MM;
+          /*
+           * Page 1 déjà remplie (reste ≤ ~5 cm) : ne pas vider la page en emportant
+           * le dernier paragraphe — on laisse la bande ~4–5 cm et la signature suit.
+           * Sur pages suivantes, on emporte encore un paragraphe pour éviter l'orpheline.
+           */
           var carry = [node];
-          if (cur.lastChild && !isHeaderish(cur.lastChild)) {
+          var onFirst = pages.length === 0;
+          if ((!onFirst || remainMm > 55) && cur.lastChild && !isHeaderish(cur.lastChild)) {
             carry.unshift(cur.removeChild(cur.lastChild));
           }
           if (cur.childNodes.length > 0) {
@@ -670,6 +678,10 @@ export function renderBanqueCourrierSortantHtml(input: {
       }
       if (cur.childNodes.length > 0) pages.push(cur);
       while (pages.length > 1 && onlySignature(pages[pages.length - 1])) {
+        /* Ne pas regonfler la page 1 si elle a déjà du corps (bande 4–5 cm voulue). */
+        if (pages.length === 2 && pages[0].querySelector && pages[0].querySelector("p.para")) {
+          break;
+        }
         var orphan = pages.pop();
         var prev = pages[pages.length - 1];
         while (orphan.firstChild) prev.appendChild(orphan.firstChild);
