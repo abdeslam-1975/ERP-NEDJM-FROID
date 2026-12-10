@@ -86,7 +86,11 @@ describe("banque courrier body / print", () => {
     expect(html).toContain('sheet.className = p === 0 ? "sheet first" : "sheet cont"');
     expect(html).toContain(".sheet.first");
     expect(html).toContain(".sheet.cont .sheet-inner");
-    expect(html).toContain("min-height: 28mm");
+    expect(html).toContain("sigReserveFirst");
+    expect(html).toContain("maxHFirstBody");
+    expect(html).toContain("splitParaToFit");
+    expect(html).toContain("min-height: 32mm");
+    expect(html).toContain("height: 32mm");
     expect(html).toContain("margin: 0 0 20px");
     expect(html).toContain("margin: 0 0 12px");
     expect(html).toContain("top: 36mm");
