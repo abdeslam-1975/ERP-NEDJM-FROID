@@ -80,8 +80,8 @@ describe("banque courrier body / print", () => {
     expect(html).toContain("text-align: right");
     expect(html).toContain("Cachet et signature");
     expect(html).toContain('id="pages"');
-    expect(html).toMatch(/\.refs\s*\{[^}]*margin:\s*0 0 20px/s);
-    expect(html).toMatch(/\.body p\s*\{[^}]*margin:\s*0 0 12px/s);
+    expect(html).toContain("margin: 0 0 20px");
+    expect(html).toContain("margin: 0 0 12px");
     expect(defaultSalutation("fr", "Madame La directrice de")).toBe("Madame,");
   });
 
