@@ -81,6 +81,8 @@ describe("banque courrier body / print", () => {
     expect(html).toContain("Cachet et signature");
     expect(html).toContain('id="pages"');
     expect(html).toContain("onlySignature");
+    expect(html).toContain("removeChild(child.firstChild)");
+    expect(html).not.toContain("while (child.firstChild) nodes.push(child.firstChild);");
     expect(html).toContain("margin: 0 0 20px");
     expect(html).toContain("margin: 0 0 12px");
     expect(html).toContain("top: 36mm");

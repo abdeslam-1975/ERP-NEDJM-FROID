@@ -21,6 +21,7 @@ import {
   renderBanqueCourrierSortantHtml,
 } from "@/lib/banque/courrier";
 import { companyLetterheadUrl } from "@/lib/hr/company-letterhead";
+import { requestOrigin } from "@/lib/pdf/print-archive";
 import { createClient } from "@/lib/supabase/server";
 
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: string };
@@ -409,8 +410,9 @@ export async function getBanqueCourrierPrintHtml(
     bankName = acc.data?.name ? String(acc.data.name) : null;
   }
 
+  const origin = await requestOrigin();
   const html = renderBanqueCourrierSortantHtml({
-    letterheadUrl: companyLetterheadUrl(null),
+    letterheadUrl: companyLetterheadUrl(null, origin),
     refNo: String(data.ref_no),
     docDate: String(data.doc_date),
     subject: String(data.subject ?? ""),
@@ -422,6 +424,7 @@ export async function getBanqueCourrierPrintHtml(
     accountRef: String(data.account_ref ?? ""),
     salutation: String(data.salutation ?? ""),
     bankName,
+    origin,
     lang: parseBanqueCourrierLang(data.lang),
   });
   return { ok: true, data: { html } };
