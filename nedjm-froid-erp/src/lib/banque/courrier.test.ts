@@ -57,6 +57,8 @@ describe("banque courrier body / print", () => {
     expect(html).toContain("BEA HMD 033");
     expect(html).toContain("Objet");
     expect(html).toContain("Demande de relevé");
+    expect(html).toContain('"Times New Roman"');
+    expect(html).toContain("font-size: 14pt");
   });
 
   it("prints Arabic body as rtl when lang=ar", () => {
