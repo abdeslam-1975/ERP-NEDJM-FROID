@@ -227,12 +227,36 @@
   max-height: 92vh;
   display: flex;
   flex-direction: column;
+  background: #f0f2f5;
 }
-.banque-app .courrier-body { overflow: auto; }
+.banque-app .courrier-modal .modal-head.courrier {
+  background: linear-gradient(135deg, #0e7490, #155e75);
+}
+.banque-app .courrier-modal .admin-tabs {
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+}
+.banque-app .courrier-modal .admin-tab.active {
+  color: #0e7490;
+  border-bottom-color: #0e7490;
+}
+.banque-app .courrier-body {
+  overflow: auto;
+  background: #f0f2f5;
+}
 .banque-app .courrier-layout {
   display: grid;
   grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
   gap: 14px;
+}
+.banque-app .courrier-form.admin-card,
+.banque-app .courrier-list.admin-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+}
+.banque-app .courrier-form.admin-card h6 {
+  color: #1a472a;
 }
 .banque-app .courrier-lang-toggle {
   display: flex;
@@ -241,26 +265,33 @@
 }
 .banque-app .courrier-lang-btn {
   flex: 1;
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  color: #334155;
-  border-radius: 8px;
+  border: 2px solid #e9ecef;
+  background: #f8f9fa;
+  color: #495057;
+  border-radius: 10px;
   padding: 8px 10px;
   font-weight: 700;
+  font-size: 13px;
   cursor: pointer;
 }
+.banque-app .courrier-lang-btn:hover:not(:disabled) {
+  border-color: #3a87ad;
+  color: #3a87ad;
+  background: #f0f7ff;
+}
 .banque-app .courrier-lang-btn.active {
-  border-color: #1e3a5f;
-  background: #1e3a5f;
+  border-color: transparent;
+  background: linear-gradient(135deg, #0e7490, #155e75);
   color: #fff;
+  box-shadow: 0 4px 12px rgba(14, 116, 144, 0.35);
 }
 .banque-app .courrier-lang-badge {
   display: inline-block;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: #1e3a5f;
-  background: #e2e8f0;
+  color: #155e75;
+  background: #cffafe;
   border-radius: 4px;
   padding: 1px 5px;
   margin-inline-end: 4px;
@@ -272,31 +303,67 @@
   margin: 0 0 10px;
 }
 .banque-app .courrier-help code {
-  background: #f1f5f9;
+  background: #ecfeff;
+  color: #0e7490;
   padding: 1px 5px;
   border-radius: 4px;
 }
 .banque-app .courrier-ref {
   font-size: 13px;
   margin-bottom: 10px;
+  color: #1a472a;
+  font-weight: 600;
 }
-.banque-app .courrier-ref.muted { color: #64748b; }
+.banque-app .courrier-ref.muted { color: #64748b; font-weight: 500; }
 .banque-app .courrier-form-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
 }
+.banque-app .btn-courrier-primary {
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-weight: 800;
+  cursor: pointer;
+  background: #0e7490;
+  color: #fff;
+}
+.banque-app .btn-courrier-primary:hover:not(:disabled) {
+  background: #155e75;
+}
+.banque-app .btn-courrier-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .banque-app .courrier-list-head {
   padding: 10px 12px;
   font-size: 13px;
   font-weight: 800;
-  border-bottom: 1px solid #e5e7eb;
-  background: #f8fafc;
+  color: #fff;
+  letter-spacing: 0.4px;
+  border-bottom: 0;
+  background: linear-gradient(135deg, #1a472a, #2d6a4f);
 }
 .banque-app .courrier-list-scroll {
   max-height: 52vh;
   overflow: auto;
+  background: #fff;
+}
+.banque-app .courrier-list .admin-table th {
+  background: #2d5a27;
+  color: #fff;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.banque-app .courrier-list .admin-table tbody tr:hover td {
+  background: #eff6ff;
+}
+.banque-app .courrier-modal .modal-foot {
+  background: #eef2f0;
+  border-top: 1px solid #dbe3dc;
 }
 .banque-app .btn-corbeille { background: #7c2d12; }
 .banque-app .btn-export { background: #16a34a; }
@@ -596,6 +663,7 @@
 .banque-app .modal-head.warning { background: #f59e0b; color: #111; }
 .banque-app .modal-head.navy { background: linear-gradient(135deg, #1e3a5f, #3a87ad); }
 .banque-app .modal-head.teal { background: linear-gradient(135deg, #0f766e, #115e59); }
+.banque-app .modal-head.courrier { background: linear-gradient(135deg, #0e7490, #155e75); }
 .banque-app .modal-head.slate { background: linear-gradient(135deg, #1e293b, #334155); }
 .banque-app .modal-head.brown { background: linear-gradient(135deg, #7c2d12, #9a3412); }
 .banque-app .modal-close {
