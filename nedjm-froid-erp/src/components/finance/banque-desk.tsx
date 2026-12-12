@@ -774,10 +774,10 @@ export function BanqueDesk({
             type="button"
             className="btn-action btn-courrier"
             disabled={pending}
-            title="Courriers sortants (رقم الصادر) et reçus (scan)"
+            title="Correspondance arrivée et départ"
             onClick={() => setModal("courrier")}
           >
-            COURRIER
+            CORRESPONDANCE ARRIVÉE / DÉPART
           </button>
         )}
         {data.canWorkAllBanks ? (

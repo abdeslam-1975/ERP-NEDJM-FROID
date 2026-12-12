@@ -24,6 +24,10 @@ describe("banque courrier body / print", () => {
     expect(courrierUiLabels("fr").subjectRequired).toBe("Objet *");
     expect(courrierUiLabels("ar").subjectRequired).toBe("الموضوع *");
     expect(courrierUiLabels("fr").envoiLabel).toBe("Envoi N°");
+    expect(courrierUiLabels("fr").listOut).toBe("Correspondances départ");
+    expect(courrierUiLabels("fr").listIn).toBe("Correspondances arrivée");
+    expect(courrierUiLabels("fr").formNewOut).toBe("Nouveau départ");
+    expect(courrierUiLabels("fr").formNewIn).toBe("Nouvelle arrivée (scan)");
   });
 
   it("turns pipe rows into a table", () => {
