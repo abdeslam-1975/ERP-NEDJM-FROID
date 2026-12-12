@@ -186,17 +186,17 @@ export function BanqueCourrierModal({
             ? finalize
               ? form.lang === "ar"
                 ? `تم تسجيل الصادر — رقم ${result.data.ref_no}`
-                : `Courrier sortant enregistré — ${result.data.ref_no}`
+                : `Correspondance départ enregistrée — ${result.data.ref_no}`
               : form.lang === "ar"
                 ? "تم حفظ المسودة الصادرة."
-                : "Brouillon sortant enregistré."
+                : "Brouillon départ enregistré."
             : finalize
               ? form.lang === "ar"
                 ? "تم أرشفة الوارد."
-                : "Courrier reçu archivé."
+                : "Correspondance arrivée archivée."
               : form.lang === "ar"
                 ? "تم حفظ مسودة الوارد."
-                : "Brouillon reçu enregistré.",
+                : "Brouillon arrivée enregistré.",
           null,
         );
         resetForm();
@@ -208,7 +208,7 @@ export function BanqueCourrierModal({
   }
 
   function remove(row: BanqueCourrier) {
-    if (!window.confirm(form.lang === "ar" ? "حذف هذه المراسلة ؟" : "Supprimer ce courrier ?")) {
+    if (!window.confirm(form.lang === "ar" ? "حذف هذه المراسلة ؟" : "Supprimer cette correspondance ?")) {
       return;
     }
     startTransition(async () => {
@@ -217,7 +217,7 @@ export function BanqueCourrierModal({
         onNotify(null, res.error);
         return;
       }
-      onNotify(form.lang === "ar" ? "تم الحذف." : "Courrier supprimé.", null);
+      onNotify(form.lang === "ar" ? "تم الحذف." : "Correspondance supprimée.", null);
       if (editing?.id === row.id) resetForm();
       reload(tab);
     });
@@ -277,10 +277,10 @@ export function BanqueCourrierModal({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Courrier banque"
+        aria-label="Correspondance arrivée départ"
       >
         <div className="modal-head courrier">
-          <span>COURRIER BANQUE — Sortant / Entrant</span>
+          <span>CORRESPONDANCE ARRIVÉE / DÉPART</span>
           <button type="button" className="modal-close" onClick={onClose}>
             ×
           </button>
@@ -294,7 +294,7 @@ export function BanqueCourrierModal({
               resetForm();
             }}
           >
-            Sortant (صادر)
+            Départ (صادر)
           </button>
           <button
             type="button"
@@ -304,7 +304,7 @@ export function BanqueCourrierModal({
               resetForm();
             }}
           >
-            Entrant (وارد)
+            Arrivée (وارد)
           </button>
         </div>
         <div className="modal-body courrier-body">

@@ -194,14 +194,14 @@ export async function saveBanqueCourrier(input: {
 
   let existing: Record<string, unknown> | null = null;
   if (input.id) {
-    if (!/^[0-9a-f-]{36}$/i.test(input.id)) return fail("Courrier invalide.");
+    if (!/^[0-9a-f-]{36}$/i.test(input.id)) return fail("Correspondance invalide.");
     const { data, error } = await supabase
       .from("fin_bank_courriers")
       .select("*")
       .eq("id", input.id)
       .maybeSingle();
     if (error) return fail(error);
-    if (!data) return fail("Courrier introuvable.");
+    if (!data) return fail("Correspondance introuvable.");
     existing = data as Record<string, unknown>;
     if (String(existing.direction) !== input.direction) {
       return fail("Direction non modifiable.");
@@ -326,7 +326,7 @@ export async function saveBanqueCourrier(input: {
 
 export async function deleteBanqueCourrier(id: string): Promise<ActionResult> {
   if (!(await canWrite())) return fail("Permission refusée.");
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return fail("Courrier invalide.");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return fail("Correspondance invalide.");
   const supabase = await createClient();
   const { error } = await supabase.from("fin_bank_courriers").delete().eq("id", id);
   if (error) return fail(error);
@@ -361,7 +361,7 @@ export async function getBanqueCourrierScanUrl(
   courrierId: string,
 ): Promise<ActionResult<{ url: string }>> {
   if (!(await canRead())) return fail("Accès refusé.");
-  if (!/^[0-9a-f-]{36}$/i.test(courrierId)) return fail("Courrier invalide.");
+  if (!/^[0-9a-f-]{36}$/i.test(courrierId)) return fail("Correspondance invalide.");
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("fin_bank_courriers")
@@ -388,7 +388,7 @@ export async function getBanqueCourrierPrintHtml(
   courrierId: string,
 ): Promise<ActionResult<{ html: string }>> {
   if (!(await canRead())) return fail("Accès refusé.");
-  if (!/^[0-9a-f-]{36}$/i.test(courrierId)) return fail("Courrier invalide.");
+  if (!/^[0-9a-f-]{36}$/i.test(courrierId)) return fail("Correspondance invalide.");
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("fin_bank_courriers")
@@ -396,9 +396,9 @@ export async function getBanqueCourrierPrintHtml(
     .eq("id", courrierId)
     .maybeSingle();
   if (error) return fail(error);
-  if (!data) return fail("Courrier introuvable.");
-  if (data.direction !== "OUT") return fail("Impression réservée aux courriers sortants.");
-  if (!data.ref_no) return fail("Attribuez d'abord le N° de sortant (Enregistrer / Envoyer).");
+  if (!data) return fail("Correspondance introuvable.");
+  if (data.direction !== "OUT") return fail("Impression réservée aux correspondances départ.");
+  if (!data.ref_no) return fail("Attribuez d'abord le N° de départ (Enregistrer / Envoyer).");
 
   let bankName: string | null = null;
   if (data.account_id) {

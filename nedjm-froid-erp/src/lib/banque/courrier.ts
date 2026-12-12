@@ -129,9 +129,9 @@ const UI_FR: CourrierUiLabels = {
   scanRequired: "Scan PDF / image *",
   helpOut:
     "Remplissez l'en-tête puis le texte. Entrée = nouveau paragraphe (retrait). Maj+Entrée = retour à la ligne. Envoi N° à l'envoi.",
-  helpIn: "Archivez le courrier reçu : date, objet, banque, et scan (PDF/image).",
-  formNewOut: "Nouveau sortant",
-  formNewIn: "Nouveau reçu (scan)",
+  helpIn: "Archivez la correspondance arrivée : date, objet, banque, et scan (PDF/image).",
+  formNewOut: "Nouveau départ",
+  formNewIn: "Nouvelle arrivée (scan)",
   formEdit: "Modifier",
   btnNew: "Nouveau",
   btnDraft: "Brouillon",
@@ -140,19 +140,19 @@ const UI_FR: CourrierUiLabels = {
   refPending: "Envoi N° : attribué à l'envoi",
   refLabel: "Envoi N°",
   envoiLabel: "Envoi N°",
-  listOut: "Courriers sortants",
-  listIn: "Courriers reçus",
+  listOut: "Correspondances départ",
+  listIn: "Correspondances arrivée",
   colDate: "Date",
   colRef: "N°",
   colScan: "Scan",
   colSubject: "Objet",
   colBank: "Banque",
   colStatus: "Statut",
-  emptyList: "Aucun courrier",
+  emptyList: "Aucune correspondance",
   loading: "Chargement...",
   subjectMissing: "Objet requis.",
-  bodyMissing: "Rédigez le texte du courrier sortant.",
-  scanMissing: "Joignez le scan du courrier reçu.",
+  bodyMissing: "Rédigez le texte de la correspondance départ.",
+  scanMissing: "Joignez le scan de la correspondance arrivée.",
   placeMissing: "Lieu requis.",
   recipientMissing: "Destinataire incomplet (titre, organisme, ville).",
   accountRefMissing: "N° de compte requis.",
@@ -360,7 +360,7 @@ export function renderBanqueCourrierSortantHtml(input: {
 <html lang="${lang}" dir="${contentDir}">
 <head>
   <meta charset="utf-8" />
-  <title>Courrier ${ref}</title>
+  <title>Correspondance ${ref}</title>
   <style>
     @page { size: A4; margin: 0; }
     * { box-sizing: border-box; }
