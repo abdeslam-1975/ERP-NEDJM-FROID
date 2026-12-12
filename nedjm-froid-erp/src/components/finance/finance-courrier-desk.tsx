@@ -450,6 +450,7 @@ export function FinanceCourrierDesk({
             />
             <button
               type="button"
+              className="fc-btn-tag"
               disabled={pending || !desk?.canWrite || !newTag.trim()}
               onClick={() =>
                 startTransition(async () => {
@@ -558,7 +559,7 @@ export function FinanceCourrierDesk({
                     disabled={pending}
                     onChange={(e) => setSignedFile(e.target.files?.[0] ?? null)}
                   />
-                  <button type="button" disabled={pending} onClick={() => uploadSigned(editing)}>
+                  <button type="button" className="fc-btn-save" disabled={pending} onClick={() => uploadSigned(editing)}>
                     Déposer le PDF signé
                   </button>
                 </label>
@@ -588,10 +589,10 @@ export function FinanceCourrierDesk({
             </>
           )}
           <div className="fc-actions">
-            <button type="button" disabled={pending} onClick={() => resetForm()}>
+            <button type="button" className="fc-btn-light" disabled={pending} onClick={() => resetForm()}>
               Nouveau
             </button>
-            <button type="button" disabled={pending || !desk?.canWrite} onClick={() => save(false)}>
+            <button type="button" className="fc-btn-navy" disabled={pending || !desk?.canWrite} onClick={() => save(false)}>
               Brouillon
             </button>
             <button type="submit" className="primary" disabled={pending || !desk?.canWrite}>
@@ -636,12 +637,13 @@ export function FinanceCourrierDesk({
                       <td>{row.tag || "—"}</td>
                       <td>{financeCourrierStatusLabel(row.status, row.direction, !!row.scan_url)}</td>
                       <td className="fc-row-actions">
-                        <button type="button" disabled={pending} onClick={() => openEdit(row)}>
+                        <button type="button" className="fc-btn-open" disabled={pending} onClick={() => openEdit(row)}>
                           Ouvrir
                         </button>
                         {row.direction === "OUT" && row.ref_no ? (
                           <button
                             type="button"
+                            className="fc-btn-print"
                             disabled={pending}
                             onClick={() =>
                               startTransition(async () => {
@@ -668,6 +670,7 @@ export function FinanceCourrierDesk({
                         {row.scan_url ? (
                           <button
                             type="button"
+                            className="fc-btn-scan"
                             disabled={pending}
                             onClick={() =>
                               startTransition(async () => {
@@ -686,6 +689,7 @@ export function FinanceCourrierDesk({
                         {desk?.canWrite && row.status !== "ARCHIVED" && row.ref_no ? (
                           <button
                             type="button"
+                            className="fc-btn-archive"
                             disabled={pending}
                             onClick={() =>
                               startTransition(async () => {
@@ -705,6 +709,7 @@ export function FinanceCourrierDesk({
                         {desk?.canWrite ? (
                           <button
                             type="button"
+                            className="fc-btn-delete"
                             disabled={pending}
                             onClick={() =>
                               startTransition(async () => {
