@@ -156,7 +156,7 @@ export const UI_TABSETS: UiTabsetDef[] = [
       { id: "caisse", labelFr: "Caisse", labelAr: "الصندوق", href: "/caisse", icon: "pay", group: "group.finance" },
       { id: "ventes", labelFr: "Ventes", labelAr: "المبيعات", href: "/ventes", exact: true, icon: "cart", group: "group.finance" },
       { id: "bon_commande", labelFr: "Bon de commande", labelAr: "أمر الطلب", href: "/ventes/bons-de-commande", icon: "docs", group: "group.finance" },
-      { id: "finance_courrier", labelFr: "Départ et Arrivée", labelAr: "صادر ووارد", href: "/finance/courrier", icon: "docs", group: "group.finance" },
+      { id: "finance_courrier", labelFr: "Correspondance", labelAr: "صادر ووارد", href: "/finance/courrier", icon: "docs", group: "group.finance" },
       { id: "achats", labelFr: "Achats", labelAr: "المشتريات", href: "/achats", routes: ["/parametres/achats"], icon: "cart", group: "group.finance", tabsets: ["purchases", "purchase_settings"] },
       { id: "utilisateurs", labelFr: "Utilisateurs", labelAr: "المستخدمون", href: "/parametres/utilisateurs", icon: "users", group: "group.admin", inSettings: true },
       { id: "roles", labelFr: "Rôles & droits", labelAr: "الأدوار", href: "/administration/roles", icon: "shield", group: "group.admin", inSettings: true },

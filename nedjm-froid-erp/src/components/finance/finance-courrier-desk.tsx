@@ -243,7 +243,7 @@ export function FinanceCourrierDesk({
     <div className="finance-courrier" dir="ltr">
       <div className="fc-head">
         <div>
-          <h1>Départ et Arrivée — Finance</h1>
+          <h1>Correspondance — Finance</h1>
           <p>Registre commun de la banque et des ventes. Archives séparées, numéros et tags propres à chaque sens.</p>
         </div>
       </div>
@@ -602,7 +602,7 @@ export function FinanceCourrierDesk({
 
         <div className="fc-card fc-list">
           <h2>
-            {direction === "OUT" ? "Archive départ" : "Archive arrivée"} ({rows.length})
+            Correspondance — {direction === "OUT" ? "archive départ" : "archive arrivée"} ({rows.length})
           </h2>
           <div className="fc-table-wrap">
             <table>

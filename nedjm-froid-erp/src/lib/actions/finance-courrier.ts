@@ -73,7 +73,7 @@ function fail(error: { message: string; code?: string } | string): ActionResult<
     ok: false,
     error:
       code === "42501" || message.toLowerCase().includes("permission")
-        ? "Accès refusé au registre Départ et Arrivée."
+        ? "Accès refusé au registre Correspondance."
         : message,
   };
 }
@@ -158,7 +158,7 @@ export async function getFinanceCourrierDesk(): Promise<ActionResult<FinanceCour
     .limit(800);
   if (error) {
     if (/schema cache|does not exist|PGRST|column/i.test(error.message)) {
-      return fail("Registre Départ et Arrivée absent. Appliquez la migration finance_courrier_register.");
+      return fail("Registre Correspondance absent. Appliquez la migration finance_courrier_register.");
     }
     return fail(error);
   }
