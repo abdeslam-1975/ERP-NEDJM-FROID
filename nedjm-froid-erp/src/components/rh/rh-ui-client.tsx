@@ -50,7 +50,7 @@ export function RhModal({
             onEscapeKeyDown={(e) => e.preventDefault()}
             aria-describedby={undefined}
             className={cn(
-              "flex h-[100dvh] w-full flex-col overflow-hidden border border-white/40 bg-surface shadow-[0_24px_80px_-20px_rgba(15,23,42,0.45)] ring-1 ring-black/5 outline-none animate-in fade-in-0 zoom-in-[0.98] duration-200 sm:h-[calc(100dvh-1rem)] sm:rounded-[calc(var(--radius-2xl)+0.15rem)] lg:h-[calc(100dvh-1.5rem)]",
+              "rh-module flex h-[100dvh] w-full flex-col overflow-hidden border border-white/40 bg-surface shadow-[0_24px_80px_-20px_rgba(15,23,42,0.45)] ring-1 ring-black/5 outline-none animate-in fade-in-0 zoom-in-[0.98] duration-200 sm:h-[calc(100dvh-1rem)] sm:rounded-[calc(var(--radius-2xl)+0.15rem)] lg:h-[calc(100dvh-1.5rem)]",
               maxW,
             )}
           >

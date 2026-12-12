@@ -346,7 +346,7 @@ export function CustomDocsRegister({
       id: "actions",
       header: "",
       cell: ({ row: { original: r } }) => (
-        <div className="flex justify-end gap-1">
+        <div className="rh-row-actions flex flex-nowrap items-center justify-center gap-1">
           {r.archive_url ? (
             <Button asChild variant="ghost" size="icon" className="size-8" title="Ouvrir l'archive PDF">
               <a href={r.archive_url} target="_blank" rel="noreferrer" aria-label="Ouvrir l'archive PDF">

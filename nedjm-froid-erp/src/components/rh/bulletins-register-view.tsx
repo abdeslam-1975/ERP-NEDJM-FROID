@@ -185,7 +185,7 @@ export function BulletinsRegisterView({
                       <RhChip tone={statusTone(r.status_code)}>{runStatusLabel(r.status_code).fr}</RhChip>
                     </td>
                     <td className="px-3.5 py-3">
-                      <div className="flex flex-wrap justify-end gap-1">
+                      <div className="rh-row-actions flex flex-nowrap items-center justify-center gap-1">
                         <Button
                           variant="secondary"
                           disabled={pending}

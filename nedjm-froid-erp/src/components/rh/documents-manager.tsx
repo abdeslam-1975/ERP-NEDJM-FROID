@@ -168,7 +168,7 @@ function RowAction({ label, icon: Icon, onClick }: { label: string; icon: Lucide
 
 /** Same width and colors as the contract register actions. */
 const registerRowAction =
-  "w-[9.5rem] shrink-0 gap-1.5 whitespace-nowrap border-transparent text-white shadow-sm";
+  "min-w-[8.75rem] w-auto shrink-0 gap-1.5 whitespace-nowrap border-transparent text-white shadow-sm";
 
 const REGISTER_ACTION_TONE = {
   view: "bg-brand hover:bg-brand-hover focus-visible:ring-brand",
@@ -195,7 +195,7 @@ function SignedPdfButton({ url, onAttach }: { url: string | null; onAttach: () =
       variant="secondary"
       size="sm"
       title="Joindre le PDF après signature"
-      className="w-[9.5rem] shrink-0 gap-1.5 whitespace-nowrap border-emerald-600 bg-white text-emerald-800 shadow-sm hover:bg-emerald-50 focus-visible:ring-emerald-600"
+      className="min-w-[8.75rem] w-auto shrink-0 gap-1.5 whitespace-nowrap border-emerald-600 bg-white text-emerald-800 shadow-sm hover:bg-emerald-50 focus-visible:ring-emerald-600"
       onClick={onAttach}
     >
       <Upload aria-hidden />
@@ -988,7 +988,7 @@ export function DocumentsManager({
       enableHiding: false,
       meta: { align: "right" },
       cell: ({ row: { original: r } }) => (
-        <div className="flex flex-wrap justify-end gap-1.5">
+        <div className="rh-row-actions flex flex-nowrap items-center justify-center gap-1.5">
           <RegisterAction label="Afficher" icon={Eye} tone="view" onClick={() => consultMission(r)} />
           <RegisterAction label="Modifier" icon={Pencil} tone="edit" onClick={() => openMissionRow(r)} />
           <RegisterAction label="Imprimer" icon={Printer} tone="print" onClick={() => printMission(draftFromRow(r), setError)} />
@@ -1058,7 +1058,7 @@ export function DocumentsManager({
       meta: { align: "right" },
       cell: ({ row: { original: r } }) =>
         r.status_code === "CANCELLED" ? null : (
-          <div className="flex flex-wrap justify-end gap-1.5">
+          <div className="rh-row-actions flex flex-nowrap items-center justify-center gap-1.5">
             <RegisterAction label="Afficher" icon={Eye} tone="view" onClick={() => consultTitle(r)} />
             <RegisterAction label="Modifier" icon={Pencil} tone="edit" onClick={() => openTitle(r)} />
             <RegisterAction
@@ -1146,7 +1146,7 @@ export function DocumentsManager({
       enableHiding: false,
       meta: { align: "right" },
       cell: ({ row: { original: r } }) => (
-        <div className="flex justify-end gap-0.5">
+        <div className="rh-row-actions flex flex-nowrap items-center justify-center gap-0.5">
           <RowAction label="Afficher la fiche" icon={Eye} onClick={() => showCard(r.id)} />
           <RowAction label="Imprimer la fiche" icon={Printer} onClick={() => printCard(r.id)} />
           <RowAction label="Modifier la fiche" icon={Pencil} onClick={() => openFicheWindow(r.id)} />
