@@ -182,6 +182,24 @@ function matchLength(item: UiItemDef, pathname: string): number {
   return best;
 }
 
+/** Side menu: only the longest matching module stays current, so /finance/courrier marks Correspondance and not Banque. */
+export function navItemIsActive(
+  items: { activeHref: string }[],
+  item: { activeHref: string },
+  pathname: string,
+): boolean {
+  const matches = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  if (!matches(item.activeHref)) return false;
+  let best = -1;
+  for (const candidate of items) {
+    if (matches(candidate.activeHref) && candidate.activeHref.length > best) {
+      best = candidate.activeHref.length;
+    }
+  }
+  return item.activeHref.length === best;
+}
+
 /** The item owning the route: the longest matching link, so /rh/paie/avances marks "Avances", not "Paie". */
 export function activeItemKey(items: ResolvedItem[], pathname: string): string | null {
   let best: ResolvedItem | null = null;

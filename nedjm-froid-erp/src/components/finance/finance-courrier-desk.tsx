@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   addFinanceCourrierTag,
@@ -82,6 +82,13 @@ export function FinanceCourrierDesk({
   const [newTag, setNewTag] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(loadError ?? null);
+
+  useEffect(() => {
+    if (!initialSource) return;
+    const field = document.getElementById("fc-letter-subject");
+    field?.focus();
+    field?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [initialSource]);
 
   const tags = (desk?.tags ?? []).filter((t) => t.direction === direction);
   const rows = useMemo(() => {
@@ -463,6 +470,7 @@ export function FinanceCourrierDesk({
           <label>
             Objet *
             <input
+              id="fc-letter-subject"
               value={form.subject}
               disabled={pending || !desk?.canWrite}
               onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}

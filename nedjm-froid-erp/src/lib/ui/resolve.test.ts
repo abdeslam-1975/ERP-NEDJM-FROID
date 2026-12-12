@@ -14,6 +14,7 @@ import {
 import {
   DEFAULT_LAYOUT,
   activeItemKey,
+  navItemIsActive,
   applyTabs,
   hiddenKeysForRoles,
   isPathBlocked,
@@ -141,6 +142,18 @@ describe("resolveTabset / applyTabs", () => {
       { id: "mots-cles", label: "Mots-clés" },
     ]);
     expect(tabs.map((t) => t.id)).toEqual(["textes"]);
+  });
+});
+
+describe("navItemIsActive", () => {
+  const items = [{ activeHref: "/finance" }, { activeHref: "/finance/courrier" }, { activeHref: "/ventes" }];
+
+  it("marks only Correspondance on the finance register", () => {
+    expect(navItemIsActive(items, items[0], "/finance/courrier")).toBe(false);
+    expect(navItemIsActive(items, items[1], "/finance/courrier")).toBe(true);
+    expect(navItemIsActive(items, items[0], "/finance")).toBe(true);
+    expect(navItemIsActive(items, items[0], "/finance/parametres")).toBe(true);
+    expect(navItemIsActive(items, items[1], "/finance")).toBe(false);
   });
 });
 
