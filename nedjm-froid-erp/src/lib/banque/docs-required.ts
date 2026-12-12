@@ -6,7 +6,27 @@ export type BanqueDocsInput = {
   fac_label: string;
   fac_url: string | null | undefined;
   line_kind?: string;
+  affectation?: string | null;
+  libelle?: string | null;
 };
+
+function foldBanqueText(value: string | null | undefined): string {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Opération de frais bancaires : l'affectation ou le libellé contient « frais bancaire(s) ». */
+export function isBanqueFraisBancaireOperation(input: {
+  affectation?: string | null;
+  libelle?: string | null;
+}): boolean {
+  const text = `${foldBanqueText(input.affectation)} ${foldBanqueText(input.libelle)}`;
+  return text.includes("frais bancaire");
+}
 
 function hasUrl(url: string | null | undefined): boolean {
   return Boolean(String(url ?? "").trim());
@@ -38,6 +58,7 @@ export function banqueDocsRequirementError(
   if (isActionAdmin) return null;
   const kind = String(input.line_kind ?? "MANUAL").toUpperCase();
   if (kind === "VIREMENT" || kind === "IMPORT") return null;
+  if (isBanqueFraisBancaireOperation(input)) return null;
 
   const hasAny =
     isModeDocComplete(input.mode_label, input.mode_url) ||

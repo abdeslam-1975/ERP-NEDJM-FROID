@@ -30,7 +30,10 @@ import {
   isOpDateAllowedForCreate,
 } from "@/lib/banque/action-policy";
 import { resolveBanqueDocUrl } from "@/lib/banque/doc-upload";
-import { banqueDocsRequirementError } from "@/lib/banque/docs-required";
+import {
+  banqueDocsRequirementError,
+  isBanqueFraisBancaireOperation,
+} from "@/lib/banque/docs-required";
 import type { BanqueActionWindowUnit } from "@/lib/banque/types";
 import { BanqueCourrierModal } from "@/components/finance/banque-courrier-modal";
 import {
@@ -561,6 +564,8 @@ export function BanqueDesk({
           fac_label: facLabel,
           fac_url: nextFacUrl,
           line_kind: opForm.line_kind,
+          affectation: opForm.affectation,
+          libelle,
         },
         data.isActionAdmin,
       );
@@ -685,6 +690,13 @@ export function BanqueDesk({
       setError(e instanceof Error ? e.message : "Import impossible.");
     }
   }
+
+  const docsOptional =
+    data.isActionAdmin ||
+    isBanqueFraisBancaireOperation({
+      affectation: opForm.affectation,
+      libelle: opForm.isCaution ? "" : opForm.fournisseur,
+    });
 
   return (
     <div className="banque-app">
@@ -1232,7 +1244,7 @@ export function BanqueDesk({
 
               <div className="block-box" style={{ marginTop: 14 }}>
                 <label className="form-label" style={{ color: "#15803d" }}>
-                  Mode de Paiement{!data.isActionAdmin ? " *" : ""}
+                  Mode de Paiement{!docsOptional ? " *" : ""}
                 </label>
                 <div className="grid-3">
                   <select value={opForm.mode} onChange={(e) => setOpForm((f) => ({ ...f, mode: e.target.value }))}>
@@ -1250,14 +1262,16 @@ export function BanqueDesk({
               </div>
 
               <div style={{ fontSize: 12, color: "#64748b", marginTop: 10 }}>
-                {!data.isActionAdmin
-                  ? "Obligatoire : au moins une pièce (image/PDF, max 8 Mo) — Mode, BC ou Facture. Les 3 fichiers sont acceptés."
-                  : "Admin : documents facultatifs (image/PDF, max 8 Mo chacun)."}
+                {docsOptional
+                  ? data.isActionAdmin
+                    ? "Admin : documents facultatifs (image/PDF, max 8 Mo chacun)."
+                    : "Frais bancaires : les images sont facultatives (image/PDF, max 8 Mo)."
+                  : "Obligatoire : au moins une pièce (image/PDF, max 8 Mo) — Mode, BC ou Facture. Les 3 fichiers sont acceptés."}
               </div>
               <div className="grid-2" style={{ marginTop: 8 }}>
                 <div className="block-box">
                   <label className="form-label" style={{ color: "#1d4ed8" }}>
-                    Bon de Commande{!data.isActionAdmin ? " *" : ""}
+                    Bon de Commande{!docsOptional ? " *" : ""}
                   </label>
                   <div className="grid-2">
                     <input placeholder="N° Numero" value={opForm.bc_num} onChange={(e) => setOpForm((f) => ({ ...f, bc_num: e.target.value }))} />
@@ -1270,7 +1284,7 @@ export function BanqueDesk({
                 </div>
                 <div className="block-box">
                   <label className="form-label" style={{ color: "#dc2626" }}>
-                    Facture{!data.isActionAdmin ? " *" : ""}
+                    Facture{!docsOptional ? " *" : ""}
                   </label>
                   <div className="grid-2">
                     <input placeholder="N° Numero" value={opForm.fac_num} onChange={(e) => setOpForm((f) => ({ ...f, fac_num: e.target.value }))} />

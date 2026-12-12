@@ -459,6 +459,8 @@ export async function saveBanqueLine(input: unknown): Promise<ActionResult<{ id:
       fac_label: p.fac_label,
       fac_url: p.fac_url,
       line_kind: p.line_kind,
+      affectation: p.affectation,
+      libelle: p.libelle,
     },
     !!isAdminRaw,
   );
