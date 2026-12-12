@@ -82,6 +82,54 @@ describe("banque docs required (any one image)", () => {
     ).toMatch(/Pièce jointe manquante/);
   });
 
+  it("skips frais bancaires without an image", () => {
+    expect(
+      banqueDocsRequirementError(
+        {
+          mode_label: "",
+          mode_url: null,
+          bc_label: "",
+          bc_url: null,
+          fac_label: "",
+          fac_url: null,
+          affectation: "FRAIS BANCAIRES",
+          libelle: "Divers",
+        },
+        false,
+      ),
+    ).toBeNull();
+    expect(
+      banqueDocsRequirementError(
+        {
+          mode_label: "",
+          mode_url: null,
+          bc_label: "",
+          bc_url: null,
+          fac_label: "",
+          fac_url: null,
+          affectation: "FOURNISSEUR",
+          libelle: "FRAIS BANCAIRE - VIREMENT -",
+        },
+        false,
+      ),
+    ).toBeNull();
+    expect(
+      banqueDocsRequirementError(
+        {
+          mode_label: "",
+          mode_url: null,
+          bc_label: "",
+          bc_url: null,
+          fac_label: "",
+          fac_url: null,
+          affectation: "FOURNISSEUR",
+          libelle: "SARL GACO",
+        },
+        false,
+      ),
+    ).toMatch(/Pièce jointe manquante/);
+  });
+
   it("skips virement", () => {
     expect(
       banqueDocsRequirementError(
