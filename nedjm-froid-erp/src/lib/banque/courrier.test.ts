@@ -84,6 +84,11 @@ describe("banque courrier body / print", () => {
     expect(html).toContain("font-size: 14pt");
     expect(html).toContain("line-height: 1.28");
     expect(html).toContain("text-indent: 1.25cm");
+    expect(html).toContain(".lieu {");
+    expect(html).toContain("font-weight: 700");
+    expect(html).toContain(".page-num");
+    expect(html).toContain("lineSafe");
+    expect(html).toContain(".sheet-inner p.para");
     expect(html).toContain("header-right");
     expect(html).toContain("Cachet et signature");
     expect(html).toContain('id="pages"');
