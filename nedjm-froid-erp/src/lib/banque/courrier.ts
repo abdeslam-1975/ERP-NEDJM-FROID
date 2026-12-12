@@ -427,6 +427,7 @@ export function renderBanqueCourrierSortantHtml(input: {
       transform: translateX(-50%);
       text-align: center;
       font-size: 10pt;
+      font-weight: 700;
       line-height: 1.2;
       color: #334155;
       background: #fff;
@@ -444,7 +445,7 @@ export function renderBanqueCourrierSortantHtml(input: {
       margin-bottom: 14px;
       text-align: center;
     }
-    .measure .lieu { text-align: center; margin: 4mm 0 8px; white-space: nowrap; }
+    .measure .lieu { text-align: center; margin: 4mm 0 8px; white-space: nowrap; font-weight: 700; }
     .measure .destinataire { text-align: center; line-height: 1.3; }
     .measure .refs {
       text-align: ${isRtl ? "right" : "left"};
@@ -487,6 +488,7 @@ export function renderBanqueCourrierSortantHtml(input: {
       text-align: center;
       margin: 4mm 0 8px;
       white-space: nowrap;
+      font-weight: 700;
     }
     .destinataire {
       text-align: center;
@@ -508,15 +510,16 @@ export function renderBanqueCourrierSortantHtml(input: {
       margin: 0 0 10px;
     }
     .body p,
-    .sheet-inner > p.para {
+    .sheet-inner p,
+    .sheet-inner p.para {
       margin: 0 0 12px;
       text-align: justify;
       line-height: 1.28;
     }
     .body p.para,
-    .sheet-inner > p.para { text-indent: 1.25cm; }
+    .sheet-inner p.para { text-indent: 1.25cm; }
     .body p.empty,
-    .sheet-inner > p.empty { color: #94a3b8; text-indent: 0; margin-bottom: 0; }
+    .sheet-inner p.empty { color: #94a3b8; text-indent: 0; margin-bottom: 0; }
     .signature {
       margin-top: 6mm;
       min-height: 0;
@@ -589,9 +592,11 @@ export function renderBanqueCourrierSortantHtml(input: {
     try {
       var MM = 96 / 25.4;
       /* Page unique : place pour ~4 cm signature. Multi : zone utile max page 1. */
-      var maxHFirstSingle = Math.floor(223 * MM); /* 297 - 36 - 38 */
-      var maxHFirstMulti = Math.floor(225 * MM); /* 297 - 36 - 36 */
-      var maxHCont = Math.floor(249 * MM); /* 297 - 18 - 30 */
+      /* Marge de sécurité (~1 ligne) pour ne jamais couper une ligne (overflow:hidden). */
+      var lineSafe = Math.ceil(8 * MM);
+      var maxHFirstSingle = Math.floor(223 * MM) - lineSafe; /* 297 - 36 - 38 */
+      var maxHFirstMulti = Math.floor(225 * MM) - lineSafe; /* 297 - 36 - 36 */
+      var maxHCont = Math.floor(249 * MM) - lineSafe; /* 297 - 18 - 30 */
       var maxHFirst = maxHFirstMulti;
       /*
        * Logique métier :
@@ -646,22 +651,22 @@ export function renderBanqueCourrierSortantHtml(input: {
         var html = para.innerHTML;
         var joiner = "<br>";
         var parts = html.split(/<br\\s*\\/?>/i);
+        /* Toujours découper aussi les lignes longues en mots, pour ne rien perdre. */
         if (parts.length < 2) {
           joiner = "";
           var plain = para.textContent || "";
           var words = plain.split(/(\\s+)/);
           if (words.length < 3) return null;
-          parts = [];
-          var chunk = "";
-          for (var w = 0; w < words.length; w++) {
-            chunk += words[w];
-            if (chunk.length > 110 && /\\s/.test(words[w])) {
-              parts.push(chunk);
-              chunk = "";
-            }
+          parts = words;
+        } else {
+          var expanded = [];
+          for (var pi = 0; pi < parts.length; pi++) {
+            expanded.push(parts[pi]);
+            if (pi < parts.length - 1) expanded.push("<br>");
           }
-          if (chunk) parts.push(chunk);
-          if (parts.length < 2) return null;
+          /* Keep line breaks as tokens so leftover lines are not dropped. */
+          parts = expanded;
+          joiner = "";
         }
         var keep = document.createElement("p");
         keep.className = para.className;
@@ -672,6 +677,7 @@ export function renderBanqueCourrierSortantHtml(input: {
         for (var s = 0; s < parts.length; s++) {
           var trial = parts.slice(0, s + 1).join(joiner);
           if (joiner) keep.innerHTML = trial;
+          else if (parts.indexOf("<br>") >= 0) keep.innerHTML = trial;
           else keep.textContent = trial;
           if (cur.scrollHeight <= limit) fitIdx = s;
           else break;
@@ -683,11 +689,13 @@ export function renderBanqueCourrierSortantHtml(input: {
         var kept = parts.slice(0, fitIdx + 1).join(joiner);
         var leftover = parts.slice(fitIdx + 1).join(joiner);
         if (joiner) keep.innerHTML = kept;
+        else if (parts.indexOf("<br>") >= 0) keep.innerHTML = kept;
         else keep.textContent = kept;
-        if (!String(leftover).replace(/\\s+/g, "").length) {
+        if (!String(leftover).replace(/<br>/gi, "").replace(/\\s+/g, "").length) {
           return { keep: keep, rest: null };
         }
         if (joiner) rest.innerHTML = leftover;
+        else if (parts.indexOf("<br>") >= 0) rest.innerHTML = leftover.replace(/^(<br>)+/, "");
         else rest.textContent = leftover;
         return { keep: keep, rest: rest };
       }
@@ -761,6 +769,20 @@ export function renderBanqueCourrierSortantHtml(input: {
           var orphan = pages.pop();
           var prev = pages[pages.length - 1];
           while (orphan.firstChild) prev.appendChild(orphan.firstChild);
+        }
+      }
+      /* Si une page dépasse encore, reporter le dernier bloc au lieu de le couper. */
+      for (var rp = 0; rp < pages.length; rp++) {
+        var limR = rp === 0 ? maxHFirst : maxHCont;
+        var guard = 0;
+        while (pages[rp].scrollHeight > limR && pages[rp].childNodes.length > 1 && guard < 40) {
+          guard++;
+          var moved = pages[rp].removeChild(pages[rp].lastChild);
+          if (!pages[rp + 1]) {
+            pages[rp + 1] = document.createElement("div");
+            host.appendChild(pages[rp + 1]);
+          }
+          pages[rp + 1].insertBefore(moved, pages[rp + 1].firstChild);
         }
       }
       if (pages.length === 0) pages.push(document.createElement("div"));
