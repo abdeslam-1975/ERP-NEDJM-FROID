@@ -8,6 +8,9 @@ export type BanqueDocsInput = {
   line_kind?: string;
   affectation?: string | null;
   libelle?: string | null;
+  debit?: number | string | null;
+  credit?: number | string | null;
+  frais?: number | string | null;
 };
 
 function foldBanqueText(value: string | null | undefined): string {
@@ -19,13 +22,41 @@ function foldBanqueText(value: string | null | undefined): string {
     .trim();
 }
 
-/** Opération de frais bancaires : l'affectation ou le libellé contient « frais bancaire(s) ». */
+function banqueAmount(value: number | string | null | undefined): number {
+  if (value == null || value === "") return 0;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function isBanqueFeeLabel(text: string): boolean {
+  if (text.includes("frais bancaire")) return true;
+  if (text.includes("commission")) return true;
+  if (text.includes("abonnement ebanking") || text.includes("abonnement e banking")) return true;
+  if (text.includes("demande rlv") || text.includes("releve") || text.includes("relvee")) return true;
+  return false;
+}
+
+/**
+ * Opération de frais bancaires : libellé de frais, ou montant saisi uniquement
+ * dans Frais Bancaires (sans débit ni crédit). Les cautions restent soumises aux pièces.
+ */
 export function isBanqueFraisBancaireOperation(input: {
   affectation?: string | null;
   libelle?: string | null;
+  debit?: number | string | null;
+  credit?: number | string | null;
+  frais?: number | string | null;
+  line_kind?: string | null;
 }): boolean {
+  const kind = String(input.line_kind ?? "MANUAL").toUpperCase();
+  if (kind === "CAUTION") return false;
   const text = `${foldBanqueText(input.affectation)} ${foldBanqueText(input.libelle)}`;
-  return text.includes("frais bancaire");
+  if (isBanqueFeeLabel(text)) return true;
+  return (
+    banqueAmount(input.debit) === 0 &&
+    banqueAmount(input.credit) === 0 &&
+    banqueAmount(input.frais) > 0
+  );
 }
 
 function hasUrl(url: string | null | undefined): boolean {

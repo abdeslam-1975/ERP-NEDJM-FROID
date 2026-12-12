@@ -128,6 +128,97 @@ describe("banque docs required (any one image)", () => {
         false,
       ),
     ).toMatch(/Pièce jointe manquante/);
+    expect(
+      banqueDocsRequirementError(
+        {
+          mode_label: "",
+          mode_url: null,
+          bc_label: "",
+          bc_url: null,
+          fac_label: "",
+          fac_url: null,
+          affectation: "-",
+          libelle: "COMMISSION PAYÉE",
+          debit: 0,
+          credit: 0,
+          frais: 400,
+        },
+        false,
+      ),
+    ).toBeNull();
+    expect(
+      banqueDocsRequirementError(
+        {
+          mode_label: "",
+          mode_url: null,
+          bc_label: "",
+          bc_url: null,
+          fac_label: "",
+          fac_url: null,
+          affectation: "-",
+          libelle: "TVA SUR COMMISSION",
+          debit: 0,
+          credit: 0,
+          frais: "76",
+        },
+        false,
+      ),
+    ).toBeNull();
+    expect(
+      banqueDocsRequirementError(
+        {
+          mode_label: "",
+          mode_url: null,
+          bc_label: "",
+          bc_url: null,
+          fac_label: "",
+          fac_url: null,
+          affectation: "-",
+          libelle: "Divers",
+          debit: "",
+          credit: "",
+          frais: "208.25",
+        },
+        false,
+      ),
+    ).toBeNull();
+    expect(
+      banqueDocsRequirementError(
+        {
+          mode_label: "",
+          mode_url: null,
+          bc_label: "",
+          bc_url: null,
+          fac_label: "",
+          fac_url: null,
+          affectation: "FOURNISSEUR",
+          libelle: "SARL GACO",
+          debit: 0,
+          credit: 1500,
+          frais: 208.25,
+        },
+        false,
+      ),
+    ).toMatch(/Pièce jointe manquante/);
+    expect(
+      banqueDocsRequirementError(
+        {
+          mode_label: "",
+          mode_url: null,
+          bc_label: "",
+          bc_url: null,
+          fac_label: "",
+          fac_url: null,
+          affectation: "CAUTION",
+          libelle: "S-CAUTION [EXP: 21/02/2027]",
+          line_kind: "CAUTION",
+          debit: 0,
+          credit: 0,
+          frais: 2380,
+        },
+        false,
+      ),
+    ).toMatch(/Pièce jointe manquante/);
   });
 
   it("skips virement", () => {
