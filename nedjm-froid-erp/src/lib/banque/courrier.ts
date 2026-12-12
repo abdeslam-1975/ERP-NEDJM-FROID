@@ -407,28 +407,35 @@ export function renderBanqueCourrierSortantHtml(input: {
       top: 36mm;
       left: 18mm;
       right: 18mm;
-      bottom: 28mm;
+      /* +1 cm vs avant : texte relevé du bas. */
+      bottom: 38mm;
       overflow: hidden;
     }
-    /* Multi-pages : remplir page 1 (petit blanc seulement au-dessus du pied). */
-    .sheet.first.multipage .sheet-inner { bottom: 22mm; }
+    /* Multi-pages : au-dessus du n° + bandeau adresse (pas de chevauchement). */
+    .sheet.first.multipage .sheet-inner { bottom: 36mm; }
     .sheet.cont .sheet-inner {
       top: 18mm;
-      bottom: 20mm;
+      bottom: 30mm;
     }
-    /* N° de page dans la zone blanche, JAMAIS sur la tête de lettre. */
+    /*
+     * N° de page : zone blanche AU-DESSUS du pied de lettre (adresse / QR),
+     * jamais collé ni superposé au texte du footer.
+     */
     .page-num {
       position: absolute;
-      left: 0;
-      right: 0;
+      left: 50%;
+      transform: translateX(-50%);
       text-align: center;
       font-size: 10pt;
+      line-height: 1.2;
       color: #334155;
-      z-index: 3;
+      background: #fff;
+      padding: 1px 10px;
+      z-index: 5;
       pointer-events: none;
     }
-    .sheet.first.multipage .page-num { bottom: 18mm; }
-    .sheet.cont .page-num { bottom: 8mm; }
+    .sheet.first.multipage .page-num { bottom: 30mm; }
+    .sheet.cont .page-num { bottom: 16mm; }
     /* Même typo que .sheet-inner pour la mesure hors écran. */
     .measure .header-right {
       width: fit-content;
@@ -582,9 +589,9 @@ export function renderBanqueCourrierSortantHtml(input: {
     try {
       var MM = 96 / 25.4;
       /* Page unique : place pour ~4 cm signature. Multi : zone utile max page 1. */
-      var maxHFirstSingle = Math.floor(233 * MM); /* 297 - 36 - 28 */
-      var maxHFirstMulti = Math.floor(239 * MM); /* 297 - 36 - 22, petit blanc */
-      var maxHCont = Math.floor(259 * MM); /* 297 - 18 - 20 */
+      var maxHFirstSingle = Math.floor(223 * MM); /* 297 - 36 - 38 */
+      var maxHFirstMulti = Math.floor(225 * MM); /* 297 - 36 - 36 */
+      var maxHCont = Math.floor(249 * MM); /* 297 - 18 - 30 */
       var maxHFirst = maxHFirstMulti;
       /*
        * Logique métier :
