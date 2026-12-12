@@ -795,7 +795,7 @@ export function BanqueDesk({
             title="Correspondance"
             onClick={() => router.push("/finance/courrier?source=BANQUE")}
           >
-            CORRESPONDANCE
+            صادر ووارد
           </button>
         )}
         {data.canWorkAllBanks ? (

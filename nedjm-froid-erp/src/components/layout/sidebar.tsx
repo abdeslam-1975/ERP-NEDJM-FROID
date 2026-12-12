@@ -33,7 +33,7 @@ import { toast } from "@/components/ui/sonner";
 import { saveMyDisplayPrefs } from "@/lib/actions/ui-prefs";
 import type { WorkspaceSite } from "@/lib/auth/types";
 import type { UiIcon } from "@/lib/ui/registry";
-import { resolveNav } from "@/lib/ui/resolve";
+import { navItemIsActive, resolveNav } from "@/lib/ui/resolve";
 import { cn } from "@/lib/utils";
 
 const NAV_ICONS: Record<UiIcon, LucideIcon> = {
@@ -149,10 +149,11 @@ export function Sidebar({
           {navGroups.map((group, index) => (
             <ul key={group.key} className={cn("space-y-1", index > 0 && "mt-1")}>
               {group.items.map((item) => {
-                const active =
-                  item.activeHref === "/"
-                    ? pathname === "/"
-                    : pathname === item.activeHref || pathname.startsWith(`${item.activeHref}/`);
+                const active = navItemIsActive(
+                  navGroups.flatMap((g) => g.items),
+                  item,
+                  pathname,
+                );
                 return (
                   <li key={item.key}>
                     <Link
