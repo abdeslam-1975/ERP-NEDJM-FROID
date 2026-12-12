@@ -35,7 +35,6 @@ import {
   isBanqueFraisBancaireOperation,
 } from "@/lib/banque/docs-required";
 import type { BanqueActionWindowUnit } from "@/lib/banque/types";
-import { BanqueCourrierModal } from "@/components/finance/banque-courrier-modal";
 import {
   archiveSheetToRpcRows,
   parseArchiveWorkbookFromExcelJs,
@@ -794,7 +793,7 @@ export function BanqueDesk({
             className="btn-action btn-courrier"
             disabled={pending}
             title="Correspondance"
-            onClick={() => setModal("courrier")}
+            onClick={() => router.push("/finance/courrier?source=BANQUE")}
           >
             CORRESPONDANCE
           </button>
@@ -1069,26 +1068,6 @@ export function BanqueDesk({
           </table>
         </div>
       </div>
-
-      {modal === "courrier" && (
-        <BanqueCourrierModal
-          today={data.today}
-          accounts={data.accounts
-            .filter((a) => a.active)
-            .map((a) => ({
-              id: a.id,
-              name: a.name,
-              bank_name: a.bank_name,
-              account_number: a.account_number,
-            }))}
-          canWrite={data.canCreate || data.canUpdate}
-          onClose={() => setModal(null)}
-          onNotify={(ok, err) => {
-            setMessage(ok);
-            setError(err);
-          }}
-        />
-      )}
 
       {modal === "synthese" && data.canWorkAllBanks && (
         <div className="overlay" onClick={() => setModal(null)}>
