@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { workspaceHasRole } from "@/lib/auth/require-roles";
-import { resolveBanqueLineActions, isBanqueActionWindowUnit } from "@/lib/banque/action-policy";
+import {
+  banqueDeleteGranted,
+  resolveBanqueLineActions,
+  isBanqueActionWindowUnit,
+} from "@/lib/banque/action-policy";
 import { banqueDocsRequirementError } from "@/lib/banque/docs-required";
 import {
   BANQUE_DOCS_BUCKET,
@@ -176,7 +180,7 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
     const linesRes = await supabase
       .from("fin_bank_lines")
       .select(
-        "id, account_id, display_no, op_date, value_date, affectation, bc_label, bc_url, mode_label, mode_url, fac_label, fac_url, libelle, debit, credit, frais, reconciled, line_kind, transfer_group_id, created_at",
+        "id, account_id, display_no, op_date, value_date, affectation, bc_label, bc_url, mode_label, mode_url, fac_label, fac_url, libelle, debit, credit, frais, reconciled, line_kind, transfer_group_id, created_at, recorded_at",
       )
       .eq("account_id", selected.id)
       .is("deleted_at", null)
@@ -190,12 +194,13 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
 
     const asc = (linesRes.data ?? []).map((row) => {
       const created_at = row.created_at ? String(row.created_at) : null;
+      const recorded_at = row.recorded_at ? String(row.recorded_at) : created_at;
       const actions = resolveBanqueLineActions({
         isActionAdmin,
         canUpdate,
-        canDelete,
+        canDelete: banqueDeleteGranted(canDelete, myActionPolicy),
         policy: myActionPolicy,
-        createdAt: created_at,
+        createdAt: recorded_at,
         reconciled: !!row.reconciled,
       });
       return {
@@ -273,7 +278,7 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
       canCreate,
       canUpdate,
       canDelete,
-      canRestore: canDelete,
+      canRestore: banqueDeleteGranted(canDelete, myActionPolicy),
       isActionAdmin,
       canWorkAllBanks: isActionAdmin || !!(myActionPolicy?.all_banks && myActionPolicy.active),
       myActionPolicy,
@@ -312,10 +317,24 @@ function mapActionPolicy(row: unknown): BanqueActionPolicy | null {
   };
 }
 
+async function banqueDeleteAllowed(): Promise<boolean> {
+  if (await can("delete")) return true;
+  const workspace = await getWorkspaceProfile();
+  if (!workspace) return false;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("fin_bank_action_policies")
+    .select("can_delete, active")
+    .eq("user_id", workspace.id)
+    .eq("active", true)
+    .maybeSingle();
+  return !!data?.can_delete;
+}
+
 export async function listDeletedBanqueLines(
   accountId?: string | null,
 ): Promise<ActionResult<{ rows: BanqueDeletedLine[] }>> {
-  if (!(await can("delete"))) {
+  if (!(await banqueDeleteAllowed())) {
     return fail("Accès réservé : restauration (droit supprimer Banque).");
   }
   const supabase = await createClient();
@@ -357,7 +376,7 @@ export async function restoreBanqueLine(
   lineId: string,
 ): Promise<ActionResult<{ message: string }>> {
   if (!/^[0-9a-f-]{36}$/i.test(lineId)) return fail("Opération invalide.");
-  if (!(await can("delete"))) {
+  if (!(await banqueDeleteAllowed())) {
     return fail("Accès réservé : restauration (droit supprimer Banque).");
   }
   const supabase = await createClient();
