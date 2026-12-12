@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, dataColumns, type DataColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 
-const rowAction = "w-[9.5rem] shrink-0 gap-1.5 whitespace-nowrap border-transparent text-white shadow-sm";
+const rowAction = "min-w-[8.75rem] w-auto shrink-0 gap-1.5 whitespace-nowrap border-transparent text-white shadow-sm";
 
 const DIRECTION_FILL = {
   OUT: "linear-gradient(145deg,#0369a1 0%,#0284c7 52%,#38bdf8 140%)",
@@ -82,7 +82,7 @@ function columnsFor(partyKey: MailParty, act: (kind: "view" | "edit" | "print" |
       enableSorting: false,
       enableHiding: false,
       cell: ({ row }) => (
-        <div className="flex flex-wrap justify-end gap-1.5">
+        <div className="rh-row-actions flex flex-nowrap items-center justify-center gap-1.5">
           <Button variant="secondary" size="sm" className={`${rowAction} bg-brand hover:bg-brand-hover focus-visible:ring-brand`} onClick={() => act("view", row.original)}>
             <Eye aria-hidden /> Afficher
           </Button>
@@ -379,7 +379,7 @@ export function CourrierManager({ initialRows }: { initialRows: MailRow[] }) {
         />
       </div>
       <DocumentTypeCards
-        className="grid grid-cols-7 gap-3"
+        className="rh-doc-cards"
         cards={PARTIES.map((item) => ({
           ...item,
           summary: "",

@@ -98,7 +98,7 @@ import {
 
 /** Same width for every contract row action, including the longer archived-PDF label. */
 const contractRowAction =
-  "w-[9.5rem] shrink-0 gap-1.5 whitespace-nowrap border-transparent text-white shadow-sm";
+  "min-w-[8.75rem] w-auto shrink-0 gap-1.5 whitespace-nowrap border-transparent text-white shadow-sm";
 
 function firstOfMonth() {
   return `${new Date().toISOString().slice(0, 7)}-01`;
@@ -1052,7 +1052,7 @@ export function ContractsManager({
       enableSorting: false,
       enableHiding: false,
       cell: ({ row }) => (
-        <div className="flex flex-wrap justify-end gap-1.5">
+        <div className="rh-row-actions flex flex-nowrap items-center justify-center gap-1.5">
           {showContractAction("view") ? (
             <Button
               variant="secondary"

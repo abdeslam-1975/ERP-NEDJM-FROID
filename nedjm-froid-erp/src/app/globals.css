@@ -108,6 +108,88 @@ body {
   width: 100%;
 }
 
+/*
+ * HR registers share one layout for every user and every screen:
+ * card text stays inside the card, column values sit in the centre,
+ * and row actions stay on one line. Narrow screens scroll the table
+ * sideways instead of wrapping buttons or clipping labels.
+ */
+.rh-doc-cards {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+  align-items: stretch;
+}
+
+.rh-doc-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.rh-doc-card .break-words {
+  overflow-wrap: anywhere;
+}
+
+.rh-module,
+.rh-scope {
+  min-width: 0;
+}
+
+.rh-module .data-table table,
+.rh-scope .data-table table,
+.rh-module .ui-table-wrap table:not(.attendance-sheet),
+.rh-scope .ui-table-wrap table:not(.attendance-sheet) {
+  width: max-content;
+  min-width: 100%;
+}
+
+.rh-module table:not(.attendance-sheet) th,
+.rh-module table:not(.attendance-sheet) td,
+.rh-scope table:not(.attendance-sheet) th,
+.rh-scope table:not(.attendance-sheet) td {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.rh-module .data-table th button,
+.rh-scope .data-table th button {
+  justify-content: center;
+  width: 100%;
+}
+
+.rh-module table:not(.attendance-sheet) th .items-start,
+.rh-module table:not(.attendance-sheet) td .items-start,
+.rh-scope table:not(.attendance-sheet) th .items-start,
+.rh-scope table:not(.attendance-sheet) td .items-start {
+  align-items: center;
+}
+
+.rh-module table:not(.attendance-sheet) td .flex,
+.rh-scope table:not(.attendance-sheet) td .flex,
+.rh-module .rh-row-actions,
+.rh-scope .rh-row-actions {
+  justify-content: center;
+  align-items: center;
+}
+
+.rh-module td .flex.flex-wrap,
+.rh-scope td .flex.flex-wrap,
+.rh-module .rh-row-actions,
+.rh-scope .rh-row-actions {
+  flex-wrap: nowrap;
+}
+
+.rh-module table:not(.attendance-sheet) td .truncate,
+.rh-scope table:not(.attendance-sheet) td .truncate {
+  text-align: center;
+}
+
+@media (max-width: 40rem) {
+  .rh-doc-card {
+    align-items: flex-start;
+  }
+}
+
 .rh-scope thead tr {
   background: var(--tbl-head-bg, color-mix(in oklab, var(--surface-muted) 88%, transparent));
 }
