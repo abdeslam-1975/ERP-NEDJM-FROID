@@ -61,6 +61,14 @@ export function isOpDateAllowedForCreate(
   return opDateIso >= min && opDateIso <= todayIso;
 }
 
+/** Role delete right, or the Banque user policy that grants deletion. */
+export function banqueDeleteGranted(
+  canDelete: boolean,
+  policy: BanqueActionPolicy | null | undefined,
+): boolean {
+  return canDelete || !!policy?.can_delete;
+}
+
 export function resolveBanqueLineActions(params: {
   isActionAdmin: boolean;
   canUpdate: boolean;

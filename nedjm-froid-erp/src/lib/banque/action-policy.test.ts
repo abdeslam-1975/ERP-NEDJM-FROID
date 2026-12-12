@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   banqueActionStillOpen,
+  banqueDeleteGranted,
   isOpDateAllowedForCreate,
   resolveBanqueLineActions,
 } from "./action-policy";
@@ -52,6 +53,21 @@ describe("banque action time policy", () => {
       reconciled: true,
     });
     expect(actions).toEqual({ can_edit_action: false, can_delete_action: false });
+  });
+
+  it("honors a Banque delete grant without the role delete right", () => {
+    expect(banqueDeleteGranted(false, policy)).toBe(true);
+    expect(banqueDeleteGranted(false, { ...policy, can_delete: false })).toBe(false);
+    expect(banqueDeleteGranted(true, null)).toBe(true);
+    const actions = resolveBanqueLineActions({
+      isActionAdmin: false,
+      canUpdate: true,
+      canDelete: banqueDeleteGranted(false, policy),
+      policy,
+      createdAt: new Date().toISOString(),
+      reconciled: false,
+    });
+    expect(actions).toEqual({ can_edit_action: true, can_delete_action: true });
   });
 
   it("rejects create op_date older than backdate window", () => {
