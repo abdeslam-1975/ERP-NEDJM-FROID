@@ -656,7 +656,7 @@ export function VentesDesk({
           className="btn-action btn-courrier"
           onClick={() => router.push("/finance/courrier?source=VENTES")}
         >
-          صادر ووارد
+          Départ et Arrivée
         </button>
         <button type="button" className="btn-action btn-export" onClick={() => void refresh()} disabled={busy}>
           ACTUALISER

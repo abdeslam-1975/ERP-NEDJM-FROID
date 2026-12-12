@@ -148,7 +148,7 @@ describe("resolveTabset / applyTabs", () => {
 describe("navItemIsActive", () => {
   const items = [{ activeHref: "/finance" }, { activeHref: "/finance/courrier" }, { activeHref: "/ventes" }];
 
-  it("marks only Correspondance on the finance register", () => {
+  it("marks only Départ et Arrivée on the finance register", () => {
     expect(navItemIsActive(items, items[0], "/finance/courrier")).toBe(false);
     expect(navItemIsActive(items, items[1], "/finance/courrier")).toBe(true);
     expect(navItemIsActive(items, items[0], "/finance")).toBe(true);

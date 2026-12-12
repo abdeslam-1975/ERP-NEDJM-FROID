@@ -182,7 +182,7 @@ function matchLength(item: UiItemDef, pathname: string): number {
   return best;
 }
 
-/** Side menu: only the longest matching module stays current, so /finance/courrier marks Correspondance and not Banque. */
+/** Side menu: only the longest matching module stays current, so /finance/courrier marks Départ et Arrivée and not Banque. */
 export function navItemIsActive(
   items: { activeHref: string }[],
   item: { activeHref: string },
