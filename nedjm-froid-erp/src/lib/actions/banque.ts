@@ -461,6 +461,9 @@ export async function saveBanqueLine(input: unknown): Promise<ActionResult<{ id:
       line_kind: p.line_kind,
       affectation: p.affectation,
       libelle: p.libelle,
+      debit: p.debit,
+      credit: p.credit,
+      frais: p.frais,
     },
     !!isAdminRaw,
   );

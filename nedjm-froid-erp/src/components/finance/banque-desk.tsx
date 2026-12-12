@@ -563,9 +563,12 @@ export function BanqueDesk({
           bc_url: nextBcUrl,
           fac_label: facLabel,
           fac_url: nextFacUrl,
-          line_kind: opForm.line_kind,
+          line_kind: opForm.isCaution ? "CAUTION" : opForm.line_kind,
           affectation: opForm.affectation,
           libelle,
+          debit: opForm.debit,
+          credit: opForm.credit,
+          frais: opForm.frais,
         },
         data.isActionAdmin,
       );
@@ -696,6 +699,10 @@ export function BanqueDesk({
     isBanqueFraisBancaireOperation({
       affectation: opForm.affectation,
       libelle: opForm.isCaution ? "" : opForm.fournisseur,
+      debit: opForm.debit,
+      credit: opForm.credit,
+      frais: opForm.frais,
+      line_kind: opForm.isCaution ? "CAUTION" : opForm.line_kind,
     });
 
   return (
