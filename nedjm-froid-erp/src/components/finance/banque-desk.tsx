@@ -774,10 +774,10 @@ export function BanqueDesk({
             type="button"
             className="btn-action btn-courrier"
             disabled={pending}
-            title="Correspondance arrivée et départ"
+            title="Correspondance"
             onClick={() => setModal("courrier")}
           >
-            CORRESPONDANCE ARRIVÉE / DÉPART
+            CORRESPONDANCE
           </button>
         )}
         {data.canWorkAllBanks ? (
