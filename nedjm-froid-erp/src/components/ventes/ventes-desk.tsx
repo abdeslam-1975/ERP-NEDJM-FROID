@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { logoutAction } from "@/lib/actions/auth";
 import type {
   SalInvoiceDetail,
@@ -89,6 +90,7 @@ export function VentesDesk({
   initial: VentesDashboard | null;
   loadError?: string;
 }) {
+  const router = useRouter();
   const [data, setData] = useState<VentesDashboard | null>(initial);
   const [kindFilter, setKindFilter] = useState<VentesKindFilter>("TOUS");
   const [payFilter, setPayFilter] = useState<"TOUS" | VentesPayStatus>("TOUS");
@@ -648,6 +650,13 @@ export function VentesDesk({
         </button>
         <button type="button" className="btn-action btn-admin" onClick={openAdmin}>
           ADMIN
+        </button>
+        <button
+          type="button"
+          className="btn-action btn-courrier"
+          onClick={() => router.push("/finance/courrier?source=VENTES")}
+        >
+          صادر ووارد
         </button>
         <button type="button" className="btn-action btn-export" onClick={() => void refresh()} disabled={busy}>
           ACTUALISER

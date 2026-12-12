@@ -91,6 +91,7 @@ const TINTS: Record<string, string> = {
   "nav.finance": "#16a34a",
   "nav.caisse": "#15803d",
   "nav.ventes": "#0f766e",
+  "nav.finance_courrier": "#0e7490",
   "nav.achats": "#ea580c",
   "nav.utilisateurs": "#475569",
   "nav.roles": "#9333ea",
