@@ -787,17 +787,15 @@ export function BanqueDesk({
         <button type="button" className="btn-action btn-releve" disabled={pending || !accountId || !data.canUpdate} onClick={() => setModal("import")}>
           RELEVÉ
         </button>
-        {(data.canCreate || data.canUpdate || data.canDelete) && (
-          <button
-            type="button"
-            className="btn-action btn-courrier"
-            disabled={pending}
-            title="Départ et Arrivée"
-            onClick={() => router.push("/finance/courrier?source=BANQUE")}
-          >
-            Départ et Arrivée
-          </button>
-        )}
+        <button
+          type="button"
+          className="btn-action btn-courrier"
+          disabled={pending}
+          title="Départ et Arrivée"
+          onClick={() => router.push("/finance/courrier?source=BANQUE")}
+        >
+          Départ et Arrivée
+        </button>
         {data.canWorkAllBanks ? (
           <button
             type="button"

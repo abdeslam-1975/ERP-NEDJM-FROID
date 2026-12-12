@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  financeCourrierCanArchive,
+  financeCourrierCanDelete,
   financeCourrierSaveError,
+  isFinanceCourrierScanFile,
   matchesFinanceCourrier,
   parseFinanceCourrierSource,
 } from "@/lib/banque/finance-courrier";
@@ -57,6 +60,14 @@ describe("finance courrier register", () => {
     expect(
       financeCourrierSaveError({
         ...base,
+        direction: "IN",
+        accountId: null,
+        scanUrl: "storage://banque-docs/courrier/scans/a/scan.pdf",
+      }),
+    ).toBe("Banque obligatoire.");
+    expect(
+      financeCourrierSaveError({
+        ...base,
         source: "VENTES",
         accountId: null,
         accountRef: "",
@@ -71,5 +82,48 @@ describe("finance courrier register", () => {
       }),
     ).toBe("Scan obligatoire pour le courrier entrant.");
     expect(financeCourrierSaveError({ ...base, finalize: false, subject: "" })).toBe("Objet obligatoire.");
+  });
+
+  it("archives outgoing only after the signed copy, and locks archived rows", () => {
+    expect(
+      financeCourrierCanArchive({ direction: "OUT", status: "SENT", ref_no: "001", scan_url: null }),
+    ).toBe(false);
+    expect(
+      financeCourrierCanArchive({
+        direction: "OUT",
+        status: "SENT",
+        ref_no: "001",
+        scan_url: "storage://banque-docs/courrier/scans/a/scan.pdf",
+      }),
+    ).toBe(true);
+    expect(
+      financeCourrierCanArchive({
+        direction: "IN",
+        status: "ARCHIVED",
+        ref_no: "001",
+        scan_url: "storage://banque-docs/courrier/scans/a/scan.pdf",
+      }),
+    ).toBe(false);
+    expect(
+      financeCourrierCanDelete(
+        { source: "BANQUE", status: "SENT" },
+        { canDeleteBanque: false, canDeleteVentes: true },
+      ),
+    ).toBe(false);
+    expect(
+      financeCourrierCanDelete(
+        { source: "VENTES", status: "DRAFT" },
+        { canDeleteBanque: false, canDeleteVentes: true },
+      ),
+    ).toBe(true);
+    expect(
+      financeCourrierCanDelete(
+        { source: "VENTES", status: "ARCHIVED" },
+        { canDeleteBanque: true, canDeleteVentes: true },
+      ),
+    ).toBe(false);
+    expect(isFinanceCourrierScanFile("lettre.pdf", "application/pdf")).toBe(true);
+    expect(isFinanceCourrierScanFile("signe.jpg", "image/jpeg")).toBe(true);
+    expect(isFinanceCourrierScanFile("note.docx", "application/msword")).toBe(false);
   });
 });
