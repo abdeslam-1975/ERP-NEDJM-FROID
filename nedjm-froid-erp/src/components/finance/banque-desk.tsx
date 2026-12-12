@@ -792,10 +792,10 @@ export function BanqueDesk({
             type="button"
             className="btn-action btn-courrier"
             disabled={pending}
-            title="Correspondance"
+            title="Départ et Arrivée"
             onClick={() => router.push("/finance/courrier?source=BANQUE")}
           >
-            صادر ووارد
+            Départ et Arrivée
           </button>
         )}
         {data.canWorkAllBanks ? (

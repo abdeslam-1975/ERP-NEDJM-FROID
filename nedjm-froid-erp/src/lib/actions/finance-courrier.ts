@@ -73,7 +73,7 @@ function fail(error: { message: string; code?: string } | string): ActionResult<
     ok: false,
     error:
       code === "42501" || message.toLowerCase().includes("permission")
-        ? "Accès refusé au registre صادر ووارد."
+        ? "Accès refusé au registre Correspondance."
         : message,
   };
 }
@@ -158,7 +158,7 @@ export async function getFinanceCourrierDesk(): Promise<ActionResult<FinanceCour
     .limit(800);
   if (error) {
     if (/schema cache|does not exist|PGRST|column/i.test(error.message)) {
-      return fail("Registre صادر ووارد absent. Appliquez la migration finance_courrier_register.");
+      return fail("Registre Correspondance absent. Appliquez la migration finance_courrier_register.");
     }
     return fail(error);
   }
@@ -379,8 +379,8 @@ export async function attachFinanceCourrierSignedScan(input: {
     .maybeSingle();
   if (error) return fail(error);
   if (!data) return fail("Correspondance introuvable.");
-  if (data.direction !== "OUT") return fail("Le PDF signé concerne le صادر.");
-  if (!data.ref_no) return fail("Enregistrez d'abord le صادر pour lui attribuer un numéro.");
+  if (data.direction !== "OUT") return fail("Le PDF signé concerne le départ.");
+  if (!data.ref_no) return fail("Enregistrez d'abord le départ pour lui attribuer un numéro.");
   const { error: upErr } = await supabase
     .from("fin_bank_courriers")
     .update({
@@ -407,9 +407,9 @@ export async function archiveFinanceCourrier(id: string): Promise<ActionResult> 
   if (error) return fail(error);
   if (!data) return fail("Correspondance introuvable.");
   if (data.direction === "OUT" && !data.scan_url) {
-    return fail("Déposez d'abord le PDF signé avant d'archiver le صادر.");
+    return fail("Déposez d'abord le PDF signé avant d'archiver le départ.");
   }
-  if (data.direction === "IN" && !data.scan_url) return fail("Le وارد doit avoir un scan.");
+  if (data.direction === "IN" && !data.scan_url) return fail("L'arrivée doit avoir un scan.");
   if (!data.ref_no) return fail("Enregistrez la correspondance avant de l'archiver.");
   const { error: upErr } = await supabase
     .from("fin_bank_courriers")
@@ -493,8 +493,8 @@ export async function getFinanceCourrierPrintHtml(id: string): Promise<ActionRes
   const { data, error } = await supabase.from("fin_bank_courriers").select(SELECT).eq("id", id).maybeSingle();
   if (error) return fail(error);
   if (!data) return fail("Correspondance introuvable.");
-  if (data.direction !== "OUT") return fail("Impression réservée au صادر.");
-  if (!data.ref_no) return fail("Enregistrez d'abord le صادر pour l'imprimer.");
+  if (data.direction !== "OUT") return fail("Impression réservée au départ.");
+  if (!data.ref_no) return fail("Enregistrez d'abord le départ pour l'imprimer.");
 
   let bankName: string | null = null;
   if (data.account_id) {

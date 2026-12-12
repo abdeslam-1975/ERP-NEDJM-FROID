@@ -196,11 +196,11 @@ export function FinanceCourrierDesk({
         setMessage(
           direction === "OUT"
             ? finalize
-              ? `صادر enregistré — ${result.data.ref_no}. Imprimez, puis déposez le PDF signé.`
-              : "Brouillon صادر enregistré."
+              ? `Départ enregistré — ${result.data.ref_no}. Imprimez, puis déposez le PDF signé.`
+              : "Brouillon de départ enregistré."
             : finalize
-              ? `وارد enregistré — ${result.data.ref_no}.`
-              : "Brouillon وارد enregistré.",
+              ? `Arrivée enregistrée — ${result.data.ref_no}.`
+              : "Brouillon d'arrivée enregistré.",
         );
         resetForm();
         await reload();
@@ -243,7 +243,7 @@ export function FinanceCourrierDesk({
     <div className="finance-courrier" dir="ltr">
       <div className="fc-head">
         <div>
-          <h1>صادر ووارد — المالية</h1>
+          <h1>Correspondance — Finance</h1>
           <p>Registre commun de la banque et des ventes. Archives séparées, numéros et tags propres à chaque sens.</p>
         </div>
       </div>
@@ -253,10 +253,10 @@ export function FinanceCourrierDesk({
 
       <div className="fc-tabs" role="tablist">
         <button type="button" className={direction === "OUT" ? "active" : ""} onClick={() => resetForm("OUT")}>
-          صادر — archive
+          Départ — archive
         </button>
         <button type="button" className={direction === "IN" ? "active" : ""} onClick={() => resetForm("IN")}>
-          وارد — archive
+          Arrivée — archive
         </button>
       </div>
 
@@ -327,7 +327,7 @@ export function FinanceCourrierDesk({
             save(true);
           }}
         >
-          <h2>{editing ? "Modifier" : direction === "OUT" ? "Nouveau صادر" : "Nouveau وارد"}</h2>
+          <h2>{editing ? "Modifier" : direction === "OUT" ? "Nouveau départ" : "Nouvelle arrivée"}</h2>
           <label>
             Source
             <select
@@ -427,7 +427,7 @@ export function FinanceCourrierDesk({
             </datalist>
           </label>
           <label>
-            Tag {direction === "OUT" ? "صادر" : "وارد"}
+            Tag {direction === "OUT" ? "départ" : "arrivée"}
             <select
               value={form.tag}
               disabled={pending || !desk?.canWrite}
@@ -444,7 +444,7 @@ export function FinanceCourrierDesk({
           <div className="fc-tag-add">
             <input
               value={newTag}
-              placeholder={direction === "OUT" ? "Nouveau tag صادر" : "Nouveau tag وارد"}
+              placeholder={direction === "OUT" ? "Nouveau tag départ" : "Nouveau tag arrivée"}
               disabled={pending || !desk?.canWrite}
               onChange={(e) => setNewTag(e.target.value)}
             />
@@ -547,7 +547,7 @@ export function FinanceCourrierDesk({
                   onChange={(e) => setForm((f) => ({ ...f, body_text: e.target.value }))}
                 />
               </label>
-              <p className="fc-help">Après l’impression et la signature manuscrite, déposez le PDF signé sur la ligne du صادر.</p>
+              <p className="fc-help">Après l’impression et la signature manuscrite, déposez le PDF signé sur la ligne du départ.</p>
               {editing?.ref_no ? <p className="fc-help">N° {editing.ref_no}</p> : null}
               {editing?.direction === "OUT" && editing.ref_no && desk?.canWrite ? (
                 <label>
@@ -595,14 +595,14 @@ export function FinanceCourrierDesk({
               Brouillon
             </button>
             <button type="submit" className="primary" disabled={pending || !desk?.canWrite}>
-              {direction === "OUT" ? "Enregistrer et numéroter" : "Enregistrer le وارد"}
+              {direction === "OUT" ? "Enregistrer et numéroter" : "Enregistrer l'arrivée"}
             </button>
           </div>
         </form>
 
         <div className="fc-card fc-list">
           <h2>
-            {direction === "OUT" ? "Archive صادر" : "Archive وارد"} ({rows.length})
+            Correspondance — {direction === "OUT" ? "archive départ" : "archive arrivée"} ({rows.length})
           </h2>
           <div className="fc-table-wrap">
             <table>

@@ -15,7 +15,7 @@ export default async function FinanceCourrierPage({
   const source = params.source === "VENTES" || params.source === "BANQUE" ? parseFinanceCourrierSource(params.source) : "";
   const result = await getFinanceCourrierDesk();
   return (
-    <AppShell title="صادر ووارد">
+    <AppShell title="Correspondance">
       <FinanceWorkTracker module="banque" />
       <FinanceCourrierDesk
         initial={result.ok ? result.data : null}

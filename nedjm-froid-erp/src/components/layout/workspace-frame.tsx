@@ -55,7 +55,7 @@ const TITLES: Record<string, string> = {
   "/administration/permissions": "Droits par rôle",
   "/rh/legal/cadre": "Statuts & cadre",
   "/rh/courrier": "Courrier",
-  "/finance/courrier": "صادر ووارد",
+  "/finance/courrier": "Correspondance",
 };
 
 function titleFor(pathname: string): string | null {

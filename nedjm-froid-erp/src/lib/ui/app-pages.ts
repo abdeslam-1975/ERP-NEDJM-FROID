@@ -50,7 +50,7 @@ export const APP_PAGES: AppPage[] = [
   { href: "/referentiels/chantiers", fr: "Chantiers", ar: "الورشات", keywords: "sites" },
   { href: "/referentiels/activites", fr: "Codes d'activité", ar: "رموز النشاط" },
   { href: "/finance", fr: "Banque", ar: "البنك" },
-  { href: "/finance/courrier", fr: "Correspondance", ar: "صادر ووارد", keywords: "courrier entrant sortant وارد صادر banque ventes" },
+  { href: "/finance/courrier", fr: "Correspondance", ar: "صادر ووارد", keywords: "courrier correspondance départ arrivée entrant sortant وارد صادر banque ventes" },
   { href: "/caisse", fr: "Caisse", ar: "الصندوق", keywords: "gestion caisse journal achat avance" },
   { href: "/ventes", fr: "Ventes", ar: "المبيعات", keywords: "factures encaissement" },
   {
