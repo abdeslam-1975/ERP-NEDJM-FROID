@@ -6,7 +6,7 @@ export { RhModal, RhTabs } from "@/components/rh/rh-ui-client";
 
 /* —— tokens (Tailwind) —— */
 export const rhInput =
-  "mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-[15px] font-medium text-black outline-none placeholder:font-medium placeholder:text-slate-700 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-300";
+  "mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-[16px] font-medium text-black outline-none placeholder:font-medium placeholder:text-slate-800 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-700 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-200";
 
 export const rhSelect = rhInput;
 
@@ -29,7 +29,7 @@ export function RhField({
 }) {
   return (
     <label className="block">
-      <span className="inline-flex items-center gap-1 text-sm font-semibold text-black dark:text-white">
+      <span className="inline-flex items-center gap-1 text-[15px] font-semibold text-black dark:text-white">
         {label}
         {required ? <span className="text-alert-critical">*</span> : null}
       </span>

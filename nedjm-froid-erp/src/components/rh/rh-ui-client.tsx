@@ -61,7 +61,7 @@ export function RhModal({
                   <DialogPrimitive.Title className="font-display text-base font-semibold tracking-tight text-foreground sm:text-lg">
                     {title}
                   </DialogPrimitive.Title>
-                  {subtitle ? <div className="mt-1 text-sm text-foreground/55">{subtitle}</div> : null}
+                  {subtitle ? <div className="mt-1 text-sm font-medium text-foreground">{subtitle}</div> : null}
                 </div>
                 <DialogPrimitive.Close
                   className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border/70 bg-surface/80 text-foreground/60 shadow-sm transition hover:bg-surface-muted hover:text-foreground"

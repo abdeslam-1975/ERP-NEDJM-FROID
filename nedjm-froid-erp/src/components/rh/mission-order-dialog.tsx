@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CatalogItem } from "@/lib/actions/hr-catalogs";
 import type { HrCorrespondenceRow } from "@/lib/actions/hr-documents";
 import type { HrEmployeeRow } from "@/lib/actions/hr-employees";
@@ -31,41 +31,6 @@ const PAGE_HEIGHT = 1123;
 const searchButtonClass = "h-11 w-36 shrink-0 whitespace-nowrap px-3 text-sm font-semibold uppercase";
 const searchButtonDeep =
   "h-11 w-36 shrink-0 whitespace-nowrap px-3 text-sm font-semibold uppercase [background:color-mix(in_oklab,var(--color-brand)_55%,black)]! hover:[background:color-mix(in_oklab,var(--color-brand)_40%,black)]!";
-
-/** Shrinks the form so every field stays visible without a scrollbar. */
-function FittedFields({ children }: { children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  const inner = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
-  useEffect(() => {
-    const outer = box.current;
-    const content = inner.current;
-    if (!outer || !content) return;
-    const fit = () => {
-      const available = outer.clientHeight;
-      const needed = content.scrollHeight;
-      if (!available || !needed) return;
-      const next = Math.min(1, available / needed);
-      setScale((current) => (Math.abs(current - next) < 0.015 ? current : next));
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(outer);
-    observer.observe(content);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div ref={box} className="h-full min-h-0 overflow-hidden">
-      <div
-        ref={inner}
-        className="origin-top-left"
-        style={{ transform: `scale(${scale})`, width: scale < 1 ? `${100 / scale}%` : "100%" }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
 
 /** Shows one printed page, scaled to the pane, with no scrollbar. */
 function SheetPreview({ html, title }: { html: string; title: string }) {
@@ -481,16 +446,16 @@ export function MissionOrderDialog({
         </div>
       ) : null}
       <div className="grid min-h-0 flex-1 items-stretch gap-3 min-[900px]:grid-cols-[minmax(0,1.08fr)_minmax(16rem,0.92fr)]">
-      <FittedFields>
-      <div className="space-y-2">
+      <div className="rh-mission-form h-full min-h-0 overflow-y-auto overscroll-contain pr-1">
+      <div className="space-y-3">
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
-          <h4 className="text-sm font-semibold">Identification</h4>
+          <h4 className="text-[15px] font-semibold leading-snug text-black dark:text-white">Identification</h4>
           <div className="space-y-3">
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-black dark:text-white">أمر محفوظ مسبقا</p>
-              <div className="flex items-center gap-2">
+              <p className="text-[15px] font-semibold text-black dark:text-white">أمر محفوظ مسبقا</p>
+              <div className={value.numero ? "rh-mission-search rh-mission-search-wide" : "rh-mission-search"}>
                 <input
-                  className={`${rhInput} mt-0 min-w-0 flex-1`}
+                  className={`${rhInput} mt-0 min-w-0`}
                   placeholder="N° OM, matricule ou nom"
                   value={orderQuery}
                   onChange={(e) => setOrderQuery(e.target.value)}
@@ -503,10 +468,10 @@ export function MissionOrderDialog({
                 />
                 {value.numero ? (
                   <>
-                    <Button type="button" variant="secondary" onClick={() => stepOrder(-1)}>
+                    <Button type="button" variant="secondary" className="h-11 whitespace-nowrap" onClick={() => stepOrder(-1)}>
                       ❮ Précédent
                     </Button>
-                    <Button type="button" variant="secondary" onClick={() => stepOrder(1)}>
+                    <Button type="button" variant="secondary" className="h-11 whitespace-nowrap" onClick={() => stepOrder(1)}>
                       Suivant ❯
                     </Button>
                   </>
@@ -517,10 +482,10 @@ export function MissionOrderDialog({
               </div>
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-black dark:text-white">عامل لإنجاز هذا الأمر</p>
-              <div className="flex items-center gap-2">
+              <p className="text-[15px] font-semibold text-black dark:text-white">عامل لإنجاز هذا الأمر</p>
+              <div className="rh-mission-search">
                 <input
-                  className={`${rhInput} mt-0 min-w-0 flex-1`}
+                  className={`${rhInput} mt-0 min-w-0`}
                   placeholder="Matricule, nom ou prénom..."
                   value={employeeQuery}
                   onChange={(e) => setEmployeeQuery(e.target.value)}
@@ -537,7 +502,7 @@ export function MissionOrderDialog({
               </div>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rh-mission-grid">
             <RhField label="N° Ordre de Mission">
               <ManualNumberInput
                 className={rhInput}
@@ -642,8 +607,8 @@ export function MissionOrderDialog({
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
-          <h4 className="text-sm font-semibold">Déplacement</h4>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <h4 className="text-[15px] font-semibold leading-snug text-black dark:text-white">Déplacement</h4>
+          <div className="rh-mission-grid">
             <DestinationField label="1ère destination" value={value.dest1} options={destinations} onChange={(dest1) => set({ dest1 })} />
             <DestinationField label="2ème destination" value={value.dest2} options={destinations} onChange={(dest2) => set({ dest2 })} />
             <RhField label="Lieu de départ">
@@ -666,14 +631,14 @@ export function MissionOrderDialog({
                 className={dateClass("dateRetour")}
                 onChange={(dateRetour) => set({ dateRetour })}
               />
-              {dateError("dateRetour") ??
-                (value.dateRetour ? null : (
-                  <p className="mt-1 text-sm font-medium text-slate-800">
-                    Vide = mission ouverte, imprimée « Fin de mission » · فارغ = مهمة مفتوحة
-                  </p>
-                ))}
+              {dateError("dateRetour")}
             </RhField>
-            <div className="sm:col-span-2">
+            {value.dateRetour ? null : (
+              <p className="rh-mission-span text-sm font-medium text-slate-800">
+                Vide = mission ouverte, imprimée « Fin de mission » · فارغ = مهمة مفتوحة
+              </p>
+            )}
+            <div className="rh-mission-span">
               <RhField label="Motif du déplacement">
                 <textarea
                   className={`${rhInput} h-20 py-2`}
@@ -688,8 +653,8 @@ export function MissionOrderDialog({
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
-          <h4 className="text-sm font-semibold">Transport</h4>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <h4 className="text-[15px] font-semibold leading-snug text-black dark:text-white">Transport</h4>
+          <div className="rh-mission-grid">
             <RhField label="Moyen de transport">
               <select className={rhInput} value={value.moyen} onChange={(e) => set({ moyen: e.target.value })}>
                 <option value="" />
@@ -714,8 +679,8 @@ export function MissionOrderDialog({
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
-          <h4 className="text-sm font-semibold">Pièce d&apos;identité du missionnaire — وثيقة تعريف العامل</h4>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <h4 className="text-[15px] font-semibold leading-snug text-black dark:text-white">Pièce d&apos;identité du missionnaire — وثيقة تعريف العامل</h4>
+          <div className="rh-mission-grid">
             <RhField label="Type de pièce">
               <input className={rhInput} placeholder="Carte d'identité..." value={value.pieceType} onChange={(e) => set({ pieceType: e.target.value })} />
             </RhField>
@@ -726,8 +691,8 @@ export function MissionOrderDialog({
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
-          <h4 className="text-sm font-semibold">Donneur de l&apos;OM & émission — مسلّم الأمر والإصدار</h4>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <h4 className="text-[15px] font-semibold leading-snug text-black dark:text-white">Donneur de l&apos;OM & émission — مسلّم الأمر والإصدار</h4>
+          <div className="rh-mission-grid">
             <RhField label="Donneur de l'OM">
               <input className={rhInput} value={value.donneur} onChange={(e) => set({ donneur: e.target.value })} />
             </RhField>
@@ -743,7 +708,7 @@ export function MissionOrderDialog({
           </div>
         </section>
       </div>
-      </FittedFields>
+      </div>
       <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-surface-muted/70 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/60 bg-surface px-3 py-2">
           <span className="font-display text-sm font-semibold text-foreground">Aperçu · معاينة الأمر</span>
