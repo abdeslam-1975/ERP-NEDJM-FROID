@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { WorkspaceFrame } from "@/components/layout/workspace-frame";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
+import { currentImpersonationView } from "@/lib/auth/impersonation";
 import { listMyNotifications } from "@/lib/actions/decisions";
 import { PATHNAME_HEADER } from "@/lib/supabase/middleware";
 import { designCss } from "@/lib/ui/design";
@@ -16,6 +17,7 @@ export default async function ErpLayout({ children }: { children: ReactNode }) {
   const headerPromise = headers();
   const workspace = await workspacePromise;
   if (!workspace) redirect("/login");
+  const impersonation = await currentImpersonationView();
 
   const [layout, requestHeaders, notifications] = await Promise.all([
     layoutPromise,
@@ -43,6 +45,7 @@ export default async function ErpLayout({ children }: { children: ReactNode }) {
       sites={workspace.accessibleSites}
       activeSiteId={workspace.activeSite?.id ?? null}
       viewAs={workspace.viewAs ?? null}
+      impersonation={impersonation && impersonation.targetId === workspace.id ? impersonation : null}
       isSuperAdmin={workspace.isSuperAdmin}
       roleCodes={workspace.roles.map((role) => role.roleCode)}
       css={designCss(layout.design, layout.prefs) + themeCss(layout.theme)}

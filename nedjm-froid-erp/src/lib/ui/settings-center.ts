@@ -24,7 +24,8 @@ export type SettingsIcon =
   | "palette"
   | "image"
   | "lock"
-  | "history";
+  | "history"
+  | "login";
 
 export type SettingsSectionDef = {
   id: string;
@@ -208,6 +209,16 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
         icon: "grid",
         keywords: "droits permissions matrice",
         roles: ["SUPER_ADMIN", "GERANT"],
+      },
+      {
+        id: "connexion_en_tant_que",
+        labelFr: "Se connecter en tant que",
+        labelAr: "الدخول كحساب آخر",
+        descriptionFr: "Ouvrir l'application avec les droits et l'interface d'un compte existant, puis revenir.",
+        href: "/parametres/connexion-en-tant-que",
+        icon: "login",
+        keywords: "impersonation apercu connexion compte tester",
+        superAdminOnly: true,
       },
       {
         id: "acces",
