@@ -3,6 +3,7 @@ import { CalendarDays } from "lucide-react";
 import { ArrangeButton } from "@/components/layout/arrange";
 import { DisplayMenu } from "@/components/layout/display-menu";
 import { GlobalSearch } from "@/components/layout/global-search";
+import { MessageDock } from "@/components/layout/message-dock";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import type { NotificationRow } from "@/lib/actions/decisions";
 
@@ -35,6 +36,7 @@ export function Topbar({
             <ArrangeButton />
             <DisplayMenu />
             {tools}
+            <MessageDock />
             <NotificationBell initial={notifications} />
             <span className="ml-1 hidden h-10 items-center gap-2 rounded-xl border border-border/80 bg-surface px-3.5 text-sm font-medium capitalize text-foreground/75 min-[1700px]:inline-flex">
               <CalendarDays className="h-4 w-4" aria-hidden />

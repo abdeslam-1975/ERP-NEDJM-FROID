@@ -55,6 +55,7 @@ const TITLES: Record<string, string> = {
   "/administration/permissions": "Droits par rôle",
   "/rh/legal/cadre": "Statuts & cadre",
   "/rh/courrier": "Courrier",
+  "/rh/messagerie": "Messagerie interne",
   "/finance/courrier": "Correspondance",
 };
 

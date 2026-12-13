@@ -197,6 +197,7 @@ describe("isPathBlocked", () => {
 
   it("keeps home and settings open", () => {
     const data = layout({ hidden: ["nav.home", "nav.parametres", "settings.interface"] });
+    expect(isPathBlocked(layout({ hidden: ["nav.rh", "rh.messagerie"] }), "/rh/messagerie")).toBe(false);
     expect(isPathBlocked(data, "/")).toBe(false);
     expect(isPathBlocked(data, "/parametres")).toBe(false);
     expect(isPathBlocked(data, "/parametres/interface")).toBe(false);
@@ -268,6 +269,7 @@ describe("resolveRhSections / activeItemKey", () => {
       "payroll",
       "documents",
       "courrier",
+      "messagerie",
       "legal",
       "settings",
     ]);
@@ -287,6 +289,7 @@ describe("resolveRhSections / activeItemKey", () => {
     ]);
     expect(keys("documents")).toEqual(["rh.documents"]);
     expect(keys("courrier")).toEqual(["rh.courrier"]);
+    expect(keys("messagerie")).toEqual(["rh.messagerie"]);
     expect(keys("legal")).toEqual([
       "rh.legal_cadre",
       "rh.legal_documents",
