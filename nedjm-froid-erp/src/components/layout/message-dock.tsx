@@ -41,7 +41,7 @@ export function MessageDock() {
         action: {
           label: "Ouvrir",
             onClick: () => {
-              router.push(`/rh/messagerie?fil=${encodeURIComponent(latest.thread_id)}`);
+              router.push("/rh/messagerie");
             },
         },
       });
@@ -67,7 +67,7 @@ export function MessageDock() {
       <MessageCircle className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden />
       {unread > 0 ? (
         <span className="absolute top-1 right-1 min-w-4 rounded-full bg-brand px-1 text-center text-[10px] leading-4 font-bold text-white ring-2 ring-surface">
-          {unread > 9 ? "9+" : unread}
+          {unread > 99 ? "99+" : unread}
         </span>
       ) : null}
     </Link>

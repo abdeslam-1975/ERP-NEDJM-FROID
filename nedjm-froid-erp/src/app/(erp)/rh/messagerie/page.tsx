@@ -3,12 +3,7 @@ import { currentMessagerieUser, listMessagerieDirectory, listMessagerieThreads }
 
 export const dynamic = "force-dynamic";
 
-export default async function MessageriePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ fil?: string }>;
-}) {
-  const params = await searchParams;
+export default async function MessageriePage() {
   const [me, threads, directory] = await Promise.all([
     currentMessagerieUser(),
     listMessagerieThreads(),
@@ -20,7 +15,6 @@ export default async function MessageriePage({
       meId={me.ok ? me.data.id : ""}
       initialThreads={threads.ok ? threads.data : []}
       directory={directory.ok ? directory.data : []}
-      initialThreadId={typeof params.fil === "string" ? params.fil : null}
       setupError={setupError}
     />
   );

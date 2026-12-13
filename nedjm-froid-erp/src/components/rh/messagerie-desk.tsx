@@ -78,19 +78,15 @@ export function MessagerieDesk({
   meId,
   initialThreads,
   directory,
-  initialThreadId,
   setupError,
 }: {
   meId: string;
   initialThreads: DmThread[];
   directory: DmPerson[];
-  initialThreadId: string | null;
   setupError: string | null;
 }) {
   const [threads, setThreads] = useState(initialThreads);
-  const [activeId, setActiveId] = useState<string | null>(
-    initialThreadId && initialThreads.some((t) => t.id === initialThreadId) ? initialThreadId : (initialThreads[0]?.id ?? null),
-  );
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<DmMessage[]>([]);
   const [older, setOlder] = useState(false);
   const [query, setQuery] = useState("");
@@ -100,7 +96,7 @@ export function MessagerieDesk({
   const [sending, setSending] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
   const [peopleQuery, setPeopleQuery] = useState("");
-  const [mobileThread, setMobileThread] = useState(Boolean(initialThreadId));
+  const [mobileThread, setMobileThread] = useState(false);
   const messagesRef = useRef<DmMessage[]>([]);
   const scroller = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
