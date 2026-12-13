@@ -446,16 +446,16 @@ export function MissionOrderDialog({
         </div>
       ) : null}
       <div className="grid min-h-0 flex-1 items-stretch gap-3 min-[900px]:grid-cols-[minmax(0,1.08fr)_minmax(16rem,0.92fr)]">
-      <div className="h-full min-h-0 overflow-y-auto overscroll-contain pr-1">
-      <div className="space-y-2">
+      <div className="rh-mission-form h-full min-h-0 overflow-y-auto overscroll-contain pr-1">
+      <div className="space-y-3">
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
-          <h4 className="text-[15px] font-semibold text-black dark:text-white">Identification</h4>
+          <h4 className="text-[15px] font-semibold leading-snug text-black dark:text-white">Identification</h4>
           <div className="space-y-3">
             <div className="space-y-1">
               <p className="text-[15px] font-semibold text-black dark:text-white">أمر محفوظ مسبقا</p>
-              <div className="flex items-center gap-2">
+              <div className={value.numero ? "rh-mission-search rh-mission-search-wide" : "rh-mission-search"}>
                 <input
-                  className={`${rhInput} mt-0 min-w-0 flex-1`}
+                  className={`${rhInput} mt-0 min-w-0`}
                   placeholder="N° OM, matricule ou nom"
                   value={orderQuery}
                   onChange={(e) => setOrderQuery(e.target.value)}
@@ -468,10 +468,10 @@ export function MissionOrderDialog({
                 />
                 {value.numero ? (
                   <>
-                    <Button type="button" variant="secondary" onClick={() => stepOrder(-1)}>
+                    <Button type="button" variant="secondary" className="h-11 whitespace-nowrap" onClick={() => stepOrder(-1)}>
                       ❮ Précédent
                     </Button>
-                    <Button type="button" variant="secondary" onClick={() => stepOrder(1)}>
+                    <Button type="button" variant="secondary" className="h-11 whitespace-nowrap" onClick={() => stepOrder(1)}>
                       Suivant ❯
                     </Button>
                   </>
@@ -483,9 +483,9 @@ export function MissionOrderDialog({
             </div>
             <div className="space-y-1">
               <p className="text-[15px] font-semibold text-black dark:text-white">عامل لإنجاز هذا الأمر</p>
-              <div className="flex items-center gap-2">
+              <div className="rh-mission-search">
                 <input
-                  className={`${rhInput} mt-0 min-w-0 flex-1`}
+                  className={`${rhInput} mt-0 min-w-0`}
                   placeholder="Matricule, nom ou prénom..."
                   value={employeeQuery}
                   onChange={(e) => setEmployeeQuery(e.target.value)}
@@ -502,7 +502,7 @@ export function MissionOrderDialog({
               </div>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rh-mission-grid">
             <RhField label="N° Ordre de Mission">
               <ManualNumberInput
                 className={rhInput}
@@ -607,8 +607,8 @@ export function MissionOrderDialog({
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
-          <h4 className="text-[15px] font-semibold text-black dark:text-white">Déplacement</h4>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <h4 className="text-[15px] font-semibold leading-snug text-black dark:text-white">Déplacement</h4>
+          <div className="rh-mission-grid">
             <DestinationField label="1ère destination" value={value.dest1} options={destinations} onChange={(dest1) => set({ dest1 })} />
             <DestinationField label="2ème destination" value={value.dest2} options={destinations} onChange={(dest2) => set({ dest2 })} />
             <RhField label="Lieu de départ">
@@ -631,14 +631,14 @@ export function MissionOrderDialog({
                 className={dateClass("dateRetour")}
                 onChange={(dateRetour) => set({ dateRetour })}
               />
-              {dateError("dateRetour") ??
-                (value.dateRetour ? null : (
-                  <p className="mt-1 text-sm font-medium text-slate-800">
-                    Vide = mission ouverte, imprimée « Fin de mission » · فارغ = مهمة مفتوحة
-                  </p>
-                ))}
+              {dateError("dateRetour")}
             </RhField>
-            <div className="sm:col-span-2">
+            {value.dateRetour ? null : (
+              <p className="rh-mission-span text-sm font-medium text-slate-800">
+                Vide = mission ouverte, imprimée « Fin de mission » · فارغ = مهمة مفتوحة
+              </p>
+            )}
+            <div className="rh-mission-span">
               <RhField label="Motif du déplacement">
                 <textarea
                   className={`${rhInput} h-20 py-2`}
@@ -653,8 +653,8 @@ export function MissionOrderDialog({
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
-          <h4 className="text-[15px] font-semibold text-black dark:text-white">Transport</h4>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <h4 className="text-[15px] font-semibold leading-snug text-black dark:text-white">Transport</h4>
+          <div className="rh-mission-grid">
             <RhField label="Moyen de transport">
               <select className={rhInput} value={value.moyen} onChange={(e) => set({ moyen: e.target.value })}>
                 <option value="" />
@@ -679,8 +679,8 @@ export function MissionOrderDialog({
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
-          <h4 className="text-[15px] font-semibold text-black dark:text-white">Pièce d&apos;identité du missionnaire — وثيقة تعريف العامل</h4>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <h4 className="text-[15px] font-semibold leading-snug text-black dark:text-white">Pièce d&apos;identité du missionnaire — وثيقة تعريف العامل</h4>
+          <div className="rh-mission-grid">
             <RhField label="Type de pièce">
               <input className={rhInput} placeholder="Carte d'identité..." value={value.pieceType} onChange={(e) => set({ pieceType: e.target.value })} />
             </RhField>
@@ -691,8 +691,8 @@ export function MissionOrderDialog({
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border/70 p-4">
-          <h4 className="text-[15px] font-semibold text-black dark:text-white">Donneur de l&apos;OM & émission — مسلّم الأمر والإصدار</h4>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <h4 className="text-[15px] font-semibold leading-snug text-black dark:text-white">Donneur de l&apos;OM & émission — مسلّم الأمر والإصدار</h4>
+          <div className="rh-mission-grid">
             <RhField label="Donneur de l'OM">
               <input className={rhInput} value={value.donneur} onChange={(e) => set({ donneur: e.target.value })} />
             </RhField>

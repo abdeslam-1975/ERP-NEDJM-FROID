@@ -135,6 +135,80 @@ body {
   min-width: 0;
 }
 
+/*
+ * Mission order fields share one two-column grid. Labels keep the same
+ * height so the inputs in a row line up, and a narrow form pane stacks
+ * the fields instead of squeezing them.
+ */
+.rh-mission-form {
+  container-type: inline-size;
+}
+
+.rh-mission-form .rh-mission-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+@container (min-width: 640px) {
+  .rh-mission-form .rh-mission-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.rh-mission-form .rh-mission-span {
+  grid-column: 1 / -1;
+}
+
+.rh-mission-form label.block {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.rh-mission-form label.block > span:first-child {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: flex-end;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.rh-mission-form input,
+.rh-mission-form select,
+.rh-mission-form textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rh-mission-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+}
+
+@container (min-width: 28rem) {
+  .rh-mission-search {
+    grid-template-columns: minmax(0, 1fr) 9rem;
+  }
+
+  .rh-mission-search-wide {
+    grid-template-columns: minmax(0, 1fr) auto auto 9rem;
+  }
+}
+
+.rh-mission-search > input {
+  margin-top: 0;
+  width: 100%;
+}
+
+.rh-mission-search > button {
+  width: 100%;
+  height: 2.75rem;
+}
+
 .rh-module .data-table table,
 .rh-scope .data-table table,
 .rh-module .ui-table-wrap table:not(.attendance-sheet),
