@@ -218,6 +218,7 @@ export const UI_TABSETS: UiTabsetDef[] = [
       { id: "permissions", labelFr: "Droits par rôle", labelAr: "صلاحيات الأدوار", href: "/administration/permissions" },
       { id: "periodes", labelFr: "Clôture des périodes", labelAr: "إقفال الفترات", href: "/administration/periodes" },
       { id: "audit", labelFr: "Journal d'audit", labelAr: "سجل التدقيق", href: "/administration/audit" },
+      { id: "chronometre", labelFr: "Chronomètre de travail", labelAr: "كرونومتر العمل", href: "/administration/chronometre" },
       { id: "finance_parametres", labelFr: "Paramètres finance", labelAr: "إعدادات المالية", href: "/parametres/finance" },
       { id: "achats_parametres", labelFr: "Paramètres achats", labelAr: "إعدادات المشتريات", href: "/parametres/achats" },
     ],
