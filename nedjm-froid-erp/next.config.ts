@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   // Caisse JPEG + banque (refs Storage courtes). Marge pour payloads divers.
   experimental: {
     serverActions: {
-      bodySizeLimit: "8mb",
+      bodySizeLimit: "12mb",
     },
     // A module the user already opened, or pointed at, stays ready so the next click does not wait.
     staleTimes: {

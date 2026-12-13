@@ -38,6 +38,7 @@ export const APP_PAGES: AppPage[] = [
   },
   { href: "/rh/attestations", fr: "Attestations", ar: "الشهادات" },
   { href: "/rh/courrier", fr: "Courrier", ar: "البريد الإداري", keywords: "courrier entrant sortant وارد صادر" },
+  { href: "/rh/messagerie", fr: "Messagerie interne", ar: "المراسلة الداخلية", keywords: "message conversation chat مراسلة" },
   { href: "/rh/qualite-donnees", fr: "Qualité des données", ar: "جودة البيانات" },
   {
     href: "/rh/legal/cadre",

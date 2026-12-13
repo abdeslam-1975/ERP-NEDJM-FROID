@@ -102,6 +102,11 @@ Cycle : Brouillon (recalculable) → Validé (peut revenir en brouillon) → Cl�
     body: `Départs (fin de contrat, démission, licenciement, abandon de poste) : la sortie ferme le contrat et prépare le reçu pour solde de tout compte (STC) et le certificat de travail.`,
   },
   {
+    path: "/rh/messagerie",
+    title: "Messagerie interne",
+    body: `Conversations privées entre deux comptes. Tout compte actif peut écrire à n'importe quel autre compte. Les messages restent dans l'historique, avec pièces PDF ou image, et les accusés envoyé, remis et lu.`,
+  },
+  {
     path: "/rh/courrier",
     title: "Courrier",
     body: `Registre du courrier administratif, séparé des documents de l'employé. Deux suites de numéros par année : entrant E/000001/26 et sortant S/000001/26. Un numéro n'est jamais réutilisé. L'employé et le client sont facultatifs. Une pièce confidentielle n'est visible qu'avec le droit « Courrier confidentiel ». Archiver retire le courrier du travail courant sans effacer son numéro.`,

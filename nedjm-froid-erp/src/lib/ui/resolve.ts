@@ -282,7 +282,7 @@ export function resolveRhSections(data: UiLayoutData, opts: { includeEmpty?: boo
     .filter((section) => opts.includeEmpty || section.items.length > 0);
 }
 
-const ALWAYS_OPEN = new Set(["/", "/parametres", "/parametres/interface"]);
+const ALWAYS_OPEN = new Set(["/", "/parametres", "/parametres/interface", "/rh/messagerie"]);
 
 /**
  * A route is blocked when, in any tabset, the most specific item that owns it is hidden
