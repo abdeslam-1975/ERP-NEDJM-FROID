@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialsOf, messageStatus, previewOf, safeFileName, sniffMime, statusLabel } from "@/lib/hr/messagerie";
+import { initialsOf, messageStatus, previewOf, safeFileName, sniffMime, statusLabel, textDirection } from "@/lib/hr/messagerie";
 
 describe("messagerie", () => {
   it("maps WhatsApp-style receipts", () => {
@@ -18,6 +18,13 @@ describe("messagerie", () => {
     expect(sniffMime(Uint8Array.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]))).toBe("image/gif");
     expect(sniffMime(Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]))).toBe("image/webp");
     expect(sniffMime(Uint8Array.from([0x00, 0x01, 0x02, 0x03]))).toBeNull();
+  });
+
+  it("reads Arabic messages right to left, including mixed Latin names", () => {
+    expect(textDirection("إلى التطبيق، وترغب في تجربتها مبدئياً من (Messagerie interne)")).toBe("rtl");
+    expect(textDirection("Bonjour, le dossier est prêt.")).toBe("ltr");
+    expect(textDirection("PDF 2026")).toBe("ltr");
+    expect(textDirection("")).toBe("ltr");
   });
 
   it("builds initials, previews and safe names", () => {

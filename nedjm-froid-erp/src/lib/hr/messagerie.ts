@@ -53,6 +53,21 @@ export type DmPulse = {
   } | null;
 };
 
+const ARABIC_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const LATIN_RE = /[A-Za-z\u00C0-\u024F]/;
+
+/** Arabic-majority text reads right to left; otherwise left to right. */
+export function textDirection(text: string): "rtl" | "ltr" {
+  let arabic = 0;
+  let latin = 0;
+  for (const ch of text) {
+    if (ARABIC_RE.test(ch)) arabic += 1;
+    else if (LATIN_RE.test(ch)) latin += 1;
+  }
+  if (arabic === 0) return "ltr";
+  return arabic >= latin ? "rtl" : "ltr";
+}
+
 export function messageStatus(deliveredAt: string | null, readAt: string | null): DmStatus {
   if (readAt) return "read";
   if (deliveredAt) return "delivered";

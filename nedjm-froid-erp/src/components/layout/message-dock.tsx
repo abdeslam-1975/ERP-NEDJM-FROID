@@ -37,6 +37,7 @@ export function MessageDock() {
       if (open === latest.thread_id && document.visibilityState === "visible") return;
       toast.message(latest.sender_name, {
         description: latest.preview,
+        descriptionClassName: "whitespace-pre-wrap",
         action: {
           label: "Ouvrir",
             onClick: () => {

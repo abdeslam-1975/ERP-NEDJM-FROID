@@ -16,6 +16,7 @@ import {
   messageStatus,
   previewOf,
   statusLabel,
+  textDirection,
   type DmMessage,
   type DmPerson,
   type DmThread,
@@ -44,14 +45,14 @@ function Receipt({ message, mine }: { message: DmMessage; mine: boolean }) {
   if (status === "sent") {
     return (
       <span className="inline-flex items-center gap-0.5" title={label} aria-label={label}>
-        <Check className="h-3.5 w-3.5 text-white/80" strokeWidth={2.4} aria-hidden />
+        <Check className="h-3.5 w-3.5 text-foreground/50" strokeWidth={2.4} aria-hidden />
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-0.5" title={label} aria-label={label}>
       <CheckCheck
-        className={cn("h-3.5 w-3.5", status === "read" ? "text-sky-200" : "text-white/80")}
+        className={cn("h-3.5 w-3.5", status === "read" ? "text-sky-700 dark:text-sky-300" : "text-foreground/50")}
         strokeWidth={2.4}
         aria-hidden
       />
@@ -314,7 +315,9 @@ export function MessagerieDesk({
                               <Check className="h-3.5 w-3.5 text-foreground/40" aria-hidden />
                             )
                           ) : null}
-                          <span className="truncate">{previewOf(thread.last_body, thread.last_has_file)}</span>
+                          <span className="truncate" dir={textDirection(previewOf(thread.last_body, thread.last_has_file))}>
+                            {previewOf(thread.last_body, thread.last_has_file)}
+                          </span>
                         </span>
                       </span>
                       {thread.unread > 0 ? (
@@ -382,7 +385,9 @@ export function MessagerieDesk({
                         <div
                           className={cn(
                             "max-w-[min(100%,34rem)] rounded-2xl px-3 py-2 shadow-sm",
-                            mine ? "rounded-br-md bg-brand text-white" : "rounded-bl-md border border-border/70 bg-surface text-foreground",
+                            mine
+                              ? "rounded-br-md border border-brand/15 bg-brand-muted text-foreground"
+                              : "rounded-bl-md border border-border/70 bg-surface text-foreground",
                           )}
                         >
                           {message.attachment_name ? (
@@ -392,7 +397,7 @@ export function MessagerieDesk({
                               rel="noreferrer"
                               className={cn(
                                 "mb-1.5 block overflow-hidden rounded-xl",
-                                mine ? "bg-white/10" : "bg-brand/[0.04]",
+                                mine ? "bg-surface/70" : "bg-brand/[0.04]",
                               )}
                             >
                               {image ? (
@@ -407,8 +412,27 @@ export function MessagerieDesk({
                               )}
                             </a>
                           ) : null}
-                          {message.body ? <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.body}</p> : null}
-                          <p className={cn("mt-1 flex items-center justify-end gap-1 text-[10px]", mine ? "text-white/75" : "text-foreground/45")}>
+                          {message.body ? (
+                            <p
+                              dir={textDirection(message.body)}
+                              lang={textDirection(message.body) === "rtl" ? "ar" : undefined}
+                              className={cn(
+                                "text-sm whitespace-pre-wrap [unicode-bidi:isolate]",
+                                textDirection(message.body) === "rtl"
+                                  ? "text-right leading-7 [font-family:var(--font-tajawal),var(--font-cairo),var(--font-ibm-plex-arabic),sans-serif]"
+                                  : "leading-relaxed",
+                              )}
+                            >
+                              {message.body}
+                            </p>
+                          ) : null}
+                          <p
+                            dir="ltr"
+                            className={cn(
+                              "mt-1 flex items-center justify-end gap-1 text-[10px]",
+                              mine ? "text-foreground/55" : "text-foreground/45",
+                            )}
+                          >
                             <span>{fullTime(message.created_at)}</span>
                             <Receipt message={message} mine={mine} />
                           </p>
@@ -463,8 +487,12 @@ export function MessagerieDesk({
                     }}
                     rows={1}
                     disabled={!active.peer_active || sending}
+                    dir={draft.trim() ? textDirection(draft) : "auto"}
                     placeholder={active.peer_active ? "Écrire un message" : "Ce compte n'est plus actif"}
-                    className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-border/80 bg-background px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:opacity-60"
+                    className={cn(
+                      "max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-border/80 bg-background px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:opacity-60",
+                      draft.trim() && textDirection(draft) === "rtl" && "text-right leading-7",
+                    )}
                   />
                   <Button type="submit" disabled={sending || !active.peer_active || (!draft.trim() && !file)} className="h-11 px-4">
                     <Send className="h-4 w-4" aria-hidden />
