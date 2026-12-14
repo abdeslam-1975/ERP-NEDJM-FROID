@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { ScrollFrame } from "@/components/ui/document-scroll";
 import { cn } from "@/lib/utils";
 
 const features = tableFeatures({
@@ -131,14 +132,7 @@ export function DataTable<T extends RowData>({
     const helper = createColumnHelper<DataTableFeatures, T>();
     const numberColumn: DataColumn<T> = helper.display({
       id: "__row",
-      header: () => (
-        <span className="inline-flex flex-col items-center leading-tight">
-          <span>N°</span>
-          <span className="text-[11px] font-normal normal-case tracking-normal" dir="rtl">
-            رقم
-          </span>
-        </span>
-      ),
+      header: "N°",
       enableSorting: false,
       enableHiding: false,
       meta: { label: "N°", className: "w-14 tabular-nums" },
@@ -245,7 +239,7 @@ export function DataTable<T extends RowData>({
       ) : null}
 
       <div className={cn("ui-table-wrap data-table overflow-hidden rounded-2xl border", pinnedScroll && "flex min-h-0 flex-1 flex-col")}>
-        <div className={pinnedScroll ? "doc-register-scroll min-h-0 flex-1" : "overflow-auto"} style={!pinnedScroll && maxHeight ? { maxHeight } : undefined}>
+        <ScrollFrame pinned={pinnedScroll} maxHeight={maxHeight}>
           <table className="w-full text-sm">
             <thead className={cn(stickyHeader && "sticky top-0 z-10")}>
               {table.getHeaderGroups().map((group) => (
@@ -330,7 +324,7 @@ export function DataTable<T extends RowData>({
             </tbody>
             {footer ? <tfoot>{footer}</tfoot> : null}
           </table>
-        </div>
+        </ScrollFrame>
         {paged && pageCount > 1 ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-3.5 py-2.5 text-xs text-foreground/60">
             <span>

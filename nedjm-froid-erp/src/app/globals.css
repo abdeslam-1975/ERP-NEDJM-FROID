@@ -211,6 +211,7 @@ body {
 
 /* The only scroller of a document register: one vertical bar and one horizontal bar. */
 .doc-register-scroll {
+  box-sizing: border-box;
   overflow: scroll;
   overscroll-behavior: contain;
   scrollbar-color: color-mix(in oklab, var(--foreground) 35%, transparent) color-mix(in oklab, var(--foreground) 10%, transparent);

@@ -103,6 +103,9 @@ describe("DataTable", () => {
     );
     const numbers = [...host.querySelectorAll("tbody tr")].map((tr) => tr.querySelector("td")?.textContent ?? "");
     expect(numbers).toEqual(["1", "2", "3", "4", "5"]);
+    const numberHeader = host.querySelector("th")?.textContent ?? "";
+    expect(numberHeader).toBe("N°");
+    expect(numberHeader).not.toContain("رقم");
     expect(host.querySelector(".doc-register-scroll")).not.toBeNull();
     const nameHeader = [...host.querySelectorAll("th button")].find((b) => b.textContent?.includes("Nom"))!;
     act(() => (nameHeader as HTMLButtonElement).click());
