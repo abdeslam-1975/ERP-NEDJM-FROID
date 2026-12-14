@@ -70,7 +70,7 @@ import { DEFAULT_FICHE_SETTINGS, type HrFicheSettings } from "@/lib/hr/fiche-set
 import { ficheSearchNotice } from "@/lib/hr/employee-fiche-search";
 import type { ExistingEmployee } from "@/lib/hr/employee-import";
 import { mergeAffectationCatalog } from "@/lib/hr/affectation-options";
-import { sortEmployees } from "@/lib/hr/employee-order";
+import { compareByName, sortEmployees } from "@/lib/hr/employee-order";
 import {
   assessFicheCompletion,
   COMPLETION_LABELS,
@@ -362,13 +362,24 @@ export function EmployeesManager({
     initialText: urlQuery,
   });
   const registerSorted = useMemo(
-    () => [...(registerRows ?? [])].sort((a, b) => b.hiredAt.localeCompare(a.hiredAt) || b.lineNo - a.lineNo),
+    () =>
+      [...(registerRows ?? [])].sort((a, b) => {
+        const byName = compareByName(
+          { last_name: a.lastName, first_name: a.firstName },
+          { last_name: b.lastName, first_name: b.firstName },
+        );
+        if (byName) return byName;
+        const byMatricule = a.matricule.localeCompare(b.matricule, "fr", { numeric: true });
+        if (byMatricule) return byMatricule;
+        return b.hiredAt.localeCompare(a.hiredAt) || b.lineNo - a.lineNo;
+      }),
     [registerRows],
   );
   const registerBase = useMemo(
     () => registerSorted.filter((row) => (activeOnly ? row.status === "ACTIVE" : true)),
     [registerSorted, activeOnly],
   );
+  const periodCount = registerRows?.length ?? register?.length ?? 0;
   const describeRegister = useCallback((row: WorkerRegisterRow): FilterRow => {
     const year = row.hiredAt.slice(0, 4);
     const statusLabel = row.status === "ACTIVE" ? "Actif" : "Inactif";
@@ -796,7 +807,7 @@ export function EmployeesManager({
       <RhPageHeader
         eyebrow={
           showBase
-            ? `${register?.length ?? 0} période${(register?.length ?? 0) > 1 ? "s" : ""}`
+            ? `${periodCount} période${periodCount > 1 ? "s" : ""}`
             : `${ficheCount} fiche${ficheCount > 1 ? "s" : ""} réalisée${ficheCount > 1 ? "s" : ""}`
         }
         title="Personnel"
@@ -922,7 +933,6 @@ export function EmployeesManager({
           registerRows={showBase ? registerFilter.rows : undefined}
           registerTotal={showBase ? registerBase.length : undefined}
           onOpenRegister={setRegisterDetail}
-          allowCards={false}
         />
       )}
 
