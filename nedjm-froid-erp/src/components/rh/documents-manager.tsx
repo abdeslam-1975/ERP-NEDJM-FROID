@@ -245,8 +245,8 @@ function RegisterSection({
   children: ReactNode;
 }) {
   return (
-    <RhPanel padded={false}>
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 px-5 py-4 sm:px-6">
+    <RhPanel padded={false} className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-border/60 px-5 py-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3.5">
           <span
             className="flex size-11 shrink-0 items-center justify-center rounded-2xl"
@@ -258,7 +258,7 @@ function RegisterSection({
         </div>
         {action}
       </div>
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4 sm:p-5">{children}</div>
     </RhPanel>
   );
 }
@@ -1257,7 +1257,7 @@ export function DocumentsManager({
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden">
       <input
         ref={signedFile}
         type="file"
@@ -1346,7 +1346,7 @@ export function DocumentsManager({
             </Button>
           }
         >
-          <div className="space-y-3">
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
             {ficheFilter.bar}
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <div className="inline-flex flex-wrap items-center gap-2">

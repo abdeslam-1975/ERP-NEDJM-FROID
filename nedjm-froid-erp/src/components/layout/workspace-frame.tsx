@@ -139,7 +139,10 @@ function FrameBody({
   const layout = useUiLayout();
   const slot = useShellTitle();
   const hr = pathname === "/rh" || pathname.startsWith("/rh/");
-  const fit = pathname === "/";
+  const fit =
+    pathname === "/" ||
+    pathname === "/rh/documents" ||
+    /^\/rh\/documents\/(fiches|contrats|missions|conges|bulletins|autres)$/.test(pathname);
   const title = titleFor(pathname) ?? slot ?? "";
   const settingsGroups =
     layout && isSettingsPath(pathname) ? resolveSettingsGroups(layout, { isSuperAdmin, roleCodes }) : null;
@@ -160,7 +163,7 @@ function FrameBody({
           tools={hr ? <HrAssistant /> : undefined}
           notifications={notifications}
         />
-        <main className={fit ? "flex min-h-0 flex-1 flex-col overflow-hidden px-4 pt-3 pb-3 sm:px-6" : "flex-1 px-4 pt-7 pb-8 sm:px-6"}>
+        <main className={fit ? "flex min-h-0 flex-1 flex-col overflow-hidden px-4 pt-3 pb-3 sm:px-6 [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col" : "flex-1 px-4 pt-7 pb-8 sm:px-6"}>
           {settingsGroups ? (
             <SettingsFrame groups={settingsGroups}>
               <PageTransition>{children}</PageTransition>
