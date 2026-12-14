@@ -175,7 +175,6 @@ export function EmployeesManager({
   const newEntryRef = useRef(false);
   const [newEntry, setNewEntry] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [searchChoices, setSearchChoices] = useState<FicheDirectoryChoice[] | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -428,7 +427,6 @@ export function EmployeesManager({
     setDirectoryKnown(null);
     setValues(emptyValues(activeFields));
     setFormError(null);
-    setSearchChoices(null);
     setSaveNotice(null);
     setSaved(false);
     setOpen(true);
@@ -441,7 +439,6 @@ export function EmployeesManager({
     matriculeHold.current = null;
     setDirectoryKnown(null);
     setFormError(null);
-    setSearchChoices(null);
     setSaveNotice(null);
     setSaved(false);
     setValues(valuesFromFiche(row, fields));
@@ -584,7 +581,6 @@ export function EmployeesManager({
   }
 
   function applyDirectoryHit(found: Exclude<FicheDirectoryHit, { ok: false } | { source: "choices" }>) {
-    setSearchChoices(null);
     if (found.source === "employee") {
       const row = rows.find((item) => item.id === found.id);
       if (row) {
@@ -626,24 +622,18 @@ export function EmployeesManager({
 
   function searchFromFiche(q: string) {
     setFormError(null);
-    setSearchChoices(null);
     startTransition(async () => {
       const found = await searchDirectoryForFiche(q, values.hired_at);
       if (!found.ok) {
         setFormError(found.error);
         return;
       }
-      if (found.source === "choices") {
-        setSearchChoices(found.choices);
-        return;
-      }
+      if (found.source === "choices") return;
       applyDirectoryHit(found);
     });
   }
 
-  function pickSearchChoice(key: string) {
-    const choice = searchChoices?.find((item) => item.key === key);
-    if (!choice) return;
+  function pickSearchChoice(choice: FicheDirectoryChoice) {
     if (choice.source === "employee") {
       applyDirectoryHit({ ok: true, source: "employee", id: choice.id });
       return;
@@ -1252,9 +1242,7 @@ export function EmployeesManager({
           onNewEntry={openNewEntry}
           newEntry={newEntry}
           onSearch={searchFromFiche}
-          searchChoices={searchChoices}
           onPickSearchChoice={pickSearchChoice}
-          onDismissSearchChoices={() => setSearchChoices(null)}
           takenMatricules={rows.filter((row) => row.id !== values.id).map((row) => row.matricule)}
         />
       ) : null}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  ficheDirectoryKeywords,
+  ficheDirectorySuggestions,
   findEmployeeForFicheSearch,
   registerFicheValues,
   resolveFicheCreationSearch,
@@ -155,5 +157,28 @@ describe("resolveFicheCreationSearch", () => {
         "02/11",
       ]);
     }
+  });
+});
+
+describe("ficheDirectorySuggestions", () => {
+  const employees = [
+    { keywords: ficheDirectoryKeywords({ matricule: "096/08", last_name: "DERRAHI", first_name: "ABDELKADER", nss: "686191000146" }) },
+    { keywords: ficheDirectoryKeywords({ matricule: "022/13", last_name: "BARKAT", first_name: "YACINE" }) },
+  ];
+  const register = [
+    { keywords: ficheDirectoryKeywords({ matricule: "014/90", last_name: "DERRAHI", first_name: "MOHAMED" }) },
+  ];
+
+  it("stays closed until the first character", () => {
+    expect(ficheDirectorySuggestions(employees, register, "  ")).toEqual([]);
+  });
+
+  it("lists every card that contains what was typed, and skips the register when a card matches", () => {
+    expect(ficheDirectorySuggestions(employees, register, "derrahi")).toEqual([employees[0]]);
+    expect(ficheDirectorySuggestions(employees, register, "yac")).toEqual([employees[1]]);
+  });
+
+  it("uses the register only when no card matches", () => {
+    expect(ficheDirectorySuggestions([employees[1]], register, "derrahi")).toEqual(register);
   });
 });
