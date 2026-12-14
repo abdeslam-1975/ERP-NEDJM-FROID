@@ -106,7 +106,6 @@ Toutes les pages de l'application partagent la même mise en page.
 | « Paie » | الأجور | « Préparation du mois », « Calcul de la paie », « Simulateur » (icône ↗), « Exceptions », « Avances », « Virements », « Déclarations », « Opérations externes », « Coûts » |
 | « Documents » | الوثائق | « Registre », « Attestations » |
 | « Juridique » | القانوني | « Cotisations & impôts », « Propositions légales », « Documents juridiques », « Extraction IA », « Veille juridique » |
-| « Autres » | أخرى | vide à l'origine (section de rangement) |
 | « Paramètres » | الإعدادات | « Paramètres » |
 
 **Résultat** — L'écran choisi s'affiche ; la section et l'onglet actifs sont mis en évidence.
@@ -114,7 +113,7 @@ Toutes les pages de l'application partagent la même mise en page.
 **Attention**
 - Les **contrats de travail** et les **bulletins de paie** ne sont pas dans « Personnel » ni dans « Paie » : ils se trouvent dans « Documents » › « Registre », sur les cartes « Contrat de travail » et « Bulletin de paie ». Les anciennes adresses des contrats et des bulletins mènent automatiquement à ces cartes.
 - L'onglet « Simulateur » (icône ↗) est un raccourci : il ouvre le Simulateur général de l'application, hors du module RH.
-- La section « Autres » est toujours présente. Une section vide affiche l'infobulle « Vide : cliquez pour y ranger des onglets (Réorganiser) ».
+- Une section sans onglet visible n'apparaît pas dans la barre. Pendant « Réorganiser », une section vide affiche l'infobulle « Vide : cliquez pour y ranger des onglets (Réorganiser) ».
 - L'ordre et les noms décrits ici sont ceux d'origine. Votre administrateur peut avoir masqué, renommé ou déplacé des onglets pour votre rôle, et vous-même pouvez les réorganiser (0.3). **Si un onglet décrit dans ce manuel n'apparaît pas, demandez à votre administrateur** : un onglet masqué bloque aussi la page correspondante.
 
 **Voir aussi** — 0.3 Réorganiser la barre RH et créer vos sections · 0.9 Connaître votre rôle et vos droits
@@ -127,7 +126,7 @@ Toutes les pages de l'application partagent la même mise en page.
 
 **Où la trouver** — Barre supérieure › bouton « Réorganiser » (icône de flèches en croix, infobulle « Réorganiser la page : déplacer les onglets, le menu et les boutons »).
 
-**À quoi ça sert** — Adapter la barre RH à votre travail : changer l'ordre des sections et des onglets, déplacer un onglet d'une section à une autre, renommer une section, créer vos propres sections (par exemple « Mon mois de paie ») ou ranger dans « Autres » les onglets que vous utilisez peu.
+**À quoi ça sert** — Adapter la barre RH à votre travail : changer l'ordre des sections et des onglets, déplacer un onglet d'une section à une autre, renommer une section ou créer vos propres sections (par exemple « Mon mois de paie »).
 
 **Avant de commencer**
 - [ ] Aucun droit particulier n'est nécessaire pour réorganiser votre propre barre (« Pour moi »).
@@ -140,7 +139,7 @@ Toutes les pages de l'application partagent la même mise en page.
    - Astuce : le bouton « Listes » ouvre le panneau « Listes de la page » (« Faites glisser les lignes pour changer l'ordre. »), avec les rubriques « Menu latéral » et « Barre RH ». Il est plus pratique pour déplacer de nombreux éléments.
 4. Pour **renommer** une section, cliquez sur son icône crayon (« Renommer »), tapez le nouveau nom et validez. Pour une section d'origine, effacer le nom lui rend son nom d'origine.
 5. Pour **créer une section**, cliquez sur « Nouvel onglet · تبويب جديد » en fin de barre, tapez son nom et validez, puis faites-y glisser les onglets voulus. Vous pouvez créer 12 sections au maximum.
-6. Pour **supprimer** une section que vous avez créée, cliquez sur son icône corbeille : ses onglets sont rangés dans « Autres ». Sur une section d'origine, la corbeille la vide de la même façon (ses onglets vont dans « Autres »), sans la supprimer.
+6. Pour **supprimer** une section que vous avez créée, cliquez sur son icône corbeille : ses onglets retournent dans leur section d'origine. Les sections d'origine (Personnel, Paie, …) n'ont pas de corbeille ; déplacez leurs onglets un par un vers une autre section.
 7. Terminez par « Enregistrer · حفظ ». Si vous n'avez rien changé, le bouton affiche « Terminer ».
    - « Annuler » abandonne toutes les modifications en cours.
    - « Ordre de l'administrateur » revient à l'agencement défini par l'administrateur pour tout le monde. Pour le SUPER_ADMIN en mode « Pour tout le monde », le bouton s'appelle « Ordre d'origine » et revient à l'agencement livré avec l'application.
@@ -150,7 +149,6 @@ Toutes les pages de l'application partagent la même mise en page.
 **Attention**
 - Réorganiser ne change pas vos droits : vous ne pouvez ni afficher un onglet que l'administrateur a masqué pour votre rôle, ni ouvrir un écran que vos droits ne permettent pas.
 - « 12 onglets créés au maximum. » : vous avez atteint la limite de sections personnelles ; supprimez-en une avant d'en créer une autre.
-- La section « Autres » ne peut pas être supprimée.
 - Le bouton « Nouvel onglet » crée une **section** de la barre (première rangée), pas un nouvel écran.
 - Un utilisateur ne peut supprimer que les sections qu'il a créées ; les sections créées par le SUPER_ADMIN pour tout le monde ne sont supprimées que par lui.
 

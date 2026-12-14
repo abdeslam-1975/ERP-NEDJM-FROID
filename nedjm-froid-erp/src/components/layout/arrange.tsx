@@ -38,7 +38,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, ListOrdered, Move, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useArrange, useArrangeableList, useUiLayout } from "@/components/layout/ui-layout-context";
 import { Button } from "@/components/ui/button";
-import { RH_OTHERS_SECTION, RH_SECTIONS_TABSET, findItem, findTabset, itemKey, keysOfTabset } from "@/lib/ui/registry";
+import { RH_SECTIONS_TABSET, findItem, findTabset, itemKey, keysOfTabset } from "@/lib/ui/registry";
 import { applyTabs, resolveNav, resolveRhSections } from "@/lib/ui/resolve";
 import { cn } from "@/lib/utils";
 
@@ -465,7 +465,7 @@ export function NavArrange({ tone = "panel" }: { tone?: "sidebar" | "panel" }) {
   return <GroupedArrange source={source} onChange={reorderNav} tone={tone} />;
 }
 
-/** Sections and tabs of the HR module bar; a tab, or a whole section, can be sent to another section (« Autres »). */
+/** Sections and tabs of the HR module bar; a tab can be moved into another section. */
 export function RhArrange({ tone = "bar" }: { tone?: "bar" | "panel" }) {
   const layout = useUiLayout();
   const { reorderRh, addRhSection, renameRhSection, removeRhSection, target } = useArrange();
@@ -489,8 +489,7 @@ export function RhArrange({ tone = "bar" }: { tone?: "bar" | "panel" }) {
         return (
           <RhSectionTools
             title={column.title}
-            removable={column.key !== RH_OTHERS_SECTION}
-            deletes={Boolean(section?.custom && (target === "all" || !section.shared))}
+            removable={Boolean(section?.custom && (target === "all" || !section.shared))}
             onRename={(label) => renameRhSection(column.key, label)}
             onRemove={() => removeRhSection(column.key)}
           />
@@ -545,14 +544,11 @@ const TOOL = "inline-flex size-6 shrink-0 items-center justify-center rounded-md
 function RhSectionTools({
   title,
   removable,
-  deletes,
   onRename,
   onRemove,
 }: {
   title: string;
   removable: boolean;
-  /** Created section deleted for good (otherwise it only disappears once its tabs are in « Autres »). */
-  deletes: boolean;
   onRename: (label: string) => void;
   onRemove: () => void;
 }) {
@@ -572,11 +568,7 @@ function RhSectionTools({
         <button
           type="button"
           onClick={onRemove}
-          title={
-            deletes
-              ? "Supprimer l'onglet ; ses éléments vont dans « Autres » · حذف التبويب"
-              : "Retirer l'onglet : ses éléments vont dans « Autres » · حذف التبويب"
-          }
+          title="Supprimer l'onglet ; ses éléments retournent dans leur section d'origine · حذف التبويب"
           aria-label={`Supprimer « ${title} »`}
           className={cn(TOOL, "hover:bg-red-500/10 hover:text-red-600")}
         >

@@ -436,11 +436,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 <td dir="auto">« Cotisations &amp; impôts », « Propositions légales », « Documents juridiques », « Extraction IA », « Veille juridique »</td>
 </tr>
 <tr>
-<td dir="auto">« Autres »</td>
-<td dir="auto">أخرى</td>
-<td dir="auto">vide à l&#39;origine (section de rangement)</td>
-</tr>
-<tr>
 <td dir="auto">« Paramètres »</td>
 <td dir="auto">الإعدادات</td>
 <td dir="auto">« Paramètres »</td>
@@ -451,7 +446,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 <ul>
 <li dir="auto">Les <strong>contrats de travail</strong> et les <strong>bulletins de paie</strong> ne sont pas dans « Personnel » ni dans « Paie » : ils se trouvent dans « Documents » › « Registre », sur les cartes « Contrat de travail » et « Bulletin de paie ». Les anciennes adresses des contrats et des bulletins mènent automatiquement à ces cartes.</li>
 <li dir="auto">L&#39;onglet « Simulateur » (icône ↗) est un raccourci : il ouvre le Simulateur général de l&#39;application, hors du module RH.</li>
-<li dir="auto">La section « Autres » est toujours présente. Une section vide affiche l&#39;infobulle « Vide : cliquez pour y ranger des onglets (Réorganiser) ».</li>
+<li dir="auto">Une section sans onglet visible n&#39;apparaît pas dans la barre. Pendant « Réorganiser », une section vide affiche l&#39;infobulle « Vide : cliquez pour y ranger des onglets (Réorganiser) ».</li>
 <li dir="auto">L&#39;ordre et les noms décrits ici sont ceux d&#39;origine. Votre administrateur peut avoir masqué, renommé ou déplacé des onglets pour votre rôle, et vous-même pouvez les réorganiser (0.3). <strong>Si un onglet décrit dans ce manuel n&#39;apparaît pas, demandez à votre administrateur</strong> : un onglet masqué bloque aussi la page correspondante.</li>
 </ul>
 <p dir="auto" class="label"><strong>Voir aussi</strong> — 0.3 Réorganiser la barre RH et créer vos sections · 0.9 Connaître votre rôle et vos droits</p>
@@ -460,7 +455,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 <blockquote class="video"><p dir="auto"><strong>Vidéo V0.3</strong> · durée estimée 4 min · Public : Tous</p>
 </blockquote>
 <p dir="auto" class="label"><strong>Où la trouver</strong> — Barre supérieure › bouton « Réorganiser » (icône de flèches en croix, infobulle « Réorganiser la page : déplacer les onglets, le menu et les boutons »).</p>
-<p dir="auto" class="label"><strong>À quoi ça sert</strong> — Adapter la barre RH à votre travail : changer l&#39;ordre des sections et des onglets, déplacer un onglet d&#39;une section à une autre, renommer une section, créer vos propres sections (par exemple « Mon mois de paie ») ou ranger dans « Autres » les onglets que vous utilisez peu.</p>
+<p dir="auto" class="label"><strong>À quoi ça sert</strong> — Adapter la barre RH à votre travail : changer l&#39;ordre des sections et des onglets, déplacer un onglet d&#39;une section à une autre, renommer une section ou créer vos propres sections (par exemple « Mon mois de paie »).</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
 <li dir="auto"><input disabled="" type="checkbox"> Aucun droit particulier n&#39;est nécessaire pour réorganiser votre propre barre (« Pour moi »).</li>
@@ -476,7 +471,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 </li>
 <li dir="auto">Pour <strong>renommer</strong> une section, cliquez sur son icône crayon (« Renommer »), tapez le nouveau nom et validez. Pour une section d&#39;origine, effacer le nom lui rend son nom d&#39;origine.</li>
 <li dir="auto">Pour <strong>créer une section</strong>, cliquez sur « Nouvel onglet · تبويب جديد » en fin de barre, tapez son nom et validez, puis faites-y glisser les onglets voulus. Vous pouvez créer 12 sections au maximum.</li>
-<li dir="auto">Pour <strong>supprimer</strong> une section que vous avez créée, cliquez sur son icône corbeille : ses onglets sont rangés dans « Autres ». Sur une section d&#39;origine, la corbeille la vide de la même façon (ses onglets vont dans « Autres »), sans la supprimer.</li>
+<li dir="auto">Pour <strong>supprimer</strong> une section que vous avez créée, cliquez sur son icône corbeille : ses onglets retournent dans leur section d&#39;origine. Les sections d&#39;origine (Personnel, Paie, …) n&#39;ont pas de corbeille ; déplacez leurs onglets un par un vers une autre section.</li>
 <li dir="auto">Terminez par « Enregistrer · حفظ ». Si vous n&#39;avez rien changé, le bouton affiche « Terminer ».<ul>
 <li dir="auto">« Annuler » abandonne toutes les modifications en cours.</li>
 <li dir="auto">« Ordre de l&#39;administrateur » revient à l&#39;agencement défini par l&#39;administrateur pour tout le monde. Pour le SUPER_ADMIN en mode « Pour tout le monde », le bouton s&#39;appelle « Ordre d&#39;origine » et revient à l&#39;agencement livré avec l&#39;application.</li>
@@ -488,7 +483,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 <ul>
 <li dir="auto">Réorganiser ne change pas vos droits : vous ne pouvez ni afficher un onglet que l&#39;administrateur a masqué pour votre rôle, ni ouvrir un écran que vos droits ne permettent pas.</li>
 <li dir="auto">« 12 onglets créés au maximum. » : vous avez atteint la limite de sections personnelles ; supprimez-en une avant d&#39;en créer une autre.</li>
-<li dir="auto">La section « Autres » ne peut pas être supprimée.</li>
 <li dir="auto">Le bouton « Nouvel onglet » crée une <strong>section</strong> de la barre (première rangée), pas un nouvel écran.</li>
 <li dir="auto">Un utilisateur ne peut supprimer que les sections qu&#39;il a créées ; les sections créées par le SUPER_ADMIN pour tout le monde ne sont supprimées que par lui.</li>
 </ul>
