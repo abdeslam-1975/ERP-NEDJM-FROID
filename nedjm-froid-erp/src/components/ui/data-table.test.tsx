@@ -95,6 +95,22 @@ describe("DataTable", () => {
     expect(bodyNames()).toEqual(["Amine", "Sara"]);
   });
 
+  it("numbers the rows in screen order and pins both scrollbars", () => {
+    act(() =>
+      root.render(
+        <DataTable data={people} columns={columns} pageSize={0} numbered pinnedScroll initialSorting={[{ id: "name", desc: false }]} />,
+      ),
+    );
+    const numbers = [...host.querySelectorAll("tbody tr")].map((tr) => tr.querySelector("td")?.textContent ?? "");
+    expect(numbers).toEqual(["1", "2", "3", "4", "5"]);
+    expect(host.querySelector(".doc-register-scroll")).not.toBeNull();
+    const nameHeader = [...host.querySelectorAll("th button")].find((b) => b.textContent?.includes("Nom"))!;
+    act(() => (nameHeader as HTMLButtonElement).click());
+    const reversed = [...host.querySelectorAll("tbody tr")].map((tr) => tr.querySelectorAll("td")[1]?.textContent ?? "");
+    expect(reversed[0]).toBe("Yacine");
+    expect(host.querySelector("tbody tr td")?.textContent).toBe("1");
+  });
+
   it("shows the empty state", () => {
     act(() => root.render(<DataTable data={[] as Person[]} columns={columns} emptyTitle="Aucun employé" />));
     expect(host.textContent).toContain("Aucun employé");

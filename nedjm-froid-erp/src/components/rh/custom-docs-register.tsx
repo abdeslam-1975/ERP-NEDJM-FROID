@@ -397,6 +397,9 @@ export function CustomDocsRegister({
           data={issued}
           columns={columns}
           getRowId={(r) => r.id}
+          pageSize={0}
+          numbered
+          pinnedScroll
           searchPlaceholder="Référence, document, matricule, nom…"
           searchText={(r) => [r.reference, r.doc_name, r.matricule, r.employee_name, r.created_by_name].filter(Boolean).join(" ")}
           emptyTitle="Aucun document émis"

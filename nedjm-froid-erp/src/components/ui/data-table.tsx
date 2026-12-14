@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   columnFilteringFeature,
   columnVisibilityFeature,
@@ -90,6 +90,8 @@ export function DataTable<T extends RowData>({
   columnToggle = true,
   stickyHeader = true,
   maxHeight,
+  numbered = false,
+  pinnedScroll = false,
   footer,
   className,
 }: {
@@ -114,15 +116,40 @@ export function DataTable<T extends RowData>({
   stickyHeader?: boolean;
   /** CSS height limit of the scrolling area (the header stays visible). */
   maxHeight?: string;
+  /** First column is 1, 2, 3… in the order on screen, so the last number is the count. */
+  numbered?: boolean;
+  /** Both scrollbars stay on the table frame, instead of the horizontal one sitting under the last row. */
+  pinnedScroll?: boolean;
   footer?: ReactNode;
   className?: string;
 }) {
   const [globalFilter, setGlobalFilter] = useState(initialSearch);
   const paged = pageSize > 0;
+  const rowNumbers = useRef(new Map<string, number>());
+  const tableColumns = useMemo(() => {
+    if (!numbered) return columns;
+    const helper = createColumnHelper<DataTableFeatures, T>();
+    const numberColumn: DataColumn<T> = helper.display({
+      id: "__row",
+      header: () => (
+        <span className="inline-flex flex-col items-center leading-tight">
+          <span>N°</span>
+          <span className="text-[11px] font-normal normal-case tracking-normal" dir="rtl">
+            رقم
+          </span>
+        </span>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      meta: { label: "N°", className: "w-14 tabular-nums" },
+      cell: ({ row }) => rowNumbers.current.get(row.id) ?? "",
+    });
+    return [numberColumn, ...columns];
+  }, [columns, numbered]);
 
   const table = useTable({
     features,
-    columns,
+    columns: tableColumns,
     data,
     getRowId,
     initialState: {
@@ -152,6 +179,7 @@ export function DataTable<T extends RowData>({
   }, [pageIndex, lastPage, table]);
 
   const rows = table.getRowModel().rows;
+  rowNumbers.current = new Map(rows.map((row, index) => [row.id, index + 1]));
 
   function search(value: string) {
     table.setGlobalFilter(value);
@@ -217,7 +245,7 @@ export function DataTable<T extends RowData>({
       ) : null}
 
       <div className="ui-table-wrap data-table overflow-hidden rounded-2xl border">
-        <div className="overflow-auto" style={maxHeight ? { maxHeight } : undefined}>
+        <div className={pinnedScroll ? "doc-register-scroll" : "overflow-auto"} style={!pinnedScroll && maxHeight ? { maxHeight } : undefined}>
           <table className="w-full text-sm">
             <thead className={cn(stickyHeader && "sticky top-0 z-10")}>
               {table.getHeaderGroups().map((group) => (

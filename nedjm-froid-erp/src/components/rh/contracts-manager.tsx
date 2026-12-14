@@ -1170,6 +1170,9 @@ export function ContractsManager({
         columns={columns}
         getRowId={(r) => r.id}
         searchable={false}
+        pageSize={0}
+        numbered
+        pinnedScroll
         initialSorting={[{ id: "number", desc: false }]}
         emptyTitle="Aucun contrat"
         emptyBody={contractFilter.emptyHint ?? undefined}
