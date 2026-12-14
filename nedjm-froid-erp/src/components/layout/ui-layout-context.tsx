@@ -15,9 +15,9 @@ import { resetArrangement, saveArrangement, type ArrangeList, type ArrangeTarget
 import {
   NAV_GROUPS_TABSET,
   RH_CUSTOM_SECTIONS_MAX,
-  RH_OTHERS_SECTION,
   RH_SECTIONS,
   RH_SECTIONS_TABSET,
+  findItem,
   findTabset,
   itemKey,
   keysOfTabset,
@@ -58,10 +58,10 @@ type ArrangeApi = {
   reorderNav: (groups: { key: string; items: string[] }[]) => void;
   /** New HR module bar: sections in order, and the tabs (keys) of each section in order. */
   reorderRh: (sections: { key: string; items: string[] }[]) => void;
-  /** New, empty section of the HR bar (placed before « Autres »). */
+  /** New, empty section of the HR bar (placed before Paramètres). */
   addRhSection: (label: string) => void;
   renameRhSection: (key: string, label: string) => void;
-  /** Its tabs go to « Autres »; a section created by a user is deleted, a catalogue section just disappears once empty. */
+  /** Deletes a section the user created; its tabs return to their catalogue section. */
   removeRhSection: (key: string) => void;
   register: (list: ArrangeableList) => () => void;
 };
@@ -211,7 +211,8 @@ export function UiLayoutProvider({ value, children }: { value: UiLayoutData; chi
       }
       const key = newRhSectionKey();
       const keys = sections.map((s) => s.key);
-      const at = keys.indexOf(RH_OTHERS_SECTION);
+      const anchor = RH_SECTIONS.at(-1)?.key;
+      const at = anchor ? keys.indexOf(anchor) : -1;
       keys.splice(at < 0 ? keys.length : at, 0, key);
       setDraft((prev) => ({ ...prev, ...sectionPositions(prev, keys, { [key]: name }) }));
       touch([RH_SECTIONS_TABSET]);
@@ -237,21 +238,31 @@ export function UiLayoutProvider({ value, children }: { value: UiLayoutData; chi
 
   const removeRhSection = useCallback(
     (key: string) => {
-      if (key === RH_OTHERS_SECTION) return;
       const sections = resolveRhSections(layout, { includeEmpty: true });
       const gone = sections.find((s) => s.key === key);
       if (!gone) return;
       // Users only delete their own sections; the super admin's ones are deleted with « Pour tout le monde ».
       const deletable = gone.custom && (target === "all" || !gone.shared);
-      const moving = gone.items.map((i) => i.key);
+      if (!deletable) return;
+      const homeOf = (tabKey: string) => {
+        const section = findItem(tabKey)?.item.section;
+        if (section && section !== key && sections.some((s) => s.key === section)) return section;
+        return sections.find((s) => s.key !== key)?.key ?? null;
+      };
+      const incoming = new Map<string, string[]>();
+      for (const item of gone.items) {
+        const home = homeOf(item.key);
+        if (!home) continue;
+        incoming.set(home, [...(incoming.get(home) ?? []), item.key]);
+      }
       const next = sections
-        .filter((s) => !(deletable && s.key === key))
+        .filter((s) => s.key !== key)
         .map((s) => ({
           key: s.key,
-          items: s.key === key ? [] : s.key === RH_OTHERS_SECTION ? [...s.items.map((i) => i.key), ...moving] : s.items.map((i) => i.key),
+          items: [...s.items.map((i) => i.key), ...(incoming.get(s.key) ?? [])],
         }));
       reorderRh(next);
-      if (deletable) setRemoved((prev) => [...new Set([...prev, key])]);
+      setRemoved((prev) => [...new Set([...prev, key])]);
     },
     [layout, target, reorderRh],
   );

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   NAV_GROUPS_TABSET,
-  RH_OTHERS_SECTION,
   RH_SECTIONS,
   RH_SECTIONS_TABSET,
   UI_NAV_GROUPS,
@@ -260,7 +259,7 @@ describe("resolveRhSections / activeItemKey", () => {
     for (const item of findTabset("rh")!.items) expect(sections.has(item.section ?? "")).toBe(true);
   });
 
-  it("opens each HR section on its daily page, with no empty Autres tab", () => {
+  it("opens each HR section on its daily page", () => {
     const sections = resolveRhSections(DEFAULT_LAYOUT);
     expect(sections.map((s) => s.key)).toEqual([
       "overview",
@@ -322,24 +321,24 @@ describe("resolveRhSections / activeItemKey", () => {
     expect(resolveRhSections(DEFAULT_LAYOUT).map((s) => s.key)[0]).toBe(RH_SECTIONS[0].key);
   });
 
-  it("puts tabs away in « Autres », shown only once it holds a tab", () => {
-    expect(resolveRhSections(DEFAULT_LAYOUT).some((s) => s.key === RH_OTHERS_SECTION)).toBe(false);
-    expect(resolveRhSections(DEFAULT_LAYOUT, { includeEmpty: true }).some((s) => s.key === RH_OTHERS_SECTION)).toBe(true);
+  it("has no « Autres » section; a saved assignment there falls back to the catalogue", () => {
+    expect(RH_SECTIONS.some((s) => s.key === "others")).toBe(false);
+    expect(resolveRhSections(DEFAULT_LAYOUT, { includeEmpty: true }).some((s) => s.key === "others")).toBe(false);
 
-    const others = rhSectionGroupKey(RH_OTHERS_SECTION);
     const data = layout({
-      overrides: { "rh.postes": { sort_order: null, label_fr: null, label_ar: null, group_key: others } },
+      overrides: { "rh.postes": { sort_order: null, label_fr: null, label_ar: null, group_key: "group.rh_others" } },
       personal: {
-        "rh.paie": { sort_order: 0, group_key: others },
+        "rh.paie": { sort_order: 0, group_key: "group.rh_others" },
         "rh.conges": { sort_order: 0, group_key: rhSectionGroupKey("legal") },
         "rh.avances": { sort_order: 0, group_key: "group.rh_unknown" },
       },
     });
     const byKey = new Map(resolveRhSections(data).map((s) => [s.key, s.items.map((i) => i.key)]));
-    expect(byKey.get(RH_OTHERS_SECTION)).toEqual(expect.arrayContaining(["rh.postes", "rh.paie"]));
+    expect(byKey.has("others")).toBe(false);
+    expect(byKey.get("people")).toContain("rh.postes");
     expect(byKey.get("legal")).toContain("rh.conges");
-    expect(byKey.get("payroll")).toContain("rh.avances");
-    expect(byKey.get("payroll")).not.toContain("rh.paie");
+    expect(byKey.get("time")).not.toContain("rh.conges");
+    expect(byKey.get("payroll")).toEqual(expect.arrayContaining(["rh.paie", "rh.avances"]));
   });
 
   it("adds the sections created by the super admin or the user, and renames catalogue ones", () => {

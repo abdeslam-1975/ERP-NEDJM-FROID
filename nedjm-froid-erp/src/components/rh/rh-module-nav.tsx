@@ -8,7 +8,6 @@ import { motion } from "motion/react";
 import {
   ArrowUpRight,
   CalendarClock,
-  Ellipsis,
   FileText,
   FolderOpen,
   Mail,
@@ -35,7 +34,6 @@ export const RH_SECTION_ICONS: Record<string, LucideIcon> = {
   courrier: Mail,
   messagerie: MessageCircle,
   legal: Scale,
-  others: Ellipsis,
   settings: Settings2,
 };
 
@@ -44,7 +42,7 @@ const SPRING = { type: "spring", stiffness: 520, damping: 42 } as const;
 function useRhNav() {
   const pathname = usePathname();
   const layout = useUiLayout();
-  // Empty sections stay out of the bar. « Autres » is only a drop target while rearranging.
+  // Empty sections stay out of the bar.
   const sections = useMemo(() => resolveRhSections(layout), [layout]);
   const tabs = useMemo(() => resolveTabset(layout, "rh"), [layout]);
   const activeKey = useMemo(() => activeItemKey(tabs, pathname), [tabs, pathname]);
@@ -90,7 +88,7 @@ export function RhSectionTabs() {
           const active = pending ? first?.href === pending : section.key === current?.key;
           if (!first) {
             return (
-              <li key={section.key} className="flex min-w-0 flex-1">
+              <li key={section.key} className="flex min-w-max flex-1">
                 <button
                   type="button"
                   onClick={start}
@@ -104,7 +102,7 @@ export function RhSectionTabs() {
             );
           }
           return (
-            <li key={section.key} className="flex min-w-0 flex-1">
+            <li key={section.key} className="flex min-w-max flex-1">
               <Link
                 href={first.href ?? "/rh"}
                 prefetch={false}
