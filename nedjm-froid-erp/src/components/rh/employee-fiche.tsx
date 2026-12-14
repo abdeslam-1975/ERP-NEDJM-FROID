@@ -7,6 +7,8 @@ import {
   type FicheDirectoryChoice,
   type HrEmployeeField,
 } from "@/lib/actions/hr-employees";
+import { listHrFicheIssues, type HrFicheIssueRow } from "@/lib/actions/hr-documents";
+import { isoToDayFirst } from "@/lib/hr/day-first-date";
 import { ficheDirectorySuggestions } from "@/lib/hr/employee-fiche-search";
 import type { CatalogItem } from "@/lib/actions/hr-catalogs";
 import { Button } from "@/components/ui/button";
@@ -116,6 +118,8 @@ export function EmployeeFicheDialog({
   const [fieldHint, setFieldHint] = useState<string | null>(null);
   /** Unlocked only for the current card; switching employee locks it again. */
   const [unlockedMatriculeFor, setUnlockedMatriculeFor] = useState<string | null>(null);
+  const [issueState, setIssueState] = useState<{ id: string; rows: HrFicheIssueRow[] }>({ id: "", rows: [] });
+  const issues = issueState.id === values.id ? issueState.rows : [];
   const fileRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [directory, setDirectory] = useState<{
@@ -147,6 +151,18 @@ export function EmployeeFicheDialog({
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    const employeeId = values.id;
+    if (!employeeId) return;
+    let cancelled = false;
+    listHrFicheIssues(employeeId).then((result) => {
+      if (!cancelled && result.ok) setIssueState({ id: employeeId, rows: result.data });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [values.id, values.fiche_reference, saved]);
 
   function pickSuggestion(choice: FicheDirectoryChoice) {
     setSuggestOpen(false);
@@ -317,23 +333,25 @@ export function EmployeeFicheDialog({
       }
       footer={
         <>
+          {saveNotice || pending || saved ? (
+            <span
+              className={`basis-full rounded-lg px-3 py-2 text-center text-base font-bold ${
+                saved
+                  ? "bg-emerald-100 text-emerald-900"
+                  : saveNotice === "لم يتم الحفظ"
+                    ? "bg-red-100 text-red-900"
+                    : "bg-amber-100 text-amber-950"
+              }`}
+              role="status"
+              aria-live="polite"
+            >
+              {saveNotice || (pending ? (saved ? "تم الحفظ" : "جاري الحفظ…") : "تم الحفظ")}
+            </span>
+          ) : null}
           <Button variant="ghost" className="hidden sm:inline-flex" onClick={onClose}>
             Fermer
           </Button>
-          {saveNotice ? (
-            <span
-              className={`mr-auto rounded-lg px-3 py-1.5 text-sm font-semibold ${
-                saved
-                  ? "bg-emerald-50 text-emerald-800"
-                  : "bg-amber-50 text-amber-900"
-              }`}
-              role="status"
-            >
-              {saveNotice}
-            </span>
-          ) : (
-            <span className="mr-auto" />
-          )}
+          <span className="mr-auto" />
           <Button variant="secondary" className="gap-2" onClick={printFiche}>
             <IconPrint />
             Imprimer
@@ -353,7 +371,7 @@ export function EmployeeFicheDialog({
           </Button>
           <Button className="min-w-[8.5rem] gap-2" disabled={pending} onClick={onSubmit}>
             <IconSave />
-            {pending ? (saved ? "تم الحفظ" : "جاري الحفظ…") : "Enregistrer"}
+            {pending ? (saved ? "تم الحفظ" : "جاري الحفظ…") : saved ? "تم الحفظ" : "Enregistrer"}
           </Button>
         </>
       }
@@ -484,12 +502,52 @@ export function EmployeeFicheDialog({
         ))}
       </div>
 
+      {issues.length ? (
+        <div className="mt-2 rounded-lg border border-border/60 px-3 py-2 text-sm">
+          <p className="font-semibold">
+            Cartes de {values.matricule || "cet employé"}
+            <span className="mx-1.5 text-foreground/30">·</span>
+            <span dir="rtl">بطاقات العامل</span>
+          </p>
+          <ul className="mt-1 space-y-1">
+            {issues.map((issue) => (
+              <li key={issue.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {issue.reference}
+                  {issue.hired_at ? ` · ${isoToDayFirst(issue.hired_at.slice(0, 10)) || issue.hired_at}` : ""}
+                  {issue.is_current ? " · actuelle · الحالية" : " · précédente · السابقة"}
+                </span>
+                {issue.file_url ? (
+                  <a className="text-brand underline" href={issue.file_url} target="_blank" rel="noreferrer">
+                    {issue.file_name || "Ouvrir le PDF"}
+                  </a>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {newEntry ? (
         <div className="mt-2">
           <RhAlert tone="warning">
             Nouvelle entrée. Le matricule reste le même. L&apos;ancienne fiche est archivée avec son numéro.
             Indiquez la nouvelle date de début, puis Enregistrer.
           </RhAlert>
+        </div>
+      ) : null}
+      {saveNotice || pending || saved ? (
+        <div
+          className={`mt-2 rounded-lg px-3 py-2 text-center text-base font-bold ${
+            saved
+              ? "bg-emerald-100 text-emerald-900"
+              : saveNotice === "لم يتم الحفظ"
+                ? "bg-red-100 text-red-900"
+                : "bg-amber-100 text-amber-950"
+          }`}
+          role="status"
+          aria-live="polite"
+        >
+          {saveNotice || (pending ? (saved ? "تم الحفظ" : "جاري الحفظ…") : "تم الحفظ")}
         </div>
       ) : null}
       {fieldHint ? (
@@ -653,7 +711,7 @@ function FieldControl({
     );
   }
   if (field.value_type === "date") {
-    return <DayFirstDateField className={rhInput} value={value} onChange={onChange} />;
+    return <DayFirstDateField className={rhInput} value={value} onChange={onChange} fieldCode={field.code} />;
   }
   if (field.value_type === "number") {
     return (

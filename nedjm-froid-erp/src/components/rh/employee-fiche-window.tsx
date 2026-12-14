@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import {
   listHrMatriculePool,
   searchDirectoryForFiche,
@@ -21,7 +22,7 @@ import {
   saveEmployeeFiche,
   valuesFromFiche,
 } from "@/components/rh/employee-fiche-save";
-import { confirmFicheIdentity } from "@/components/rh/employee-identity";
+import { confirmFicheIdentity, visibleHiredAt } from "@/components/rh/employee-identity";
 import { ficheSearchNotice } from "@/lib/hr/employee-fiche-search";
 import type { ExistingEmployee } from "@/lib/hr/employee-import";
 import { matriculeKey } from "@/lib/hr/contract-import";
@@ -61,6 +62,7 @@ export function EmployeeFicheWindow({
   const [matriculePool, setMatriculePool] = useState<string[] | null>(null);
   const [directoryKnown, setDirectoryKnown] = useState<ExistingEmployee | null>(null);
   const previousHire = useRef("");
+  const storedHire = useRef((initialValues.hired_at || "").slice(0, 10));
   const newEntryRef = useRef(false);
   const [newEntry, setNewEntry] = useState(false);
   const known = useMemo(() => {
@@ -116,6 +118,7 @@ export function EmployeeFicheWindow({
     newEntryRef.current = false;
     setNewEntry(false);
     previousHire.current = "";
+    storedHire.current = "";
     setFormError(null);
     setSaveNotice(null);
     setSaved(false);
@@ -131,7 +134,9 @@ export function EmployeeFicheWindow({
     start(async () => {
       const result = await ficheWindowValues(employeeId, fields);
       if (result.ok) {
-        if (!newEntryRef.current) setValues(result.values);
+        storedHire.current = (result.values.hired_at || "").slice(0, 10);
+        if (newEntryRef.current) previousHire.current = storedHire.current;
+        else setValues(result.values);
       } else setFormError(result.error);
     });
   }
@@ -144,6 +149,7 @@ export function EmployeeFicheWindow({
     newEntryRef.current = false;
     setNewEntry(false);
     previousHire.current = "";
+    storedHire.current = "";
     setSaved(false);
     setFormError(null);
     if (found.source === "register") {
@@ -187,7 +193,7 @@ export function EmployeeFicheWindow({
 
   function openNewEntry() {
     if (!values.id || newEntryRef.current) return;
-    previousHire.current = (values.hired_at || "").slice(0, 10);
+    previousHire.current = (storedHire.current || values.hired_at || "").slice(0, 10);
     newEntryRef.current = true;
     setNewEntry(true);
     autoMatricule.current = "";
@@ -204,19 +210,25 @@ export function EmployeeFicheWindow({
   function submit() {
     if (savingRef.current) return;
     setFormError(null);
-    const manual = Boolean(values.matricule && values.matricule !== autoMatricule.current);
-    const decision = confirmFicheIdentity(values, known, manual, {
+    const hired = visibleHiredAt(values.hired_at || "");
+    const submitted = hired === (values.hired_at || "") ? values : { ...values, hired_at: hired };
+    const manual = Boolean(submitted.matricule && submitted.matricule !== autoMatricule.current);
+    const decision = confirmFicheIdentity(submitted, known, manual, {
       newEntry,
       previousHiredAt: previousHire.current,
     });
     if (!decision.ok) {
       setFormError(decision.error);
+      setSaveNotice("لم يتم الحفظ");
+      setSaved(false);
       return;
     }
     const { normalized, error } = checkFicheValues(decision.values, activeFields);
     setValues(normalized);
     if (error) {
       setFormError(error);
+      setSaveNotice("لم يتم الحفظ");
+      setSaved(false);
       return;
     }
     const taken = employees.some(
@@ -224,12 +236,16 @@ export function EmployeeFicheWindow({
     );
     if (taken) {
       setFormError("Ce matricule est déjà utilisé.");
+      setSaveNotice("لم يتم الحفظ");
+      setSaved(false);
       return;
     }
     savingRef.current = true;
-    setBusy(true);
-    setSaved(false);
-    setSaveNotice("جاري الحفظ…");
+    flushSync(() => {
+      setBusy(true);
+      setSaved(false);
+      setSaveNotice("جاري الحفظ…");
+    });
     start(async () => {
       try {
         const result = await saveEmployeeFiche(
@@ -245,19 +261,22 @@ export function EmployeeFicheWindow({
         if (!result.ok) {
           if (result.fiche) setValues(valuesFromFiche(result.fiche, fields));
           setFormError(result.error);
-          setSaveNotice(null);
+          setSaveNotice("لم يتم الحفظ");
           setSaved(false);
           return;
         }
         setSaved(true);
         setSaveNotice("تم الحفظ");
-        if (result.fiche) setValues(valuesFromFiche(result.fiche, fields));
+        if (result.fiche) {
+          setValues(valuesFromFiche(result.fiche, fields));
+          storedHire.current = (result.fiche.hired_at || "").slice(0, 10);
+        }
         newEntryRef.current = false;
         setNewEntry(false);
         onSaved?.(result.fiche, result.info);
       } catch (e) {
         setFormError(ficheSaveFailure(e));
-        setSaveNotice(null);
+        setSaveNotice("لم يتم الحفظ");
         setSaved(false);
       } finally {
         savingRef.current = false;

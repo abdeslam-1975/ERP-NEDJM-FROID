@@ -409,6 +409,63 @@ export async function preserveCurrentFicheIssue(
   return { ok: true, data: { kept: true } };
 }
 
+export async function listHrFicheIssueRows(): Promise<
+  ActionResult<import("@/lib/hr/fiche-card-rows").HrFicheIssueListRow[]>
+> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("hr_fiche_issues")
+    .select("id, employee_id, reference, hired_at, file_url, storage_path, file_name, is_current, created_at")
+    .order("created_at", { ascending: false });
+  if (error) return { ok: false, error: error.message };
+  const rows = data ?? [];
+  const ids = [...new Set(rows.map((row) => row.employee_id as string).filter(Boolean))];
+  const people = new Map<string, Record<string, unknown>>();
+  if (ids.length) {
+    const { data: employees, error: peopleError } = await supabase
+      .from("hr_employees")
+      .select(
+        "id, matricule, last_name, first_name, last_name_ar, first_name_ar, nss, nin, birth_date, status, fiche_done_at, photo_url, irg_category, created_at, updated_at",
+      )
+      .in("id", ids);
+    if (peopleError) return { ok: false, error: peopleError.message };
+    for (const person of employees ?? []) people.set(person.id as string, person as Record<string, unknown>);
+  }
+  return {
+    ok: true,
+    data: rows.flatMap((row) => {
+      const person = people.get(row.employee_id as string);
+      if (!person) return [];
+      return [
+        {
+          id: row.id as string,
+          employee_id: row.employee_id as string,
+          reference: String(row.reference ?? ""),
+          hired_at: (row.hired_at as string | null) ?? null,
+          file_url: hrFileDisplayUrl(row.storage_path as string | null, row.file_url as string | null),
+          file_name: (row.file_name as string | null) ?? null,
+          is_current: Boolean(row.is_current),
+          created_at: (row.created_at as string | null) ?? null,
+          matricule: String(person.matricule ?? ""),
+          last_name: String(person.last_name ?? ""),
+          first_name: String(person.first_name ?? ""),
+          last_name_ar: (person.last_name_ar as string | null) ?? null,
+          first_name_ar: (person.first_name_ar as string | null) ?? null,
+          nss: (person.nss as string | null) ?? null,
+          nin: (person.nin as string | null) ?? null,
+          birth_date: (person.birth_date as string | null) ?? null,
+          status: String(person.status ?? ""),
+          fiche_done_at: (person.fiche_done_at as string | null) ?? null,
+          photo_url: (person.photo_url as string | null) ?? null,
+          irg_category: (person.irg_category as "STANDARD" | "DISABLED_OR_RETIREE") ?? "STANDARD",
+          employee_created_at: String(person.created_at ?? ""),
+          updated_at: String(person.updated_at ?? ""),
+        },
+      ];
+    }),
+  };
+}
+
 export async function listHrFicheIssues(
   employeeId: string,
 ): Promise<ActionResult<HrFicheIssueRow[]>> {

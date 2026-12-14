@@ -16,6 +16,8 @@ import { employeePayloadFromValues } from "@/lib/hr/employee-payload";
 import { normalizeFicheValues, validateFicheConstraints } from "@/lib/hr/employee-fiche-constraints";
 import { confirmAnotherCopy } from "@/lib/hr/document-notice";
 import { missingRequiredDocuments } from "@/lib/hr/required-documents";
+import { hireDay } from "@/components/rh/employee-identity";
+import { isoToDayFirst } from "@/lib/hr/day-first-date";
 
 function asText(value: unknown) {
   if (value == null || value === "") return "";
@@ -150,6 +152,17 @@ export async function saveEmployeeFiche(
   }
   let priorArchiveError = "";
   if (options?.newEntry && normalized.id) {
+    const stored = hireDay(previous?.hired_at);
+    const next = hireDay(normalized.hired_at);
+    if (stored && next && stored === next) {
+      const shown = isoToDayFirst(stored) || stored;
+      return {
+        ok: false,
+        error: `La nouvelle entrée doit avoir une date différente de la date actuelle de la carte (${shown}). · تاريخ الدخول الجديد يجب أن يختلف عن تاريخ البطاقة الحالية (${shown}).`,
+      };
+    }
+  }
+  if (options?.newEntry && normalized.id) {
     try {
       const prior = await archiveEmployeeFicheRenseignements(normalized.id);
       if (!prior.ok) priorArchiveError = prior.error;
@@ -205,16 +218,20 @@ export async function saveEmployeeFiche(
       info: "Fiche enregistrée. L'ancienne fiche PDF est conservée.",
     };
   }
-  let info = "Fiche enregistrée.";
+  const cardNumber = (saved?.fiche_reference ?? "").trim();
+  let info = cardNumber ? `Fiche enregistrée. Carte ${cardNumber}.` : "Fiche enregistrée.";
   try {
     const archived = await archiveEmployeeFicheRenseignements(result.data.id, {
       keepPreviousFile: true,
     });
+    const savedLabel = cardNumber ? `Fiche enregistrée. Carte ${cardNumber}.` : "Fiche enregistrée.";
     info = archived.ok
-      ? `Fiche enregistrée. PDF : ${archived.data.file_name}`
-      : `Fiche enregistrée. PDF plus tard : ${archived.error}`;
+      ? `${savedLabel} PDF : ${archived.data.file_name}`
+      : `${savedLabel} PDF plus tard : ${archived.error}`;
   } catch {
-    info = "Fiche enregistrée. Génération PDF reportée.";
+    info = cardNumber
+      ? `Fiche enregistrée. Carte ${cardNumber}. Génération PDF reportée.`
+      : "Fiche enregistrée. Génération PDF reportée.";
   }
   if (priorArchiveError) {
     info = `${info} L'ancienne fiche PDF n'a pas été régénérée : ${priorArchiveError}`;

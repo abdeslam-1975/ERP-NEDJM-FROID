@@ -1,3 +1,4 @@
+import { dayFirstToIso, isoToDayFirst } from "@/lib/hr/day-first-date";
 import { matriculeKey } from "@/lib/hr/contract-import";
 import type { ExistingEmployee } from "@/lib/hr/employee-import";
 import {
@@ -13,6 +14,21 @@ export type IdentityDecision =
 
 function ask(message: string) {
   return typeof window === "undefined" || window.confirm(message);
+}
+
+/** Calendar day as AAAA-MM-JJ, from an ISO value or from JJ/MM/AAAA. */
+export function hireDay(value: string | undefined) {
+  const text = (value ?? "").trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10);
+  return dayFirstToIso(text) ?? "";
+}
+
+/** Date shown in the recruitment box, when that box holds a complete day. */
+export function visibleHiredAt(fallback: string) {
+  if (typeof document === "undefined") return fallback;
+  const input = document.querySelector<HTMLInputElement>('[data-fiche-field="hired_at"]');
+  if (!input) return fallback;
+  return hireDay(input.value) || fallback;
 }
 
 function knownMessage(person: PersonHit) {
@@ -42,23 +58,24 @@ export function confirmFicheIdentity(
   options?: { newEntry?: boolean; previousHiredAt?: string },
 ): IdentityDecision {
   if (options?.newEntry) {
-    const hired = (values.hired_at ?? "").trim();
+    const hired = hireDay(values.hired_at);
     if (!values.id || !values.matricule.trim()) {
       return { ok: false, error: "Ouvrez la fiche existante : le matricule est conservé. · افتحوا البطاقة الحالية: الرقم التسلسلي يبقى." };
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(hired)) {
       return { ok: false, error: "Indiquez la date de la nouvelle entrée : jour, mois et année." };
     }
-    const previous = (options.previousHiredAt ?? "").slice(0, 10);
+    const previous = hireDay(options.previousHiredAt);
     if (previous && hired === previous) {
+      const shown = isoToDayFirst(previous) || previous;
       return {
         ok: false,
-        error: "La nouvelle entrée doit avoir une date différente du premier recrutement.",
+        error: `La nouvelle entrée doit avoir une date différente de la date actuelle de la carte (${shown}). · تاريخ الدخول الجديد يجب أن يختلف عن تاريخ البطاقة الحالية (${shown}).`,
       };
     }
     return {
       ok: true,
-      values,
+      values: { ...values, hired_at: hired },
       note: `Nouvelle entrée. Matricule ${values.matricule.trim()} conservé. L'ancienne fiche reste archivée avec son numéro.`,
     };
   }
