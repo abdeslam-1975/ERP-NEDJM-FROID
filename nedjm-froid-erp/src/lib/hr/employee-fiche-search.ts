@@ -102,6 +102,54 @@ function compareFicheNames(
   );
 }
 
+/** Text the live search matches: matricule, both name orders, Arabic names, NSS and NIN. */
+export function ficheDirectoryKeywords(person: {
+  matricule: string;
+  last_name: string;
+  first_name: string;
+  last_name_ar?: string | null;
+  first_name_ar?: string | null;
+  nss?: string | null;
+  nin?: string | null;
+}): string {
+  const last = person.last_name.trim();
+  const first = person.first_name.trim();
+  const lastAr = (person.last_name_ar ?? "").trim();
+  const firstAr = (person.first_name_ar ?? "").trim();
+  return [
+    person.matricule,
+    last,
+    first,
+    `${last} ${first}`,
+    `${first} ${last}`,
+    lastAr,
+    firstAr,
+    lastAr && firstAr ? `${lastAr} ${firstAr}` : "",
+    lastAr && firstAr ? `${firstAr} ${lastAr}` : "",
+    person.nss ?? "",
+    person.nin ?? "",
+  ]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * Matches while the user types. Employee cards win; the register is used only when no card matches.
+ * An empty query returns nothing, so the list stays closed until the first character.
+ */
+export function ficheDirectorySuggestions<T extends { keywords: string }>(
+  employees: readonly T[],
+  register: readonly T[],
+  query: string,
+): T[] {
+  const needle = norm(query);
+  if (!needle) return [];
+  const hit = (row: T) => norm(row.keywords).includes(needle);
+  const people = employees.filter(hit);
+  return people.length ? people : register.filter(hit);
+}
+
 /** Label of one row in the search dropdown: matricule, Latin name, Arabic name. */
 export function ficheChoiceLabel(person: {
   matricule: string;

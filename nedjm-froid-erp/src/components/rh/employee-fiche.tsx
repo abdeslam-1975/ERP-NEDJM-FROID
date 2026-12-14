@@ -1,10 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import {
+  listFicheSearchDirectory,
   uploadHrEmployeePhoto,
+  type FicheDirectoryChoice,
   type HrEmployeeField,
 } from "@/lib/actions/hr-employees";
+import { ficheDirectorySuggestions } from "@/lib/hr/employee-fiche-search";
 import type { CatalogItem } from "@/lib/actions/hr-catalogs";
 import { Button } from "@/components/ui/button";
 import {
@@ -83,9 +86,7 @@ export function EmployeeFicheDialog({
   onNewEntry,
   newEntry = false,
   onSearch,
-  searchChoices = null,
   onPickSearchChoice,
-  onDismissSearchChoices,
   takenMatricules = [],
 }: {
   values: Record<string, string>;
@@ -107,10 +108,7 @@ export function EmployeeFicheDialog({
   onNewEntry?: () => void;
   newEntry?: boolean;
   onSearch: (query: string) => void;
-  /** Every employee matching the last search, when more than one was found. */
-  searchChoices?: { key: string; label: string }[] | null;
-  onPickSearchChoice?: (key: string) => void;
-  onDismissSearchChoices?: () => void;
+  onPickSearchChoice?: (choice: FicheDirectoryChoice) => void;
   takenMatricules?: string[];
 }) {
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -120,11 +118,52 @@ export function EmployeeFicheDialog({
   const [unlockedMatriculeFor, setUnlockedMatriculeFor] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [directory, setDirectory] = useState<{
+    employees: FicheDirectoryChoice[];
+    register: FicheDirectoryChoice[];
+  } | null>(null);
+  const [searchText, setSearchText] = useState("");
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [, start] = useTransition();
   const photoField = fields.find((f) => f.code === (fiche.photo_field || "photo_url"));
   const groups = useMemo(() => groupFields(fields, values), [fields, values]);
   const headerGroup = groups[0];
   const restGroups = groups.slice(1);
+  const suggestions = useMemo(
+    () =>
+      directory
+        ? ficheDirectorySuggestions(directory.employees, directory.register, searchText)
+        : [],
+    [directory, searchText],
+  );
+  useEffect(() => {
+    let cancelled = false;
+    listFicheSearchDirectory().then((result) => {
+      if (cancelled || !result.ok) return;
+      setDirectory(result.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function pickSuggestion(choice: FicheDirectoryChoice) {
+    setSuggestOpen(false);
+    onPickSearchChoice?.(choice);
+  }
+
+  function runExplicitSearch() {
+    if (suggestions.length === 1) {
+      pickSuggestion(suggestions[0]);
+      return;
+    }
+    if (suggestions.length > 1) {
+      setSuggestOpen(true);
+      return;
+    }
+    onSearch(searchText);
+  }
   const matriculeKey = values.id || "new";
   const matriculeUnlocked = unlockedMatriculeFor === matriculeKey;
 
@@ -190,7 +229,7 @@ export function EmployeeFicheDialog({
       }
       onClose={onClose}
       subtitle={
-        <div className="mt-2 space-y-2">
+        <div className="relative z-20 mt-2 space-y-2">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative min-w-0 flex-1">
               <svg
@@ -208,46 +247,72 @@ export function EmployeeFicheDialog({
                 ref={searchRef}
                 className={`${rhInput} mt-0 h-11 pl-10`}
                 placeholder="Rechercher : nom, prénom, matricule, NSS ou NIN…"
-                onChange={() => {
-                  if (searchChoices && searchChoices.length > 0) onDismissSearchChoices?.();
+                value={searchText}
+                role="combobox"
+                aria-expanded={suggestOpen && suggestions.length > 0}
+                aria-controls="fiche-search-suggestions"
+                aria-autocomplete="list"
+                onChange={(e) => {
+                  setSearchText(e.target.value);
+                  setActiveIndex(0);
+                  setSuggestOpen(true);
+                }}
+                onFocus={() => {
+                  if (searchText.trim()) setSuggestOpen(true);
                 }}
                 onKeyDown={(e) => {
+                  if (e.key === "ArrowDown" && suggestions.length) {
+                    e.preventDefault();
+                    setSuggestOpen(true);
+                    setActiveIndex((index) => Math.min(index + 1, suggestions.length - 1));
+                    return;
+                  }
+                  if (e.key === "ArrowUp" && suggestions.length) {
+                    e.preventDefault();
+                    setActiveIndex((index) => Math.max(index - 1, 0));
+                    return;
+                  }
+                  if (e.key === "Escape") {
+                    setSuggestOpen(false);
+                    return;
+                  }
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    onSearch(searchRef.current?.value ?? "");
+                    if (suggestOpen && suggestions.length) pickSuggestion(suggestions[Math.min(activeIndex, suggestions.length - 1)]);
+                    else runExplicitSearch();
                   }
                 }}
               />
+              {suggestOpen && searchText.trim() && suggestions.length ? (
+                <ul
+                  id="fiche-search-suggestions"
+                  role="listbox"
+                  className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg"
+                >
+                  {suggestions.map((choice, index) => (
+                    <li key={choice.key} role="option" aria-selected={index === activeIndex}>
+                      <button
+                        type="button"
+                        className={`w-full px-3 py-2 text-left ${index === activeIndex ? "bg-slate-100" : "hover:bg-slate-50"}`}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onMouseEnter={() => setActiveIndex(index)}
+                        onClick={() => pickSuggestion(choice)}
+                      >
+                        {choice.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
             <Button
               variant="secondary"
               className="h-11 shrink-0"
-              onClick={() => onSearch(searchRef.current?.value ?? "")}
+              onClick={runExplicitSearch}
             >
               Rechercher
             </Button>
           </div>
-          {searchChoices && searchChoices.length > 1 ? (
-            <label className="block text-xs font-semibold text-foreground">
-              Plusieurs employés. Choisissez. · عدة عمال. اختر.
-              <select
-                key={searchChoices.map((choice) => choice.key).join("|")}
-                className={`${rhInput} mt-1 h-11`}
-                defaultValue=""
-                onChange={(e) => {
-                  const key = e.target.value;
-                  if (key) onPickSearchChoice?.(key);
-                }}
-              >
-                <option value="">Choisir un employé…</option>
-                {searchChoices.map((choice) => (
-                  <option key={choice.key} value={choice.key}>
-                    {choice.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
         </div>
       }
       footer={

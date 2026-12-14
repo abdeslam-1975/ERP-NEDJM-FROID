@@ -20,9 +20,12 @@ import {
   normalizeFicheValues,
   validateFicheConstraints,
 } from "@/lib/hr/employee-fiche-constraints";
+import { matriculeKey } from "@/lib/hr/contract-import";
 import { nextMatriculeForHire } from "@/lib/hr/employee-matricule";
 import {
+  collapseRegisterPeriods,
   ficheChoiceLabel,
+  ficheDirectoryKeywords,
   resolveFicheCreationSearch,
   registerFicheValues,
   type RegisterPeriod,
@@ -498,10 +501,11 @@ type FicheRegisterKnown = {
 };
 
 export type FicheDirectoryChoice =
-  | { key: string; label: string; source: "employee"; id: string }
+  | { key: string; label: string; keywords: string; source: "employee"; id: string }
   | {
       key: string;
       label: string;
+      keywords: string;
       source: "register";
       values: Record<string, string>;
       known: FicheRegisterKnown;
@@ -522,6 +526,30 @@ function registerKnown(person: RegisterPeriod): FicheRegisterKnown {
     nss: person.nss ?? null,
     birth_date: (person.birth_date ?? "").slice(0, 10) || null,
     hired_at: (person.hired_at ?? "").slice(0, 10) || null,
+  };
+}
+
+function directoryChoice(
+  choice:
+    | { source: "employee"; employee: Parameters<typeof ficheDirectoryKeywords>[0] & { id: string } }
+    | { source: "register"; person: RegisterPeriod },
+): FicheDirectoryChoice {
+  if (choice.source === "employee") {
+    return {
+      key: `employee:${choice.employee.id}`,
+      label: ficheChoiceLabel(choice.employee),
+      keywords: ficheDirectoryKeywords(choice.employee),
+      source: "employee",
+      id: choice.employee.id,
+    };
+  }
+  return {
+    key: `register:${choice.person.matricule}`,
+    label: ficheChoiceLabel(choice.person),
+    keywords: ficheDirectoryKeywords(choice.person),
+    source: "register",
+    values: registerFicheValues(choice.person),
+    known: registerKnown(choice.person),
   };
 }
 
@@ -547,22 +575,7 @@ export async function searchDirectoryForFiche(query: string, hiredAt?: string): 
     return {
       ok: true,
       source: "choices",
-      choices: found.choices.map((choice) =>
-        choice.source === "employee"
-          ? {
-              key: `employee:${choice.employee.id}`,
-              label: ficheChoiceLabel(choice.employee),
-              source: "employee" as const,
-              id: choice.employee.id,
-            }
-          : {
-              key: `register:${choice.person.matricule}`,
-              label: ficheChoiceLabel(choice.person),
-              source: "register" as const,
-              values: registerFicheValues(choice.person),
-              known: registerKnown(choice.person),
-            },
-      ),
+      choices: found.choices.map((choice) => directoryChoice(choice)),
     };
   }
   if (found.source === "register") {
@@ -577,6 +590,29 @@ export async function searchDirectoryForFiche(query: string, hiredAt?: string): 
   const matricule = nextMatriculeForHire(hired, pool.matricules);
   if (!matricule) return { ok: false, error: "Matricule automatique indisponible." };
   return { ok: true, source: "new", matricule };
+}
+
+/** Every employee card, then register people who have no card yet. Loaded once for the live search. */
+export async function listFicheSearchDirectory(): Promise<
+  ActionResult<{ employees: FicheDirectoryChoice[]; register: FicheDirectoryChoice[] }>
+> {
+  const supabase = await createClient();
+  const [employees, register] = await Promise.all([
+    loadEmployeeSource(supabase, false, EMPLOYEE_PICKER_SELECT),
+    loadRegisterPeriods(supabase),
+  ]);
+  if ("error" in employees) return { ok: false, error: employees.error.message };
+  if ("error" in register) return register;
+  const taken = new Set(employees.source.map((row) => matriculeKey(row.matricule)));
+  return {
+    ok: true,
+    data: {
+      employees: employees.source.map((row) => directoryChoice({ source: "employee", employee: row })),
+      register: collapseRegisterPeriods(register.rows)
+        .filter((person) => !taken.has(matriculeKey(person.matricule)))
+        .map((person) => directoryChoice({ source: "register", person })),
+    },
+  };
 }
 
 async function loadRegisterPeriods(
