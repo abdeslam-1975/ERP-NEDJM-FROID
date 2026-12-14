@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { chainDecisionRequired, parseChainState } from "@/lib/hr/payroll-chains";
 import {
   attendanceSaveSchema,
-  payrollGenerateSchema,
+  payrollRequestSchema,
   payrollRunActionSchema,
 } from "@/lib/validations/hr";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
@@ -27,6 +27,8 @@ import { exceptionalDaysInMonth, missionPayLift } from "@/lib/hr/mission-order";
 import { computeSlip, slipEngineRates, type SlipEngine } from "@/lib/hr/payroll-slip";
 import {
   contractPayrollRole,
+  payslipPurposeFromScope,
+  slipReviewOnly,
   groupContractsByEmployee,
   PAYROLL_CONTRACT_STATUSES,
   salaryAsOf,
@@ -38,6 +40,7 @@ import {
   type PayrollException,
   type PayrollLine,
   type PayrollRubrique,
+  type PayslipPurpose,
   type SalaryVersion,
 } from "@/lib/hr/payroll-calc";
 import { OVERTIME_COLUMNS } from "@/lib/hr/attendance-columns";
@@ -509,14 +512,31 @@ export async function loadPayrollIrgScales(input: {
   return loadIrgEngine(supabase, start);
 }
 
+/** Writes the user's review/payment choice onto a pending D3 or D4. A whole-run choice clears per-employee ones. */
+async function stampSlipPurpose(
+  supabase: Supabase,
+  decisionId: string,
+  purpose: PayslipPurpose,
+  employeeId?: string,
+): Promise<ActionResult> {
+  const { error } = await supabase.rpc("hr_payroll_set_slip_purpose", {
+    p_decision: decisionId,
+    p_purpose: purpose,
+    p_employee: employeeId ?? null,
+  });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, data: undefined };
+}
+
 /**
  * "Générer" on the payroll screen: opens (or refreshes) the decision that governs the month —
  * D4 when the payroll does not exist yet, D3 (whole run) for a draft. Nothing is calculated here.
+ * The caller says whether the slips of this request are for review or for payment.
  */
 export async function requestPayrollCalculation(
   input: unknown,
 ): Promise<ActionResult<{ decision_id: string; type_code: "D1" | "D3" | "D4" }>> {
-  const parsed = payrollGenerateSchema.safeParse(input);
+  const parsed = payrollRequestSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Données invalides" };
   }
@@ -544,6 +564,8 @@ export async function requestPayrollCalculation(
     const { data, error } = await supabase.rpc("hr_payroll_request_recalc", { p_run: run.id });
     if (error) return { ok: false, error: error.message };
     if (typeof data !== "string") return { ok: false, error: "Demande de recalcul non enregistrée." };
+    const stamped = await stampSlipPurpose(supabase, data, p.purpose, p.employee_id);
+    if (!stamped.ok) return stamped;
     revalidatePath("/decisions");
     return { ok: true, data: { decision_id: data, type_code: "D3" } };
   }
@@ -559,9 +581,14 @@ export async function requestPayrollCalculation(
   }
   // Rules of the month still awaiting approval: the database opens D1 instead of D4.
   const { data: opened } = await supabase.from("sys_decisions").select("type_code").eq("id", data).maybeSingle();
+  const typeCode = opened?.type_code === "D1" ? "D1" : "D4";
+  if (typeCode === "D4") {
+    const stamped = await stampSlipPurpose(supabase, data, p.purpose, p.employee_id);
+    if (!stamped.ok) return stamped;
+  }
   revalidatePath("/decisions");
   revalidatePath("/rh/paie/preparation");
-  return { ok: true, data: { decision_id: data, type_code: opened?.type_code === "D1" ? "D1" : "D4" } };
+  return { ok: true, data: { decision_id: data, type_code: typeCode } };
 }
 
 /**
@@ -615,6 +642,13 @@ export async function executePayrollDecision(
   if (canPayroll !== true) {
     return { ok: false, error: "Calcul de la paie non autorisé pour votre rôle. · حساب الأجور غير مسموح لدورك." };
   }
+  const { data: decisionRow, error: scopeErr } = await supabase
+    .from("sys_decisions")
+    .select("scope")
+    .eq("id", decisionId)
+    .maybeSingle();
+  if (scopeErr) return { ok: false, error: scopeErr.message };
+  const slipPurpose = payslipPurposeFromScope(decisionRow?.scope);
   const scope =
     c.type_code === "D3" && Array.isArray(c.employee_ids)
       ? c.employee_ids.filter((id): id is string => typeof id === "string" && UUID_RE.test(id))
@@ -625,6 +659,7 @@ export async function executePayrollDecision(
       { period_year: c.period_year, period_month: c.period_month, site_id: c.site_id ?? null },
       decisionId,
       scope,
+      slipPurpose,
     );
     if (result.ok) revalidatePath("/decisions");
     return result;
@@ -807,6 +842,7 @@ async function buildAndSavePayrollRun(
   p: { period_year: number; period_month: number; site_id?: string | null },
   decisionId: string,
   onlyEmployeeIds?: string[],
+  slipPurpose?: { purpose: PayslipPurpose | null; byEmployee: Record<string, PayslipPurpose> },
 ): Promise<ActionResult<{ run_id: string; count: number; warnings: string[] }>> {
   const scope = (onlyEmployeeIds ?? []).filter((id) => UUID_RE.test(id));
 
@@ -842,7 +878,13 @@ async function buildAndSavePayrollRun(
     run = { id: created };
   }
 
-  const computed = await computePayrollSlips(supabase, p, { runId: run.id, decisionId, scope });
+  const computed = await computePayrollSlips(supabase, p, {
+    runId: run.id,
+    decisionId,
+    scope,
+    purpose: slipPurpose?.purpose ?? null,
+    purposes: slipPurpose?.byEmployee ?? {},
+  });
   if (!computed.ok) return computed;
   const { slips: slipPayloads, warnings } = computed.data;
 
@@ -904,7 +946,13 @@ type PayrollSlipPayload = {
 async function computePayrollSlips(
   supabase: Supabase,
   p: { period_year: number; period_month: number; site_id?: string | null },
-  opts: { runId: string | null; decisionId: string; scope: string[] },
+  opts: {
+    runId: string | null;
+    decisionId: string;
+    scope: string[];
+    purpose?: PayslipPurpose | null;
+    purposes?: Record<string, PayslipPurpose>;
+  },
 ): Promise<ActionResult<{ slips: PayrollSlipPayload[]; warnings: string[] }>> {
   const { scope } = opts;
   const start = `${p.period_year}-${String(p.period_month).padStart(2, "0")}-01`;
@@ -1210,6 +1258,12 @@ async function computePayrollSlips(
     }
   }
   const monthDays = new Date(p.period_year, p.period_month, 0).getDate();
+  const priorReview = new Map<string, boolean>();
+  if (opts.runId) {
+    const prior = await supabase.from("hr_payroll_slips").select("employee_id, legal_snapshot").eq("run_id", opts.runId);
+    if (prior.error) return { ok: false, error: prior.error.message };
+    for (const row of prior.data ?? []) priorReview.set(row.employee_id, snapshotReviewOnly(row.legal_snapshot));
+  }
 
   for (const group of groupContractsByEmployee(
     contracts.map((c) => ({
@@ -1301,9 +1355,12 @@ async function computePayrollSlips(
     });
     const { lines, summary: sum } = slip;
     const paid = slip.days_paid;
-    const reviewOnly = contracts
-      .filter((c) => c.employee_id === ctr.employee_id)
-      .every((c) => c.payroll_role === "review");
+    const chosen = opts.purposes?.[ctr.employee_id] ?? opts.purpose ?? null;
+    const reviewOnly = slipReviewOnly({
+      purpose: chosen,
+      existing: priorReview.has(ctr.employee_id) ? priorReview.get(ctr.employee_id)! : null,
+      contractRoles: contracts.filter((c) => c.employee_id === ctr.employee_id).map((c) => c.payroll_role),
+    });
     warnings.push(...slip.warnings);
     const labels = complianceLabels(resolved, cx.zones, cx.regimes);
     if (resolved.override_ids.length) {

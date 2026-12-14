@@ -19,12 +19,21 @@ const NEW_DEC = "88888888-8888-4888-8888-888888888888";
 describe("requestPayrollCalculation — Générer never calculates", () => {
   it("opens a D4 request when the payroll does not exist", async () => {
     h.fake = createSupabaseFake({ onRpc: () => ({ data: DEC, error: null }) });
-    const r = await requestPayrollCalculation({ period_year: 2026, period_month: 9, site_id: SITE });
+    const r = await requestPayrollCalculation({
+      period_year: 2026,
+      period_month: 9,
+      site_id: SITE,
+      purpose: "review",
+    });
     expect(r).toEqual({ ok: true, data: { decision_id: DEC, type_code: "D4" } });
     expect(h.fake.rpcs).toEqual([
       {
         fn: "hr_payroll_request_generation",
         args: { p_site: SITE, p_year: 2026, p_month: 9, p_source: "MANUAL" },
+      },
+      {
+        fn: "hr_payroll_set_slip_purpose",
+        args: { p_decision: DEC, p_purpose: "review", p_employee: null },
       },
     ]);
     expect(h.fake.queries.every((q) => q.op === "select")).toBe(true);
@@ -35,9 +44,20 @@ describe("requestPayrollCalculation — Générer never calculates", () => {
       onQuery: (q) => (q.table === "hr_payroll_runs" ? { data: { id: RUN, status_code: "DRAFT" }, error: null } : undefined),
       onRpc: () => ({ data: DEC, error: null }),
     });
-    const r = await requestPayrollCalculation({ period_year: 2026, period_month: 9, site_id: SITE });
+    const r = await requestPayrollCalculation({
+      period_year: 2026,
+      period_month: 9,
+      site_id: SITE,
+      purpose: "payment",
+      employee_id: "11111111-1111-4111-8111-111111111111",
+    });
     expect(r).toEqual({ ok: true, data: { decision_id: DEC, type_code: "D3" } });
-    expect(h.fake.rpcs.map((x) => x.fn)).toEqual(["hr_payroll_request_recalc"]);
+    expect(h.fake.rpcs.map((x) => x.fn)).toEqual(["hr_payroll_request_recalc", "hr_payroll_set_slip_purpose"]);
+    expect(h.fake.rpcs[1]?.args).toEqual({
+      p_decision: DEC,
+      p_purpose: "payment",
+      p_employee: "11111111-1111-4111-8111-111111111111",
+    });
   });
 
   it("reports D1 when the database opened it instead of D4 (rules pending)", async () => {
@@ -45,8 +65,9 @@ describe("requestPayrollCalculation — Générer never calculates", () => {
       onQuery: (q) => (q.table === "sys_decisions" ? { data: { type_code: "D1" }, error: null } : undefined),
       onRpc: () => ({ data: DEC, error: null }),
     });
-    const r = await requestPayrollCalculation({ period_year: 2026, period_month: 10, site_id: null });
+    const r = await requestPayrollCalculation({ period_year: 2026, period_month: 10, site_id: null, purpose: "payment" });
     expect(r).toEqual({ ok: true, data: { decision_id: DEC, type_code: "D1" } });
+    expect(h.fake.rpcs.map((x) => x.fn)).toEqual(["hr_payroll_request_generation"]);
     expect(h.fake.queries.every((q) => q.op === "select")).toBe(true);
   });
 
@@ -54,7 +75,7 @@ describe("requestPayrollCalculation — Générer never calculates", () => {
     h.fake = createSupabaseFake({
       onQuery: () => ({ data: { id: RUN, status_code: "VALIDATED" }, error: null }),
     });
-    const r = await requestPayrollCalculation({ period_year: 2026, period_month: 9, site_id: SITE });
+    const r = await requestPayrollCalculation({ period_year: 2026, period_month: 9, site_id: SITE, purpose: "payment" });
     expect(r.ok).toBe(false);
     expect(h.fake.rpcs).toHaveLength(0);
   });

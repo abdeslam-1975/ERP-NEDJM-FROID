@@ -192,6 +192,7 @@ export function PayrollManager({
   const [siteId, setSiteId] = useState(sites[0]?.id ?? "");
   const [periodYear, setPeriodYear] = useState(year);
   const [periodMonth, setPeriodMonth] = useState(month);
+  const [purpose, setPurpose] = useState<"review" | "payment">("payment");
   const [seenServer, setSeenServer] = useState({ initialSlips, initialRuns, year, month });
   if (
     seenServer.initialSlips !== initialSlips ||
@@ -361,12 +362,17 @@ export function PayrollManager({
     (view === "all" ? 1 : 0) +
     1;
 
-  function generate(site: string, y: number, m: number) {
+  function generate(site: string, y: number, m: number, slipPurpose: "review" | "payment") {
     setError(null);
     start(async () => {
       let r: Awaited<ReturnType<typeof requestPayrollCalculation>>;
       try {
-        r = await requestPayrollCalculation({ period_year: y, period_month: m, site_id: site });
+        r = await requestPayrollCalculation({
+          period_year: y,
+          period_month: m,
+          site_id: site,
+          purpose: slipPurpose,
+        });
       } catch {
         setError(bi("Le serveur n'a pas répondu. Rechargez la page et réessayez.", "لم يستجب الخادم. أعد تحميل الصفحة."));
         return;
@@ -773,6 +779,16 @@ export function PayrollManager({
             onChange={(e) => setPeriodMonth(Number(e.target.value))}
           />
         </RhField>
+        <RhField label={bi("Bulletin", "الكشف")}>
+          <select
+            className={rhInput}
+            value={purpose}
+            onChange={(e) => setPurpose(e.target.value === "review" ? "review" : "payment")}
+          >
+            <option value="payment">{bi("Pour paiement", "للصرف")}</option>
+            <option value="review">{bi("Pour revue — non payable", "للمراجعة — غير قابل للصرف")}</option>
+          </select>
+        </RhField>
         <ToolbarSlot id="view_month">
           <Button
             variant="secondary"
@@ -800,12 +816,16 @@ export function PayrollManager({
               !siteId ||
               (periodYear === year && periodMonth === month && currentStatus !== "DRAFT")
             }
-            onClick={() => generate(siteId, periodYear, periodMonth)}
-            title="Ouvre la décision de génération (D4) ou de recalcul (D3) au Centre de décisions."
+            onClick={() => generate(siteId, periodYear, periodMonth, purpose)}
+            title="Ouvre la décision de génération (D4) ou de recalcul (D3). Le choix revue ou paiement s'applique à chaque bulletin de cette demande."
           >
             {periodYear === year && periodMonth === month && currentRun
-              ? bi("Demander un recalcul", "طلب إعادة الحساب")
-              : bi("Demander la génération", "طلب التوليد")}
+              ? purpose === "review"
+                ? bi("Demander un recalcul — revue", "طلب إعادة الحساب — للمراجعة")
+                : bi("Demander un recalcul — paiement", "طلب إعادة الحساب — للصرف")
+              : purpose === "review"
+                ? bi("Demander la génération — revue", "طلب التوليد — للمراجعة")
+                : bi("Demander la génération — paiement", "طلب التوليد — للصرف")}
           </Button>
         </ToolbarSlot>
         {pageSlips.length > 0 ? (
@@ -846,7 +866,7 @@ export function PayrollManager({
                     disabled={pending}
                     onClick={() => {
                       setSiteId(e.site_id ?? "");
-                      generate(e.site_id ?? "", year, month);
+                      generate(e.site_id ?? "", year, month, purpose);
                     }}
                   >
                     {bi(

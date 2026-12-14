@@ -499,10 +499,19 @@ export const attendanceColumnsConfigSchema = z.object({
     .max(5000),
 });
 
+export const payslipPurposeSchema = z.enum(["review", "payment"]);
+
 export const payrollGenerateSchema = z.object({
   period_year: z.coerce.number().int().min(2020).max(2100),
   period_month: z.coerce.number().int().min(1).max(12),
   site_id: z.string().uuid().optional().nullable(),
+});
+
+/** Generation or recalculation request: the user says review or payment. */
+export const payrollRequestSchema = payrollGenerateSchema.extend({
+  purpose: payslipPurposeSchema,
+  /** Set when the choice applies to one employee; omitted for the whole run. */
+  employee_id: z.string().uuid().optional(),
 });
 
 export const payrollRunActionSchema = z.object({

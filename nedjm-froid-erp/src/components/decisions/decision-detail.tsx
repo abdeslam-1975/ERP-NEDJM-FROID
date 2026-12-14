@@ -462,6 +462,17 @@ export function DecisionDetailView({ decision: d }: { decision: DecisionDetail }
           ) : d.type_code === "D3" ? (
             <Fact label="Bulletins brouillon">{d.slip_count ?? "—"}</Fact>
           ) : null}
+          {d.type_code === "D3" || d.type_code === "D4" ? (
+            <Fact label="Bulletin">
+              {d.payslip_purpose === "review"
+                ? "Revue uniquement — non payable · للمراجعة فقط"
+                : d.payslip_purpose === "payment"
+                  ? "Payable · للصرف"
+                  : d.payslip_purpose === "mixed"
+                    ? "Revue ou paiement selon le salarié · مراجعة أو صرف حسب العامل"
+                    : "—"}
+            </Fact>
+          ) : null}
           {isPayroll ? (
             <Fact label={d.type_code === "D9" ? "Virements" : d.type_code === "D10" ? "Déclarations" : "Paie"}>
               <Link href={payrollHref} className="font-semibold text-brand hover:underline">

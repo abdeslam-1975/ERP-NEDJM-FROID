@@ -202,9 +202,10 @@ export function contractPayableInPeriod(
 export type ContractPayrollRole = "payable" | "review";
 
 /**
- * Payable: the wage of this month can be paid.
- * Review: a closed contract still covers an earlier month. The slip is produced,
- * marked for review, and kept out of payment (no account number).
+ * Who can receive a slip this month. Payable: open contract, or a closed contract
+ * in the month of its last day. Review: a closed contract still covers an earlier
+ * month, so a slip can be produced. The user chooses, at production, whether that
+ * slip is for review or for payment; this role is only the fallback.
  */
 export function contractPayrollRole(
   c: { status: string; start_date: string; end_date: string | null },
@@ -217,6 +218,51 @@ export function contractPayrollRole(
   if (!end || end <= periodEnd) return null;
   if (!contractCoversPeriod(c.start_date.slice(0, 10), end, periodStart, periodEnd)) return null;
   return "review";
+}
+
+export type PayslipPurpose = "review" | "payment";
+
+/**
+ * Review slips are produced and are not paid. An explicit choice wins.
+ * Without one, a slip already computed keeps its flag; a new slip follows the
+ * contract role (earlier months of a closed contract stay review).
+ */
+export function slipReviewOnly(input: {
+  purpose: PayslipPurpose | null;
+  existing: boolean | null;
+  contractRoles: readonly ContractPayrollRole[];
+}): boolean {
+  if (input.purpose === "review") return true;
+  if (input.purpose === "payment") return false;
+  if (input.existing !== null) return input.existing;
+  return input.contractRoles.length > 0 && input.contractRoles.every((role) => role === "review");
+}
+
+/** Choice stored on the payroll decision: one for the run, or one per employee. */
+export function payslipPurposeFromScope(scope: unknown): {
+  purpose: PayslipPurpose | null;
+  byEmployee: Record<string, PayslipPurpose>;
+} {
+  const row = scope && typeof scope === "object" && !Array.isArray(scope) ? (scope as Record<string, unknown>) : {};
+  const byEmployee: Record<string, PayslipPurpose> = {};
+  const map = row.payslip_purposes;
+  if (map && typeof map === "object" && !Array.isArray(map)) {
+    for (const [id, value] of Object.entries(map as Record<string, unknown>)) {
+      if (value === "review" || value === "payment") byEmployee[id] = value;
+    }
+  }
+  const purpose = row.payslip_purpose;
+  return { purpose: purpose === "review" || purpose === "payment" ? purpose : null, byEmployee };
+}
+
+/** What the decision screen shows when several choices share one request. */
+export function payslipPurposeLabel(
+  scope: unknown,
+): "review" | "payment" | "mixed" | null {
+  const { purpose, byEmployee } = payslipPurposeFromScope(scope);
+  const values = [...(purpose ? [purpose] : []), ...Object.values(byEmployee)];
+  if (values.length === 0) return null;
+  return values.every((value) => value === values[0]) ? values[0] : "mixed";
 }
 
 export function contractCoversPeriod(

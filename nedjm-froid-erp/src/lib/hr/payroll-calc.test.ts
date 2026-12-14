@@ -8,6 +8,8 @@ import {
   advanceDeductionLines,
   contractPayableInPeriod,
   contractPayrollRole,
+  payslipPurposeLabel,
+  slipReviewOnly,
   exitSettlementLines,
   overtimeLines,
   salaryAsOf,
@@ -731,5 +733,32 @@ describe("contractPayableInPeriod", () => {
     expect(contractPayrollRole(closed, "2026-01-01", "2026-01-31")).toBeNull();
     expect(contractPayrollRole({ ...closed, status: "ACTIVE" }, "2025-04-01", "2025-04-30")).toBe("payable");
     expect(contractPayrollRole({ ...closed, end_date: null }, "2025-04-01", "2025-04-30")).toBeNull();
+  });
+});
+
+describe("slipReviewOnly", () => {
+  it("follows the user's choice, including against the contract month", () => {
+    expect(slipReviewOnly({ purpose: "review", existing: false, contractRoles: ["payable"] })).toBe(true);
+    expect(slipReviewOnly({ purpose: "payment", existing: true, contractRoles: ["review"] })).toBe(false);
+  });
+
+  it("keeps a slip already computed when nobody chose again", () => {
+    expect(slipReviewOnly({ purpose: null, existing: true, contractRoles: ["payable"] })).toBe(true);
+    expect(slipReviewOnly({ purpose: null, existing: false, contractRoles: ["review"] })).toBe(false);
+  });
+
+  it("marks a new earlier month of a closed contract for review", () => {
+    expect(slipReviewOnly({ purpose: null, existing: null, contractRoles: ["review"] })).toBe(true);
+    expect(slipReviewOnly({ purpose: null, existing: null, contractRoles: ["payable"] })).toBe(false);
+    expect(slipReviewOnly({ purpose: null, existing: null, contractRoles: ["payable", "review"] })).toBe(false);
+  });
+});
+
+describe("payslipPurposeLabel", () => {
+  it("reads the run choice, one employee, or a mix", () => {
+    expect(payslipPurposeLabel({ payslip_purpose: "payment" })).toBe("payment");
+    expect(payslipPurposeLabel({ payslip_purposes: { a: "review" } })).toBe("review");
+    expect(payslipPurposeLabel({ payslip_purpose: "payment", payslip_purposes: { a: "review" } })).toBe("mixed");
+    expect(payslipPurposeLabel({})).toBeNull();
   });
 });
