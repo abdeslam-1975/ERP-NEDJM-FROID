@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import {
   listHrMatriculePool,
   searchDirectoryForFiche,
@@ -211,12 +212,16 @@ export function EmployeeFicheWindow({
     });
     if (!decision.ok) {
       setFormError(decision.error);
+      setSaveNotice("لم يتم الحفظ");
+      setSaved(false);
       return;
     }
     const { normalized, error } = checkFicheValues(decision.values, activeFields);
     setValues(normalized);
     if (error) {
       setFormError(error);
+      setSaveNotice("لم يتم الحفظ");
+      setSaved(false);
       return;
     }
     const taken = employees.some(
@@ -224,12 +229,16 @@ export function EmployeeFicheWindow({
     );
     if (taken) {
       setFormError("Ce matricule est déjà utilisé.");
+      setSaveNotice("لم يتم الحفظ");
+      setSaved(false);
       return;
     }
     savingRef.current = true;
-    setBusy(true);
-    setSaved(false);
-    setSaveNotice("جاري الحفظ…");
+    flushSync(() => {
+      setBusy(true);
+      setSaved(false);
+      setSaveNotice("جاري الحفظ…");
+    });
     start(async () => {
       try {
         const result = await saveEmployeeFiche(
@@ -245,7 +254,7 @@ export function EmployeeFicheWindow({
         if (!result.ok) {
           if (result.fiche) setValues(valuesFromFiche(result.fiche, fields));
           setFormError(result.error);
-          setSaveNotice(null);
+          setSaveNotice("لم يتم الحفظ");
           setSaved(false);
           return;
         }
@@ -257,7 +266,7 @@ export function EmployeeFicheWindow({
         onSaved?.(result.fiche, result.info);
       } catch (e) {
         setFormError(ficheSaveFailure(e));
-        setSaveNotice(null);
+        setSaveNotice("لم يتم الحفظ");
         setSaved(false);
       } finally {
         savingRef.current = false;
