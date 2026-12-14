@@ -5,6 +5,7 @@ import { DisplayMenu } from "@/components/layout/display-menu";
 import { GlobalSearch } from "@/components/layout/global-search";
 import { MessageDock } from "@/components/layout/message-dock";
 import { NotificationBell } from "@/components/layout/notification-bell";
+import { WorkChronometer } from "@/components/layout/work-chronometer";
 import type { NotificationRow } from "@/lib/actions/decisions";
 
 /** Glass bar on top of every page: module tabs (or the page title) on the left, tools on the right. */
@@ -37,6 +38,7 @@ export function Topbar({
             <DisplayMenu />
             {tools}
             <MessageDock />
+            <WorkChronometer />
             <NotificationBell initial={notifications} />
             <span className="ml-1 hidden h-10 items-center gap-2 rounded-xl border border-border/80 bg-surface px-3.5 text-sm font-medium capitalize text-foreground/75 min-[1700px]:inline-flex">
               <CalendarDays className="h-4 w-4" aria-hidden />

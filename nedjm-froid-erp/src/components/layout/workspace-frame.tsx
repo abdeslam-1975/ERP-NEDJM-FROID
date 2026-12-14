@@ -50,6 +50,7 @@ const TITLES: Record<string, string> = {
   "/referentiels/contrats": "Contrats clients",
   "/commercial/ajustements": "Ajustements AN (brouillon)",
   "/administration/audit": "Journal d'audit",
+  "/administration/chronometre": "Chronomètre de travail — الكرونومتر",
   "/administration/periodes": "Clôture des périodes",
   "/administration/roles": "Rôles",
   "/administration/permissions": "Droits par rôle",

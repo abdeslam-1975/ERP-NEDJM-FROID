@@ -268,6 +268,16 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
         keywords: "historique modifications",
         roles: ["SUPER_ADMIN", "GERANT", "ADMIN_RH", "ADMIN_FINANCE"],
       },
+      {
+        id: "chronometre",
+        labelFr: "Chronomètre de travail",
+        labelAr: "كرونومتر العمل",
+        descriptionFr: "Temps réel travaillé par chaque employé, hors temps où l'application reste ouverte sans activité.",
+        href: "/administration/chronometre",
+        icon: "history",
+        keywords: "chronometre temps travail duree activite employe",
+        roles: ["SUPER_ADMIN", "GERANT", "ADMIN_RH", "ADMIN_FINANCE"],
+      },
     ],
   },
 ];
