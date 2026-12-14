@@ -1274,9 +1274,9 @@ export function ContractsManager({
             <div className="p-1 sm:px-2">
               <RhField label={bi("Numéro écrit sur le PDF", "رقم العقد المكتوب في الملف")} required={Boolean(scan)}>
                 <input
-                  className={rhInput}
+                  className={`${rhInput} !placeholder:font-normal !placeholder:text-slate-400`}
                   value={form.contract_number ?? ""}
-                  placeholder="2024/049"
+                  placeholder="tel qu'imprimé, ex. 2025/061"
                   autoComplete="off"
                   onChange={(e) => setForm({ ...form, contract_number: e.target.value })}
                 />
