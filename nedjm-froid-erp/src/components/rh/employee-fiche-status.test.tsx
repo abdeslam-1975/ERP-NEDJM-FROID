@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act } from "react";
+import { listHrFicheIssues } from "@/lib/actions/hr-documents";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EmployeeFicheDialog } from "@/components/rh/employee-fiche";
@@ -9,6 +10,10 @@ import type { HrEmployeeField } from "@/lib/actions/hr-employees";
 vi.mock("@/lib/actions/hr-employees", () => ({
   listFicheSearchDirectory: vi.fn(async () => ({ ok: true, data: { employees: [], register: [] } })),
   uploadHrEmployeePhoto: vi.fn(),
+}));
+
+vi.mock("@/lib/actions/hr-documents", () => ({
+  listHrFicheIssues: vi.fn(async () => ({ ok: true, data: [] })),
 }));
 
 vi.mock("@/components/rh/employee-documents-upload", () => ({
@@ -103,5 +108,61 @@ describe("état d'enregistrement de la fiche", () => {
     const statuses = [...view.querySelectorAll('[role="status"]')].map((node) => node.textContent);
     expect(statuses.some((text) => text?.includes("تم الحفظ"))).toBe(true);
     expect(view.textContent).toContain("تم الحفظ");
+  });
+
+  it("affiche la nouvelle carte et la carte précédente", async () => {
+    vi.mocked(listHrFicheIssues).mockResolvedValueOnce({
+      ok: true,
+      data: [
+        {
+          id: "cur",
+          reference: "2025/003",
+          hired_at: "2025-06-03",
+          file_url: "https://example.test/new.pdf",
+          file_name: "nouvelle.pdf",
+          is_current: true,
+          created_at: "2026-12-14T18:00:00.000Z",
+        },
+        {
+          id: "old",
+          reference: "2008/001",
+          hired_at: "2008-12-19",
+          file_url: "https://example.test/old.pdf",
+          file_name: "ancienne.pdf",
+          is_current: false,
+          created_at: "2026-12-14T17:00:00.000Z",
+        },
+      ],
+    });
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    await act(async () => {
+      root?.render(
+        <EmployeeFicheDialog
+          values={{ id: "emp-1", matricule: "096/08", last_name: "DERRAHI", fiche_reference: "2025/003" }}
+          setValues={() => undefined}
+          fields={fields}
+          catalogs={[]}
+          fiche={DEFAULT_FICHE_SETTINGS}
+          pending={false}
+          formError={null}
+          saveNotice="تم الحفظ"
+          saved
+          onClose={() => undefined}
+          onSubmit={() => undefined}
+          onNew={() => undefined}
+          onSearch={() => undefined}
+        />,
+      );
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(document.body.textContent).toContain("2025/003");
+    expect(document.body.textContent).toContain("03/06/2025");
+    expect(document.body.textContent).toContain("2008/001");
+    expect(document.body.textContent).toContain("19/12/2008");
+    expect(document.body.textContent).toContain("précédente");
   });
 });

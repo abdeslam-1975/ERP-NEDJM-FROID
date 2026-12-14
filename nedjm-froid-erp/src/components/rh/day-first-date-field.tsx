@@ -10,12 +10,14 @@ export function DayFirstDateField({
   className,
   disabled,
   id,
+  fieldCode,
 }: {
   value: string;
   onChange: (iso: string) => void;
   className?: string;
   disabled?: boolean;
   id?: string;
+  fieldCode?: string;
 }) {
   const [text, setText] = useState(() => isoToDayFirst(value));
   const editing = useRef(false);
@@ -43,6 +45,7 @@ export function DayFirstDateField({
   return (
     <input
       id={id}
+      data-fiche-field={fieldCode}
       disabled={disabled}
       className={className}
       type="text"

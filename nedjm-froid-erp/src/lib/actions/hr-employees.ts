@@ -67,6 +67,13 @@ export type HrEmployeeRow = {
   fiche_done_at?: string | null;
   /** Current fiche reference (YYYY/NNN). The matricule does not change on rehire. */
   fiche_reference?: string | null;
+  /** Employee id when this row is a kept previous card. */
+  card_employee_id?: string;
+  /** True when the row is a previous card kept after a new entry. */
+  previous_card?: boolean;
+  previous_file_url?: string | null;
+  previous_file_name?: string | null;
+  issue_id?: string;
   /** Months when a signed-in save stored an Arabic name on this card. */
   card_periods?: CardPeriod[];
   /** Documents and fields filled on the card. */
@@ -721,7 +728,7 @@ export async function listHrEmployeeFiches(): Promise<ActionResult<HrEmployeeFic
 }
 
 const EMPLOYEE_LIST_SELECT =
-  "id, matricule, last_name, first_name, last_name_ar, first_name_ar, nss, nin, birth_date, hired_at, photo_url, irg_category, status, created_at, updated_at, fiche_done_at, attrs";
+  "id, matricule, fiche_reference, last_name, first_name, last_name_ar, first_name_ar, nss, nin, birth_date, hired_at, photo_url, irg_category, status, created_at, updated_at, fiche_done_at, attrs";
 
 /** Names and identity only. Dialogs and contracts do not need the card's extra JSON. */
 const EMPLOYEE_PICKER_SELECT =
@@ -795,6 +802,7 @@ export async function listHrEmployeeRows(options?: {
       fiche_poste: attrText(attrs, "poste"),
       id_type_code: attrText(attrs, "id_type_code"),
       fiche_done_at: rest.fiche_done_at ?? null,
+      fiche_reference: rest.fiche_reference ?? null,
       card_completion: completion?.get(row.id),
     };
   });

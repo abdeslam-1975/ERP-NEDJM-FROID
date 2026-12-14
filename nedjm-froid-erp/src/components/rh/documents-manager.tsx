@@ -21,11 +21,13 @@ import {
 } from "lucide-react";
 import {
   createLeaveTitle,
+  listHrFicheIssueRows,
   saveLeaveTitle,
   upsertHrCorrespondence,
   type HrCorrespondenceRow,
   type HrFileRow,
 } from "@/lib/actions/hr-documents";
+import { ficheCardRows, type HrFicheIssueListRow } from "@/lib/hr/fiche-card-rows";
 import type { CatalogItem } from "@/lib/actions/hr-catalogs";
 import {
   getHrEmployeeFiche,
@@ -382,6 +384,8 @@ function describeFicheEmployee(row: HrEmployeeRow): FilterRow {
   return {
     text: [
       row.matricule,
+      row.fiche_reference,
+      row.previous_card ? "précédente" : "actuelle",
       row.last_name,
       row.first_name,
       row.last_name_ar,
@@ -482,6 +486,7 @@ export function DocumentsManager({
   const [tab, setTab] = useState<DocumentsTab>(titleOnArrival ? "conges" : initialTab);
   const [missionOpen, setMissionOpen] = useState(openMission);
   const [ficheSort, setFicheSort] = useState<"serial" | "hired" | "alpha">("serial");
+  const [ficheIssues, setFicheIssues] = useState<HrFicheIssueListRow[]>([]);
   const emptyMission = () => emptyMissionDraft(company);
   const [missionForm, setMissionForm] = useState<MissionDraft>(emptyMission);
   const [missionError, setMissionError] = useState<string | null>(null);
@@ -519,6 +524,11 @@ export function DocumentsManager({
     loadDocumentExtras(tab).then((extra) => {
       if (!cancel) setLoaded(extra);
     });
+    if (tab === "fiches") {
+      listHrFicheIssueRows().then((result) => {
+        if (!cancel && result.ok) setFicheIssues(result.data);
+      });
+    }
     return () => {
       cancel = true;
     };
@@ -1080,6 +1090,43 @@ export function DocumentsManager({
       enableSorting: false,
       cell: (info) => <PersonCell name={info.getValue()} matricule={info.row.original.matricule} />,
     }),
+    empCol.accessor((r) => r.fiche_reference ?? "", {
+      id: "fiche_reference",
+      header: () => (
+        <span className="flex flex-col items-start">
+          <span>N° de carte</span>
+          <span className="font-normal normal-case tracking-normal" dir="rtl">
+            رقم البطاقة
+          </span>
+        </span>
+      ),
+      enableSorting: false,
+      meta: { label: "N° de carte" },
+      cell: ({ row: { original: r } }) => (
+        <span className="whitespace-nowrap text-sm font-semibold text-foreground">
+          {r.fiche_reference || "—"}
+          {r.previous_card ? " · précédente" : r.fiche_reference ? " · actuelle" : ""}
+        </span>
+      ),
+    }),
+    empCol.accessor((r) => r.hired_at ?? "", {
+      id: "hired_at",
+      header: () => (
+        <span className="flex flex-col items-start">
+          <span>Date d&apos;entrée</span>
+          <span className="font-normal normal-case tracking-normal" dir="rtl">
+            تاريخ الدخول
+          </span>
+        </span>
+      ),
+      enableSorting: false,
+      meta: { label: "Date d'entrée" },
+      cell: ({ row: { original: r } }) => (
+        <span className="whitespace-nowrap text-sm font-semibold text-foreground">
+          {r.hired_at ? r.hired_at.slice(0, 10).split("-").reverse().join("/") : "—"}
+        </span>
+      ),
+    }),
     empCol.accessor((r) => r.card_completion?.documents ?? "", {
       id: "documents",
       header: () => (
@@ -1123,7 +1170,9 @@ export function DocumentsManager({
       header: "PDF archivé",
       enableSorting: false,
       cell: ({ row: { original: r } }) => {
-        const archive = archiveOf.get(r.id);
+        const archive = r.previous_card
+          ? { file_url: r.previous_file_url ?? null }
+          : archiveOf.get(r.card_employee_id ?? r.id);
         return archive?.file_url ? (
           <a
             href={archive.file_url}
@@ -1147,9 +1196,9 @@ export function DocumentsManager({
       meta: { align: "right" },
       cell: ({ row: { original: r } }) => (
         <div className="rh-row-actions flex flex-nowrap items-center justify-center gap-0.5">
-          <RowAction label="Afficher la fiche" icon={Eye} onClick={() => showCard(r.id)} />
-          <RowAction label="Imprimer la fiche" icon={Printer} onClick={() => printCard(r.id)} />
-          <RowAction label="Modifier la fiche" icon={Pencil} onClick={() => openFicheWindow(r.id)} />
+          <RowAction label="Afficher la fiche" icon={Eye} onClick={() => showCard(r.card_employee_id ?? r.id)} />
+          <RowAction label="Imprimer la fiche" icon={Printer} onClick={() => printCard(r.card_employee_id ?? r.id)} />
+          <RowAction label="Modifier la fiche" icon={Pencil} onClick={() => openFicheWindow(r.card_employee_id ?? r.id)} />
         </div>
       ),
     }),
@@ -1240,7 +1289,7 @@ export function DocumentsManager({
     describe: (row) => describeCorrespondence(row, "Année du titre"),
     enabled: tab === "conges",
   });
-  const ficheEmployees = employees.filter((row) => row.fiche_done_at);
+  const ficheEmployees = ficheCardRows(employees, ficheIssues);
   const ficheFilter = useScreenFilter({
     screen: "rh.documents.fiches",
     rows: ficheEmployees,
@@ -1421,10 +1470,21 @@ export function DocumentsManager({
           catalogs={ficheCatalogs}
           fiche={ficheSettings}
           onClose={() => setFicheWindow(null)}
-          onSaved={(_, message) => {
+          onSaved={(saved, message) => {
             setPointageHref(null);
             setError(null);
             setInfo(message);
+            if (saved?.fiche_done_at || saved?.fiche_reference) {
+              setLoaded((current) => {
+                if (!current) return current;
+                const without = current.employees.filter((row) => row.id !== saved.id);
+                return { ...current, employees: [...without, saved] };
+              });
+            }
+            loadDocumentExtras("fiches").then((extra) => setLoaded(extra));
+            listHrFicheIssueRows().then((result) => {
+              if (result.ok) setFicheIssues(result.data);
+            });
             router.refresh();
           }}
         />

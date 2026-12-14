@@ -30,7 +30,7 @@ import {
 import type { CatalogItem, CatalogKind } from "@/lib/actions/hr-catalogs";
 import { activityStatusOptions, workingStatusCodes } from "@/lib/hr/employee-status";
 import { useDeleteConfirm } from "@/components/rh/delete-confirm";
-import { confirmFicheIdentity } from "@/components/rh/employee-identity";
+import { confirmFicheIdentity, visibleHiredAt } from "@/components/rh/employee-identity";
 import { matriculeKey } from "@/lib/hr/contract-import";
 import { keepsFirstEmploymentNumber, nextMatriculeForHire } from "@/lib/hr/employee-matricule";
 import type { FilterRow } from "@/lib/hr/screen-filter";
@@ -173,6 +173,7 @@ export function EmployeesManager({
   const [matriculePool, setMatriculePool] = useState<string[] | null>(null);
   const [directoryKnown, setDirectoryKnown] = useState<ExistingEmployee | null>(null);
   const previousHire = useRef("");
+  const storedHire = useRef("");
   const newEntryRef = useRef(false);
   const [newEntry, setNewEntry] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -423,6 +424,7 @@ export function EmployeesManager({
     newEntryRef.current = false;
     setNewEntry(false);
     previousHire.current = "";
+    storedHire.current = "";
     autoMatricule.current = "";
     matriculeHold.current = null;
     setDirectoryKnown(null);
@@ -437,6 +439,7 @@ export function EmployeesManager({
     newEntryRef.current = false;
     setNewEntry(false);
     previousHire.current = "";
+    storedHire.current = (row.hired_at || "").slice(0, 10);
     matriculeHold.current = null;
     setDirectoryKnown(null);
     setFormError(null);
@@ -450,14 +453,18 @@ export function EmployeesManager({
         setFormError(result.error);
         return;
       }
-      if (newEntryRef.current) return;
+      storedHire.current = (result.data.hired_at || "").slice(0, 10);
+      if (newEntryRef.current) {
+        previousHire.current = storedHire.current;
+        return;
+      }
       setValues(valuesFromFiche(result.data, fields));
     });
   }
 
   function openNewEntry() {
     if (!values.id || newEntryRef.current) return;
-    previousHire.current = (values.hired_at || "").slice(0, 10);
+    previousHire.current = (storedHire.current || values.hired_at || "").slice(0, 10);
     newEntryRef.current = true;
     setNewEntry(true);
     setValues((current) => ({
@@ -474,8 +481,10 @@ export function EmployeesManager({
     if (savingRef.current) return;
     setFormError(null);
     setInfo(null);
-    const manual = Boolean(values.matricule && values.matricule !== autoMatricule.current);
-    const decision = confirmFicheIdentity(values, existingIds, manual, {
+    const hired = visibleHiredAt(values.hired_at || "");
+    const submitted = hired === (values.hired_at || "") ? values : { ...values, hired_at: hired };
+    const manual = Boolean(submitted.matricule && submitted.matricule !== autoMatricule.current);
+    const decision = confirmFicheIdentity(submitted, existingIds, manual, {
       newEntry,
       previousHiredAt: previousHire.current,
     });
@@ -534,6 +543,7 @@ export function EmployeesManager({
             return sortEmployees([...without, savedFiche]);
           });
           setValues(valuesFromFiche(savedFiche, fields));
+          storedHire.current = (savedFiche.hired_at || "").slice(0, 10);
         }
         newEntryRef.current = false;
         setNewEntry(false);
@@ -609,6 +619,7 @@ export function EmployeesManager({
     newEntryRef.current = false;
     setNewEntry(false);
     previousHire.current = "";
+    storedHire.current = "";
     setSaved(false);
     setFormError(null);
     if (found.source === "register") {
@@ -651,6 +662,19 @@ export function EmployeesManager({
   }
 
   const columns: DataColumn<HrEmployeeFiche>[] = [
+    col.accessor((row) => row.fiche_reference ?? "", {
+      id: "fiche_reference",
+      header: () => (
+        <span className="flex flex-col items-start">
+          <span>N° de carte</span>
+          <span className="font-normal normal-case tracking-normal" dir="rtl">
+            رقم البطاقة
+          </span>
+        </span>
+      ),
+      meta: { label: "N° de carte", className: "whitespace-nowrap" },
+      cell: ({ row }) => row.original.fiche_reference || "—",
+    }),
     col.accessor((row) => formatFicheDoneAt(row.fiche_done_at), {
       id: "fiche_done_at",
       header: () => (
