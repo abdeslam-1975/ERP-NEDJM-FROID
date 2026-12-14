@@ -317,23 +317,25 @@ export function EmployeeFicheDialog({
       }
       footer={
         <>
+          {saveNotice || pending || saved ? (
+            <span
+              className={`basis-full rounded-lg px-3 py-2 text-center text-base font-bold ${
+                saved
+                  ? "bg-emerald-100 text-emerald-900"
+                  : saveNotice === "لم يتم الحفظ"
+                    ? "bg-red-100 text-red-900"
+                    : "bg-amber-100 text-amber-950"
+              }`}
+              role="status"
+              aria-live="polite"
+            >
+              {saveNotice || (pending ? (saved ? "تم الحفظ" : "جاري الحفظ…") : "تم الحفظ")}
+            </span>
+          ) : null}
           <Button variant="ghost" className="hidden sm:inline-flex" onClick={onClose}>
             Fermer
           </Button>
-          {saveNotice ? (
-            <span
-              className={`mr-auto rounded-lg px-3 py-1.5 text-sm font-semibold ${
-                saved
-                  ? "bg-emerald-50 text-emerald-800"
-                  : "bg-amber-50 text-amber-900"
-              }`}
-              role="status"
-            >
-              {saveNotice}
-            </span>
-          ) : (
-            <span className="mr-auto" />
-          )}
+          <span className="mr-auto" />
           <Button variant="secondary" className="gap-2" onClick={printFiche}>
             <IconPrint />
             Imprimer
@@ -353,7 +355,7 @@ export function EmployeeFicheDialog({
           </Button>
           <Button className="min-w-[8.5rem] gap-2" disabled={pending} onClick={onSubmit}>
             <IconSave />
-            {pending ? (saved ? "تم الحفظ" : "جاري الحفظ…") : "Enregistrer"}
+            {pending ? (saved ? "تم الحفظ" : "جاري الحفظ…") : saved ? "تم الحفظ" : "Enregistrer"}
           </Button>
         </>
       }
@@ -490,6 +492,21 @@ export function EmployeeFicheDialog({
             Nouvelle entrée. Le matricule reste le même. L&apos;ancienne fiche est archivée avec son numéro.
             Indiquez la nouvelle date de début, puis Enregistrer.
           </RhAlert>
+        </div>
+      ) : null}
+      {saveNotice || pending || saved ? (
+        <div
+          className={`mt-2 rounded-lg px-3 py-2 text-center text-base font-bold ${
+            saved
+              ? "bg-emerald-100 text-emerald-900"
+              : saveNotice === "لم يتم الحفظ"
+                ? "bg-red-100 text-red-900"
+                : "bg-amber-100 text-amber-950"
+          }`}
+          role="status"
+          aria-live="polite"
+        >
+          {saveNotice || (pending ? (saved ? "تم الحفظ" : "جاري الحفظ…") : "تم الحفظ")}
         </div>
       ) : null}
       {fieldHint ? (

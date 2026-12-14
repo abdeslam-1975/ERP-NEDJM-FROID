@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import { Columns3, ClipboardList, DatabaseZap, FileDown, UserCheck, UserPlus } from "lucide-react";
 import { ToolbarSlot } from "@/components/layout/arrange";
 import {
@@ -480,12 +481,16 @@ export function EmployeesManager({
     });
     if (!decision.ok) {
       setFormError(decision.error);
+      setSaveNotice("لم يتم الحفظ");
+      setSaved(false);
       return;
     }
     const { normalized, error } = checkFicheValues(decision.values, activeFields);
     setValues(normalized);
     if (error) {
       setFormError(error);
+      setSaveNotice("لم يتم الحفظ");
+      setSaved(false);
       return;
     }
     const taken = rows.some(
@@ -493,12 +498,16 @@ export function EmployeesManager({
     );
     if (taken) {
       setFormError("Ce matricule est déjà utilisé.");
+      setSaveNotice("لم يتم الحفظ");
+      setSaved(false);
       return;
     }
     savingRef.current = true;
-    setBusy(true);
-    setSaved(false);
-    setSaveNotice("جاري الحفظ…");
+    flushSync(() => {
+      setBusy(true);
+      setSaved(false);
+      setSaveNotice("جاري الحفظ…");
+    });
     startTransition(async () => {
       try {
         const result = await saveEmployeeFiche(
@@ -514,7 +523,7 @@ export function EmployeesManager({
         if (!result.ok) {
           if (result.fiche) setValues(valuesFromFiche(result.fiche, fields));
           setFormError(result.error);
-          setSaveNotice(null);
+          setSaveNotice("لم يتم الحفظ");
           setSaved(false);
           return;
         }
@@ -533,7 +542,7 @@ export function EmployeesManager({
         setInfo([decision.note, result.info].filter(Boolean).join(" "));
       } catch (e) {
         setFormError(ficheSaveFailure(e));
-        setSaveNotice(null);
+        setSaveNotice("لم يتم الحفظ");
         setSaved(false);
       } finally {
         savingRef.current = false;
