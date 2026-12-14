@@ -22,6 +22,7 @@ import {
 } from "@/lib/hr/employee-fiche-constraints";
 import { nextMatriculeForHire } from "@/lib/hr/employee-matricule";
 import {
+  ficheChoiceLabel,
   resolveFicheCreationSearch,
   registerFicheValues,
   type RegisterPeriod,
@@ -487,23 +488,42 @@ export async function listHrMatriculePool(): Promise<ActionResult<string[]>> {
   return { ok: true, data: pool.matricules };
 }
 
-export type FicheDirectoryHit =
-  | { ok: true; source: "employee"; id: string }
+type FicheRegisterKnown = {
+  matricule: string;
+  last_name: string;
+  first_name: string;
+  nss: string | null;
+  birth_date: string | null;
+  hired_at: string | null;
+};
+
+export type FicheDirectoryChoice =
+  | { key: string; label: string; source: "employee"; id: string }
   | {
-      ok: true;
+      key: string;
+      label: string;
       source: "register";
       values: Record<string, string>;
-      known: {
-        matricule: string;
-        last_name: string;
-        first_name: string;
-        nss: string | null;
-        birth_date: string | null;
-        hired_at: string | null;
-      };
-    }
+      known: FicheRegisterKnown;
+    };
+
+export type FicheDirectoryHit =
+  | { ok: true; source: "employee"; id: string }
+  | { ok: true; source: "register"; values: Record<string, string>; known: FicheRegisterKnown }
+  | { ok: true; source: "choices"; choices: FicheDirectoryChoice[] }
   | { ok: true; source: "new"; matricule: string }
   | { ok: false; error: string };
+
+function registerKnown(person: RegisterPeriod): FicheRegisterKnown {
+  return {
+    matricule: person.matricule,
+    last_name: person.last_name,
+    first_name: person.first_name,
+    nss: person.nss ?? null,
+    birth_date: (person.birth_date ?? "").slice(0, 10) || null,
+    hired_at: (person.hired_at ?? "").slice(0, 10) || null,
+  };
+}
 
 /**
  * Looks through every employee and the worker register.
@@ -523,19 +543,34 @@ export async function searchDirectoryForFiche(query: string, hiredAt?: string): 
   const found = resolveFicheCreationSearch(employees.source, register.rows, query);
   if (!found.ok) return found;
   if (found.source === "employee") return { ok: true, source: "employee", id: found.employee.id };
+  if (found.source === "choices") {
+    return {
+      ok: true,
+      source: "choices",
+      choices: found.choices.map((choice) =>
+        choice.source === "employee"
+          ? {
+              key: `employee:${choice.employee.id}`,
+              label: ficheChoiceLabel(choice.employee),
+              source: "employee" as const,
+              id: choice.employee.id,
+            }
+          : {
+              key: `register:${choice.person.matricule}`,
+              label: ficheChoiceLabel(choice.person),
+              source: "register" as const,
+              values: registerFicheValues(choice.person),
+              known: registerKnown(choice.person),
+            },
+      ),
+    };
+  }
   if (found.source === "register") {
     return {
       ok: true,
       source: "register",
       values: registerFicheValues(found.person),
-      known: {
-        matricule: found.person.matricule,
-        last_name: found.person.last_name,
-        first_name: found.person.first_name,
-        nss: found.person.nss ?? null,
-        birth_date: (found.person.birth_date ?? "").slice(0, 10) || null,
-        hired_at: (found.person.hired_at ?? "").slice(0, 10) || null,
-      },
+      known: registerKnown(found.person),
     };
   }
   const hired = /^\d{4}-\d{2}-\d{2}$/.test(hiredAt ?? "") ? (hiredAt as string) : todayInAlgiers();
