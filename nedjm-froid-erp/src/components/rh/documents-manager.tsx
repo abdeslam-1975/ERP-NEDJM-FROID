@@ -1302,6 +1302,9 @@ export function DocumentsManager({
             columns={omColumns}
             getRowId={(r) => r.id}
             searchable={false}
+            pageSize={0}
+            numbered
+            pinnedScroll
             emptyTitle="Aucun ordre de mission"
             emptyBody={missionFilter.emptyHint ?? "Créez le premier avec « Nouvel ordre de mission »."}
           />
@@ -1324,6 +1327,9 @@ export function DocumentsManager({
             columns={leaveColumns}
             getRowId={(r) => r.id}
             searchable={false}
+            pageSize={0}
+            numbered
+            pinnedScroll
             emptyTitle="Aucun titre de congé"
             emptyBody={leaveTitleFilter.emptyHint ?? "Créez le premier avec « Nouveau titre de congé »."}
           />
@@ -1387,6 +1393,9 @@ export function DocumentsManager({
               columns={ficheColumns}
               getRowId={(r) => r.id}
               searchable={false}
+              pageSize={0}
+              numbered
+              pinnedScroll
               emptyTitle="Aucune fiche enregistrée"
               emptyBody={ficheFilter.emptyHint ?? "Créez la première fiche avec « Fiche employé »."}
             />

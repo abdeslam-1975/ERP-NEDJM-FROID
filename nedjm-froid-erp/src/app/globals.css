@@ -209,6 +209,27 @@ body {
   height: 2.75rem;
 }
 
+/* Document registers keep both scrollbars on the visible frame. */
+.doc-register-scroll {
+  max-height: max(18rem, calc(100dvh - 26rem));
+  overflow: scroll;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 35%, transparent) color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+.doc-register-scroll::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+.doc-register-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--foreground) 35%, transparent);
+  border-radius: 999px;
+}
+
+.doc-register-scroll::-webkit-scrollbar-track {
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
 .rh-module .data-table table,
 .rh-scope .data-table table,
 .rh-module .ui-table-wrap table:not(.attendance-sheet),

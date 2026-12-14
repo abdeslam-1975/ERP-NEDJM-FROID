@@ -231,9 +231,15 @@ export function RhEmpty({ title, body }: { title: string; body?: string }) {
   );
 }
 
-export function RhTableWrap({ children }: { children: ReactNode }) {
+export function RhTableWrap({ children, pinned = false }: { children: ReactNode; pinned?: boolean }) {
   return (
-    <div className="ui-table-wrap overflow-x-auto rounded-[calc(var(--radius-2xl)+0.5rem)] border shadow-[var(--card-shadow)]">
+    <div
+      className={
+        pinned
+          ? "ui-table-wrap doc-register-scroll rounded-[calc(var(--radius-2xl)+0.5rem)] border shadow-[var(--card-shadow)]"
+          : "ui-table-wrap overflow-x-auto rounded-[calc(var(--radius-2xl)+0.5rem)] border shadow-[var(--card-shadow)]"
+      }
+    >
       {children}
     </div>
   );

@@ -18,8 +18,6 @@ import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { RhAlert, RhChip, RhField, RhModal, RhPageHeader, RhTableWrap, bi, rhInput } from "@/components/rh/rh-ui";
 
-const PAGE = 50;
-
 function money(n: number) {
   return new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: 2 }).format(n);
 }
@@ -48,7 +46,6 @@ export function BulletinsRegisterView({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [period, setPeriod] = useState("");
-  const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(loadError ?? null);
   const [viewing, setViewing] = useState<{ title: string; subtitle: string; html: string } | null>(null);
   const [creating, setCreating] = useState<boolean | BulletinDialogInitial>(false);
@@ -96,10 +93,6 @@ export function BulletinsRegisterView({
       return terms.every((t) => hay.includes(t));
     });
   }, [rows, query, period]);
-  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE));
-  const safePage = Math.min(page, pageCount - 1);
-  const pageRows = visible.slice(safePage * PAGE, safePage * PAGE + PAGE);
-
   function withHtml(row: PayslipRegisterRow, then: (html: string) => void) {
     setError(null);
     start(async () => {
@@ -129,19 +122,13 @@ export function BulletinsRegisterView({
           placeholder="Rechercher (matricule, nom, chantier)…"
           aria-label="Rechercher un bulletin"
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setPage(0);
-          }}
+          onChange={(e) => setQuery(e.target.value)}
         />
         <select
           className={`${rhInput} mt-0 w-auto`}
           aria-label="Période"
           value={period}
-          onChange={(e) => {
-            setPeriod(e.target.value);
-            setPage(0);
-          }}
+          onChange={(e) => setPeriod(e.target.value)}
         >
           <option value="">Toutes les périodes</option>
           {periods.map((p) => (
@@ -155,10 +142,16 @@ export function BulletinsRegisterView({
         </span>
       </div>
 
-      <RhTableWrap>
+      <RhTableWrap pinned>
         <table className="min-w-full text-sm">
-          <thead className="border-b border-border/70 bg-surface-muted/80 text-[13px] font-bold text-foreground">
+          <thead className="sticky top-0 z-10 border-b border-border/70 bg-surface-muted text-[13px] font-bold text-foreground">
             <tr>
+              <th className="w-14 px-3.5 py-3 text-center tabular-nums">
+                <span className="flex flex-col items-center leading-tight">
+                  <span>N°</span>
+                  <span className="text-[11px] font-normal" dir="rtl">رقم</span>
+                </span>
+              </th>
               <th className="px-3.5 py-3 text-left">Période</th>
               <th className="px-3.5 py-3 text-left">Employé</th>
               <th className="px-3.5 py-3 text-left">Chantier</th>
@@ -169,17 +162,18 @@ export function BulletinsRegisterView({
             </tr>
           </thead>
           <tbody>
-            {pageRows.length === 0 ? (
+            {visible.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-3.5 py-6 text-center text-foreground/55">
+                <td colSpan={8} className="px-3.5 py-6 text-center text-foreground/55">
                   {rows.length ? "Aucun bulletin ne correspond à la recherche." : "Aucun bulletin établi pour le moment."}
                 </td>
               </tr>
             ) : (
-              pageRows.map((r) => {
+              visible.map((r, index) => {
                 const archive = archives[bulletinArchiveKey(r.employee_id, r.period_year, r.period_month)];
                 return (
                   <tr key={r.id} className="border-b border-border/60">
+                    <td className="px-3.5 py-3 text-center text-sm font-semibold tabular-nums text-foreground/70">{index + 1}</td>
                     <td className="whitespace-nowrap px-3.5 py-3 font-mono text-sm font-semibold text-foreground">
                       {periodLabel(r.period_year, r.period_month)}
                     </td>
@@ -256,19 +250,6 @@ export function BulletinsRegisterView({
           </tbody>
         </table>
       </RhTableWrap>
-      {pageCount > 1 ? (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Button variant="secondary" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>
-            Précédent
-          </Button>
-          <span className="text-foreground/70">
-            {safePage * PAGE + 1}–{Math.min(visible.length, (safePage + 1) * PAGE)} / {visible.length}
-          </span>
-          <Button variant="secondary" disabled={safePage >= pageCount - 1} onClick={() => setPage(safePage + 1)}>
-            Suivant
-          </Button>
-        </div>
-      ) : null}
 
       {viewing ? (
         <RhModal
