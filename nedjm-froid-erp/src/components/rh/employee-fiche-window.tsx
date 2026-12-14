@@ -193,8 +193,6 @@ export function EmployeeFicheWindow({
     autoMatricule.current = "";
     setValues((current) => ({
       ...current,
-      id: "",
-      matricule: "",
       hired_at: "",
       declaration_date: "",
     }));

@@ -144,9 +144,14 @@ export async function saveEmployeeFiche(
     }
     if (current.ok) previous = valuesFromFiche(current.data, activeFields);
   }
+  let priorArchiveError = "";
   if (options?.newEntry && normalized.id) {
-    const prior = await archiveEmployeeFicheRenseignements(normalized.id);
-    if (!prior.ok) return { ok: false, error: prior.error };
+    try {
+      const prior = await archiveEmployeeFicheRenseignements(normalized.id);
+      if (!prior.ok) priorArchiveError = prior.error;
+    } catch (error) {
+      priorArchiveError = error instanceof Error ? error.message : "Échec génération PDF.";
+    }
     const reissued = await assignFicheReference(normalized.id, normalized.hired_at || "", true);
     if (!reissued.ok) return { ok: false, error: reissued.error };
   }
@@ -196,6 +201,9 @@ export async function saveEmployeeFiche(
       : `Fiche enregistrée. PDF plus tard : ${archived.error}`;
   } catch {
     info = "Fiche enregistrée. Génération PDF reportée.";
+  }
+  if (priorArchiveError) {
+    info = `${info} L'ancienne fiche PDF n'a pas été régénérée : ${priorArchiveError}`;
   }
   return { ok: true, fiche: saved, info };
 }

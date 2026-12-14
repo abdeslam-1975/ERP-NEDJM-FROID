@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { signalPayrollInputChange } from "@/lib/hr/payroll-input-signal";
-import { htmlToPdf } from "@/lib/pdf/html-to-pdf";
+import { htmlToPdf, withPdfTimeout } from "@/lib/pdf/html-to-pdf";
 import { hrPdfOptions, requestOrigin, uploadHrPdf } from "@/lib/pdf/print-archive";
 import { hrCorrespondenceSchema, hrFileSchema } from "@/lib/validations/hr";
 import {
@@ -370,6 +370,24 @@ export async function deleteHrEmployeeDocument(fileId: string): Promise<ActionRe
 }
 
 export async function archiveEmployeeFicheRenseignements(
+  employeeId: string,
+  options?: { keepPreviousFile?: boolean },
+): Promise<ActionResult<{ id: string; file_name: string; file_url: string }>> {
+  try {
+    return await withPdfTimeout(
+      archiveEmployeeFicheNow(employeeId, options),
+      90_000,
+      "Archivage de la fiche expiré.",
+    );
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "Échec génération PDF.",
+    };
+  }
+}
+
+async function archiveEmployeeFicheNow(
   employeeId: string,
   options?: { keepPreviousFile?: boolean },
 ): Promise<ActionResult<{ id: string; file_name: string; file_url: string }>> {

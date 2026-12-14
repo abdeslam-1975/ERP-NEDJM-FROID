@@ -17,6 +17,28 @@ const LOCAL_BROWSERS = [
   "/usr/bin/chromium",
 ];
 
+const LAUNCH_MS = 45_000;
+const FONTS_MS = 8_000;
+const PDF_MS = 30_000;
+const CLOSE_MS = 5_000;
+
+/** Stops waiting when a PDF step never finishes, so the save can return. */
+export function withPdfTimeout<T>(work: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 async function launch(): Promise<Browser> {
   if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
     return puppeteer.launch({
@@ -34,6 +56,14 @@ function withBase(html: string, baseUrl: string) {
   if (!baseUrl || /<base\s/i.test(html)) return html;
   const tag = `<base href="${baseUrl.replace(/"/g, "&quot;").replace(/\/?$/, "/")}">`;
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (head) => `${head}${tag}`) : `${tag}${html}`;
+}
+
+async function closeQuietly(close: () => Promise<void>) {
+  try {
+    await withPdfTimeout(close(), CLOSE_MS, "Fermeture du PDF expirée.");
+  } catch {
+    // The save must still return if the browser does not close.
+  }
 }
 
 async function renderPdf(browser: Browser, html: string, options: PdfOptions): Promise<Buffer> {
@@ -56,10 +86,21 @@ async function renderPdf(browser: Browser, html: string, options: PdfOptions): P
       });
     }
     await page.setContent(withBase(html, options.baseUrl ?? ""), { waitUntil: "load", timeout: 30_000 });
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    return Buffer.from(await page.pdf({ printBackground: true, preferCSSPageSize: true, format: "A4" }));
+    await page.evaluate((limit) => {
+      return Promise.race([
+        document.fonts.ready.then(() => undefined),
+        new Promise<void>((done) => setTimeout(done, limit)),
+      ]);
+    }, FONTS_MS);
+    return Buffer.from(
+      await withPdfTimeout(
+        page.pdf({ printBackground: true, preferCSSPageSize: true, format: "A4" }),
+        PDF_MS,
+        "Génération du PDF expirée.",
+      ),
+    );
   } finally {
-    await page.close();
+    await closeQuietly(() => page.close());
   }
 }
 
@@ -73,11 +114,11 @@ export async function withPdfRenderer<T>(
   options: PdfOptions,
   work: (render: (html: string) => Promise<Buffer>) => Promise<T>,
 ): Promise<T> {
-  const browser = await launch();
+  const browser = await withPdfTimeout(launch(), LAUNCH_MS, "Ouverture du navigateur PDF expirée.");
   try {
     return await work((html) => renderPdf(browser, html, options));
   } finally {
-    await browser.close();
+    await closeQuietly(() => browser.close());
   }
 }
 
