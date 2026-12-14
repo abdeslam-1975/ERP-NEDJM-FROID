@@ -202,7 +202,7 @@ export function DataTable<T extends RowData>({
   const showToolbar = searchable || toolbar || (columnToggle && hideable.length > 1);
 
   return (
-    <div className={cn("space-y-3", className)}>
+    <div className={cn(pinnedScroll ? "flex min-h-0 flex-1 flex-col gap-3" : "space-y-3", className)}>
       {showToolbar ? (
         <div className="flex flex-wrap items-center gap-2">
           {searchable ? (
@@ -244,8 +244,8 @@ export function DataTable<T extends RowData>({
         </div>
       ) : null}
 
-      <div className="ui-table-wrap data-table overflow-hidden rounded-2xl border">
-        <div className={pinnedScroll ? "doc-register-scroll" : "overflow-auto"} style={!pinnedScroll && maxHeight ? { maxHeight } : undefined}>
+      <div className={cn("ui-table-wrap data-table overflow-hidden rounded-2xl border", pinnedScroll && "flex min-h-0 flex-1 flex-col")}>
+        <div className={pinnedScroll ? "doc-register-scroll min-h-0 flex-1" : "overflow-auto"} style={!pinnedScroll && maxHeight ? { maxHeight } : undefined}>
           <table className="w-full text-sm">
             <thead className={cn(stickyHeader && "sticky top-0 z-10")}>
               {table.getHeaderGroups().map((group) => (

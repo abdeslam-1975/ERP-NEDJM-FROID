@@ -236,7 +236,7 @@ export function RhTableWrap({ children, pinned = false }: { children: ReactNode;
     <div
       className={
         pinned
-          ? "ui-table-wrap doc-register-scroll rounded-[calc(var(--radius-2xl)+0.5rem)] border shadow-[var(--card-shadow)]"
+          ? "ui-table-wrap doc-register-scroll min-h-0 flex-1 rounded-[calc(var(--radius-2xl)+0.5rem)] border shadow-[var(--card-shadow)]"
           : "ui-table-wrap overflow-x-auto rounded-[calc(var(--radius-2xl)+0.5rem)] border shadow-[var(--card-shadow)]"
       }
     >

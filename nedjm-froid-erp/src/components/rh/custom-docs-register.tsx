@@ -365,8 +365,8 @@ export function CustomDocsRegister({
   ];
 
   return (
-    <RhPanel padded={false}>
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 px-5 py-4 sm:px-6">
+    <RhPanel padded={false} className="flex h-full min-h-0 flex-col">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-border/60 px-5 py-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3.5">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl" style={{ background: "#8b5cf617", color: "#8b5cf6" }}>
             <FileStack className="size-5" strokeWidth={1.8} aria-hidden />
@@ -380,7 +380,7 @@ export function CustomDocsRegister({
           Nouveau document
         </Button>
       </div>
-      <div className="space-y-3 p-4 sm:p-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4 sm:p-5">
         {error ? <RhAlert tone="danger">{error}</RhAlert> : null}
         {problem ? <RhAlert tone="danger">{problem}</RhAlert> : null}
         {info ? <RhAlert tone="success">{info}</RhAlert> : null}

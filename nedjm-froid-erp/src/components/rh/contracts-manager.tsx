@@ -1115,7 +1115,7 @@ export function ContractsManager({
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden">
       <RhPageHeader
         title={bi("Contrats de travail", "عقود العمل")}
         actionsTabset="btn_rh_contracts"
