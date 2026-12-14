@@ -83,6 +83,9 @@ export function EmployeeFicheDialog({
   onNewEntry,
   newEntry = false,
   onSearch,
+  searchChoices = null,
+  onPickSearchChoice,
+  onDismissSearchChoices,
   takenMatricules = [],
 }: {
   values: Record<string, string>;
@@ -104,6 +107,10 @@ export function EmployeeFicheDialog({
   onNewEntry?: () => void;
   newEntry?: boolean;
   onSearch: (query: string) => void;
+  /** Every employee matching the last search, when more than one was found. */
+  searchChoices?: { key: string; label: string }[] | null;
+  onPickSearchChoice?: (key: string) => void;
+  onDismissSearchChoices?: () => void;
   takenMatricules?: string[];
 }) {
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -183,38 +190,64 @@ export function EmployeeFicheDialog({
       }
       onClose={onClose}
       subtitle={
-        <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative min-w-0 flex-1">
-            <svg
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/35"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden
+        <div className="mt-2 space-y-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative min-w-0 flex-1">
+              <svg
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/35"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden
+              >
+                <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.7" />
+                <path d="M20 20l-3.2-3.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+              </svg>
+              <input
+                ref={searchRef}
+                className={`${rhInput} mt-0 h-11 pl-10`}
+                placeholder="Rechercher : nom, prénom, matricule, NSS ou NIN…"
+                onChange={() => {
+                  if (searchChoices && searchChoices.length > 0) onDismissSearchChoices?.();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    onSearch(searchRef.current?.value ?? "");
+                  }
+                }}
+              />
+            </div>
+            <Button
+              variant="secondary"
+              className="h-11 shrink-0"
+              onClick={() => onSearch(searchRef.current?.value ?? "")}
             >
-              <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.7" />
-              <path d="M20 20l-3.2-3.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-            </svg>
-            <input
-              ref={searchRef}
-              className={`${rhInput} mt-0 h-11 pl-10`}
-              placeholder="Rechercher : nom, prénom, matricule, NSS ou NIN…"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  onSearch(searchRef.current?.value ?? "");
-                }
-              }}
-            />
+              Rechercher
+            </Button>
           </div>
-          <Button
-            variant="secondary"
-            className="h-11 shrink-0"
-            onClick={() => onSearch(searchRef.current?.value ?? "")}
-          >
-            Rechercher
-          </Button>
+          {searchChoices && searchChoices.length > 1 ? (
+            <label className="block text-xs font-semibold text-foreground">
+              Plusieurs employés. Choisissez. · عدة عمال. اختر.
+              <select
+                key={searchChoices.map((choice) => choice.key).join("|")}
+                className={`${rhInput} mt-1 h-11`}
+                defaultValue=""
+                onChange={(e) => {
+                  const key = e.target.value;
+                  if (key) onPickSearchChoice?.(key);
+                }}
+              >
+                <option value="">Choisir un employé…</option>
+                {searchChoices.map((choice) => (
+                  <option key={choice.key} value={choice.key}>
+                    {choice.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
         </div>
       }
       footer={

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   listHrMatriculePool,
   searchDirectoryForFiche,
+  type FicheDirectoryChoice,
+  type FicheDirectoryHit,
   type HrEmployeeFiche,
   type HrEmployeeField,
   type HrEmployeeRow,
@@ -49,6 +51,7 @@ export function EmployeeFicheWindow({
   const activeFields = useMemo(() => activeOf(fields), [fields]);
   const [values, setValues] = useState(initialValues);
   const [formError, setFormError] = useState<string | null>(null);
+  const [searchChoices, setSearchChoices] = useState<FicheDirectoryChoice[] | null>(null);
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
@@ -115,6 +118,7 @@ export function EmployeeFicheWindow({
     setNewEntry(false);
     previousHire.current = "";
     setFormError(null);
+    setSearchChoices(null);
     setSaveNotice(null);
     setSaved(false);
     if (!employeeId) {
@@ -134,40 +138,60 @@ export function EmployeeFicheWindow({
     });
   }
 
+  function applyDirectoryHit(found: Exclude<FicheDirectoryHit, { ok: false } | { source: "choices" }>) {
+    setSearchChoices(null);
+    if (found.source === "employee") {
+      open(found.id);
+      return;
+    }
+    newEntryRef.current = false;
+    setNewEntry(false);
+    previousHire.current = "";
+    setSaved(false);
+    setFormError(null);
+    if (found.source === "register") {
+      matriculeHold.current = "held";
+      autoMatricule.current = found.values.matricule;
+      setDirectoryKnown(found.known);
+      setValues({ ...emptyFicheValues(activeFields), ...found.values, id: "" });
+      setSaveNotice(ficheSearchNotice("register", found.values.matricule));
+      return;
+    }
+    matriculeHold.current = "auto";
+    autoMatricule.current = found.matricule;
+    setDirectoryKnown(null);
+    setValues((current) => {
+      const base = current.id ? emptyFicheValues(activeFields) : current;
+      return { ...base, id: "", matricule: found.matricule };
+    });
+    setSaveNotice(ficheSearchNotice("new", found.matricule));
+  }
+
   function search(query: string) {
     setFormError(null);
+    setSearchChoices(null);
     start(async () => {
       const found = await searchDirectoryForFiche(query, values.hired_at);
       if (!found.ok) {
         setFormError(found.error);
         return;
       }
-      if (found.source === "employee") {
-        open(found.id);
+      if (found.source === "choices") {
+        setSearchChoices(found.choices);
         return;
       }
-      newEntryRef.current = false;
-      setNewEntry(false);
-      previousHire.current = "";
-      setSaved(false);
-      setFormError(null);
-      if (found.source === "register") {
-        matriculeHold.current = "held";
-        autoMatricule.current = found.values.matricule;
-        setDirectoryKnown(found.known);
-        setValues({ ...emptyFicheValues(activeFields), ...found.values, id: "" });
-        setSaveNotice(ficheSearchNotice("register", found.values.matricule));
-        return;
-      }
-      matriculeHold.current = "auto";
-      autoMatricule.current = found.matricule;
-      setDirectoryKnown(null);
-      setValues((current) => {
-        const base = current.id ? emptyFicheValues(activeFields) : current;
-        return { ...base, id: "", matricule: found.matricule };
-      });
-      setSaveNotice(ficheSearchNotice("new", found.matricule));
+      applyDirectoryHit(found);
     });
+  }
+
+  function pickSearchChoice(key: string) {
+    const choice = searchChoices?.find((item) => item.key === key);
+    if (!choice) return;
+    if (choice.source === "employee") {
+      applyDirectoryHit({ ok: true, source: "employee", id: choice.id });
+      return;
+    }
+    applyDirectoryHit({ ok: true, source: "register", values: choice.values, known: choice.known });
   }
 
   function openNewEntry() {
@@ -275,6 +299,9 @@ export function EmployeeFicheWindow({
       onNewEntry={openNewEntry}
       newEntry={newEntry}
       onSearch={search}
+      searchChoices={searchChoices}
+      onPickSearchChoice={pickSearchChoice}
+      onDismissSearchChoices={() => setSearchChoices(null)}
       takenMatricules={employees.filter((row) => row.id !== values.id).map((row) => row.matricule)}
     />
   );

@@ -14,6 +14,8 @@ import {
   setHrEmployeeFieldActive,
   setHrEmployeeStatus,
   upsertHrEmployeeField,
+  type FicheDirectoryChoice,
+  type FicheDirectoryHit,
   type HrEmployeeFiche,
   type HrEmployeeField,
 } from "@/lib/actions/hr-employees";
@@ -173,6 +175,7 @@ export function EmployeesManager({
   const newEntryRef = useRef(false);
   const [newEntry, setNewEntry] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [searchChoices, setSearchChoices] = useState<FicheDirectoryChoice[] | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -425,6 +428,7 @@ export function EmployeesManager({
     setDirectoryKnown(null);
     setValues(emptyValues(activeFields));
     setFormError(null);
+    setSearchChoices(null);
     setSaveNotice(null);
     setSaved(false);
     setOpen(true);
@@ -437,6 +441,7 @@ export function EmployeesManager({
     matriculeHold.current = null;
     setDirectoryKnown(null);
     setFormError(null);
+    setSearchChoices(null);
     setSaveNotice(null);
     setSaved(false);
     setValues(valuesFromFiche(row, fields));
@@ -578,50 +583,72 @@ export function EmployeesManager({
     });
   }
 
-  function searchFromFiche(q: string) {
-    setFormError(null);
-    startTransition(async () => {
-      const found = await searchDirectoryForFiche(q, values.hired_at);
-      if (!found.ok) {
-        setFormError(found.error);
+  function applyDirectoryHit(found: Exclude<FicheDirectoryHit, { ok: false } | { source: "choices" }>) {
+    setSearchChoices(null);
+    if (found.source === "employee") {
+      const row = rows.find((item) => item.id === found.id);
+      if (row) {
+        openEdit(row);
         return;
       }
-      if (found.source === "employee") {
-        const row = rows.find((item) => item.id === found.id);
-        if (row) {
-          openEdit(row);
-          return;
-        }
+      startTransition(async () => {
         const fiche = await getHrEmployeeFiche(found.id);
         if (!fiche.ok) {
           setFormError(fiche.error);
           return;
         }
         openEdit(fiche.data);
-        return;
-      }
-      newEntryRef.current = false;
-      setNewEntry(false);
-      previousHire.current = "";
-      setSaved(false);
-      setFormError(null);
-      if (found.source === "register") {
-        matriculeHold.current = "held";
-        autoMatricule.current = found.values.matricule;
-        setDirectoryKnown(found.known);
-        setValues({ ...emptyValues(activeFields), ...found.values, id: "" });
-        setSaveNotice(ficheSearchNotice("register", found.values.matricule));
-        return;
-      }
-      matriculeHold.current = "auto";
-      autoMatricule.current = found.matricule;
-      setDirectoryKnown(null);
-      setValues((current) => {
-        const base = current.id ? emptyValues(activeFields) : current;
-        return { ...base, id: "", matricule: found.matricule };
       });
-      setSaveNotice(ficheSearchNotice("new", found.matricule));
+      return;
+    }
+    newEntryRef.current = false;
+    setNewEntry(false);
+    previousHire.current = "";
+    setSaved(false);
+    setFormError(null);
+    if (found.source === "register") {
+      matriculeHold.current = "held";
+      autoMatricule.current = found.values.matricule;
+      setDirectoryKnown(found.known);
+      setValues({ ...emptyValues(activeFields), ...found.values, id: "" });
+      setSaveNotice(ficheSearchNotice("register", found.values.matricule));
+      return;
+    }
+    matriculeHold.current = "auto";
+    autoMatricule.current = found.matricule;
+    setDirectoryKnown(null);
+    setValues((current) => {
+      const base = current.id ? emptyValues(activeFields) : current;
+      return { ...base, id: "", matricule: found.matricule };
     });
+    setSaveNotice(ficheSearchNotice("new", found.matricule));
+  }
+
+  function searchFromFiche(q: string) {
+    setFormError(null);
+    setSearchChoices(null);
+    startTransition(async () => {
+      const found = await searchDirectoryForFiche(q, values.hired_at);
+      if (!found.ok) {
+        setFormError(found.error);
+        return;
+      }
+      if (found.source === "choices") {
+        setSearchChoices(found.choices);
+        return;
+      }
+      applyDirectoryHit(found);
+    });
+  }
+
+  function pickSearchChoice(key: string) {
+    const choice = searchChoices?.find((item) => item.key === key);
+    if (!choice) return;
+    if (choice.source === "employee") {
+      applyDirectoryHit({ ok: true, source: "employee", id: choice.id });
+      return;
+    }
+    applyDirectoryHit({ ok: true, source: "register", values: choice.values, known: choice.known });
   }
 
   const columns: DataColumn<HrEmployeeFiche>[] = [
@@ -1226,6 +1253,9 @@ export function EmployeesManager({
           onNewEntry={openNewEntry}
           newEntry={newEntry}
           onSearch={searchFromFiche}
+          searchChoices={searchChoices}
+          onPickSearchChoice={pickSearchChoice}
+          onDismissSearchChoices={() => setSearchChoices(null)}
           takenMatricules={rows.filter((row) => row.id !== values.id).map((row) => row.matricule)}
         />
       ) : null}

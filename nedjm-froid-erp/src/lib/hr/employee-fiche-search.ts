@@ -12,6 +12,7 @@ export type FicheSearchable = {
 
 export type FicheSearchResult =
   | { ok: true; employee: FicheSearchable }
+  | { ok: false; candidates: FicheSearchable[] }
   | { ok: false; error: string };
 
 function norm(value: string | null | undefined) {
@@ -40,7 +41,7 @@ function nameMatches(row: FicheSearchable, needle: string) {
   );
 }
 
-/** Looks up one employee by matricule, NSS, NIN (exact) or by name (contains). */
+/** Looks up employees by matricule, NSS, NIN (exact) or by name (contains). Several name matches come back as a full list. */
 export function findEmployeeForFicheSearch(
   rows: readonly FicheSearchable[],
   query: string,
@@ -58,19 +59,9 @@ export function findEmployeeForFicheSearch(
   );
   if (byId) return { ok: true, employee: byId };
 
-  const byName = rows.filter((row) => nameMatches(row, needle));
+  const byName = rows.filter((row) => nameMatches(row, needle)).sort(compareFicheNames);
   if (byName.length === 1) return { ok: true, employee: byName[0] };
-  if (byName.length > 1) {
-    const sample = byName
-      .slice(0, 5)
-      .map((row) => `${row.matricule} ${row.last_name} ${row.first_name}`.trim())
-      .join(" · ");
-    const more = byName.length > 5 ? ` (+${byName.length - 5})` : "";
-    return {
-      ok: false,
-      error: `Plusieurs employés trouvés : ${sample}${more}. Affinez (matricule, NSS ou NIN). · عدة عمال، دقّق البحث.`,
-    };
-  }
+  if (byName.length > 1) return { ok: false, candidates: byName };
 
   return { ok: false, error: "Aucun employé pour cette recherche. · لا يوجد عامل بهذا البحث." };
 }
@@ -89,11 +80,40 @@ export type RegisterPeriod = {
   status?: string | null;
 };
 
+export type FicheCreationChoice =
+  | { source: "employee"; employee: FicheSearchable }
+  | { source: "register"; person: RegisterPeriod };
+
 export type FicheCreationSearch =
   | { ok: true; source: "employee"; employee: FicheSearchable }
   | { ok: true; source: "register"; person: RegisterPeriod }
+  | { ok: true; source: "choices"; choices: FicheCreationChoice[] }
   | { ok: true; source: "new" }
   | { ok: false; error: string };
+
+function compareFicheNames(
+  a: { matricule: string; last_name: string; first_name: string },
+  b: { matricule: string; last_name: string; first_name: string },
+) {
+  return (
+    norm(a.last_name).localeCompare(norm(b.last_name), "fr") ||
+    norm(a.first_name).localeCompare(norm(b.first_name), "fr") ||
+    norm(a.matricule).localeCompare(norm(b.matricule), "fr")
+  );
+}
+
+/** Label of one row in the search dropdown: matricule, Latin name, Arabic name. */
+export function ficheChoiceLabel(person: {
+  matricule: string;
+  last_name: string;
+  first_name: string;
+  last_name_ar?: string | null;
+  first_name_ar?: string | null;
+}) {
+  const latin = `${person.last_name} ${person.first_name}`.trim();
+  const arabic = `${person.last_name_ar ?? ""} ${person.first_name_ar ?? ""}`.trim();
+  return [person.matricule.trim(), latin, arabic].filter(Boolean).join(" · ");
+}
 
 function sexCode(value: string | null | undefined): string {
   const text = norm(value).replace(/\s+/g, "");
@@ -175,6 +195,13 @@ export function resolveFicheCreationSearch(
 ): FicheCreationSearch {
   const people = findEmployeeForFicheSearch(employees, query);
   if (people.ok) return { ok: true, source: "employee", employee: people.employee };
+  if ("candidates" in people) {
+    return {
+      ok: true,
+      source: "choices",
+      choices: people.candidates.map((employee) => ({ source: "employee" as const, employee })),
+    };
+  }
   if (!people.error.startsWith("Aucun employé")) return people;
 
   const periods = collapseRegisterPeriods(registerRows);
@@ -192,6 +219,16 @@ export function resolveFicheCreationSearch(
     const person = periods.find((row) => row.matricule === fromRegister.employee.matricule);
     if (person) return { ok: true, source: "register", person };
   }
-  if (!fromRegister.ok && !fromRegister.error.startsWith("Aucun employé")) return fromRegister;
+  if (!fromRegister.ok && "candidates" in fromRegister) {
+    const choices = fromRegister.candidates.flatMap((candidate) => {
+      const person = periods.find((row) => row.matricule === candidate.matricule);
+      return person ? [{ source: "register" as const, person }] : [];
+    });
+    if (choices.length > 1) return { ok: true, source: "choices", choices };
+    if (choices.length === 1) return { ok: true, source: "register", person: choices[0].person };
+  }
+  if (!fromRegister.ok && "error" in fromRegister && !fromRegister.error.startsWith("Aucun employé")) {
+    return fromRegister;
+  }
   return { ok: true, source: "new" };
 }

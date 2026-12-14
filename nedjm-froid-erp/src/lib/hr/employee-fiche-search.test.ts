@@ -51,10 +51,24 @@ describe("findEmployeeForFicheSearch", () => {
     expect(findEmployeeForFicheSearch(rows, "كريم")).toMatchObject({ ok: true, employee: { id: "1" } });
   });
 
-  it("asks to refine when several names match", () => {
+  it("returns every name match so the user can choose", () => {
     const result = findEmployeeForFicheSearch(rows, "benali");
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toMatch(/Plusieurs employés/);
+    if (!result.ok && "candidates" in result) {
+      expect(result.candidates.map((row) => row.id)).toEqual(["1", "3"]);
+    }
+  });
+
+  it("keeps every match, past the old five-name sample", () => {
+    const many = Array.from({ length: 7 }, (_, index) => ({
+      id: String(index),
+      matricule: `0${index}/26`,
+      last_name: "Yacine",
+      first_name: `N${index}`,
+    }));
+    const result = findEmployeeForFicheSearch(many, "yacine");
+    expect(result.ok).toBe(false);
+    if (!result.ok && "candidates" in result) expect(result.candidates).toHaveLength(7);
   });
 
   it("returns a clear miss", () => {
@@ -129,12 +143,17 @@ describe("resolveFicheCreationSearch", () => {
     expect(resolveFicheCreationSearch(rows, derrahi, "inconnu")).toEqual({ ok: true, source: "new" });
   });
 
-  it("still asks to refine when several different people match", () => {
+  it("lists every different person when several names match", () => {
     const found = resolveFicheCreationSearch([], [
       { matricule: "01/10", last_name: "BENALI", first_name: "KARIM", status: "ACTIVE", hired_at: "2010-01-01" },
       { matricule: "02/11", last_name: "BENALI", first_name: "SARA", status: "ACTIVE", hired_at: "2011-01-01" },
     ], "benali");
-    expect(found.ok).toBe(false);
-    if (!found.ok) expect(found.error).toMatch(/Plusieurs employés/);
+    expect(found).toMatchObject({ ok: true, source: "choices" });
+    if (found.ok && found.source === "choices") {
+      expect(found.choices.map((choice) => (choice.source === "register" ? choice.person.matricule : ""))).toEqual([
+        "01/10",
+        "02/11",
+      ]);
+    }
   });
 });
