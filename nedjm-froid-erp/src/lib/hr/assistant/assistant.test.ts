@@ -52,7 +52,7 @@ describe("assistant prompt", () => {
       canSee: (p) => p === "/rh" || p.startsWith("/rh/presence"),
       canSeeSalary: false,
     });
-    expect(prompt).toContain("## Temps & présence (pointage) (/rh/presence)");
+    expect(prompt).toContain("## Présence (pointage) (/rh/presence)");
     expect(prompt).not.toContain("## Calcul de la paie");
     expect(prompt).not.toContain("- Paie · الأجور : /rh/paie");
     expect(prompt).toContain("SECTIONS RH NON AUTORISÉES");

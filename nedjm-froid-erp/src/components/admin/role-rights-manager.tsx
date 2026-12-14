@@ -99,10 +99,8 @@ const TINTS: Record<string, string> = {
 };
 
 const GROUP_ICONS: Record<string, LucideIcon> = {
-  "Vue d'ensemble": ChartColumn,
   Aperçu: ChartColumn,
   Personnel: Users,
-  "Temps & présence": Clock,
   Présence: Clock,
   Paie: Wallet,
   Documents: FileText,

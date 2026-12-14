@@ -34,7 +34,7 @@ export default async function PresencePage({
     <RhPage>
         <RhPageHeader
           eyebrow="Pointage des équipes"
-          title="Temps & présence"
+          title="Présence"
           actions={
             <>
               <Link
