@@ -965,6 +965,11 @@ export function PayrollManager({
                   <td className="sticky left-0 z-10 bg-surface px-3.5 py-3">
                     <span className="font-mono text-xs">{s.matricule}</span>{" "}
                     {s.employee_name}
+                    {s.review_only ? (
+                      <span className="mt-1 block">
+                        <RhChip tone="warning">{bi("Revue uniquement — non payable", "للمراجعة فقط — غير قابل للصرف")}</RhChip>
+                      </span>
+                    ) : null}
                     {s.inputs_changed ? (
                       <span className="mt-0.5 block text-[11px] text-amber-700">
                         {bi("Données modifiées depuis le calcul", "بيانات تغيّرت منذ الحساب")}

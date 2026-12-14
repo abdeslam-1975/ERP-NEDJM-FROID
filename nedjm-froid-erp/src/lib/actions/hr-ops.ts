@@ -26,7 +26,7 @@ import {
 import { exceptionalDaysInMonth, missionPayLift } from "@/lib/hr/mission-order";
 import { computeSlip, slipEngineRates, type SlipEngine } from "@/lib/hr/payroll-slip";
 import {
-  contractPayableInPeriod,
+  contractPayrollRole,
   groupContractsByEmployee,
   PAYROLL_CONTRACT_STATUSES,
   salaryAsOf,
@@ -58,6 +58,7 @@ import {
   legalVarVersionsAsOf,
   loadContributionDefs,
   parseLegalSnapshot,
+  snapshotReviewOnly,
   type PayrollLegalSnapshot,
   type PayrollSlipTrace,
 } from "@/lib/hr/legal-vars-as-of";
@@ -209,6 +210,8 @@ export type PayrollSlipRow = {
   payment_mode_code: string | null;
   account_no: string | null;
   account_key: string | null;
+  /** Closed contract, month before the last day: produced for review, never paid. */
+  review_only: boolean;
   /** Legal rates of the slip period (frozen snapshot, or versions in force on the 1st of the month). */
   legal_vars: Record<string, number>;
   /** IRG / CNAS / CACOBATPH regime applied (null on slips generated before Module 05). */
@@ -933,8 +936,8 @@ async function computePayrollSlips(
   if (scope.length) contractsQuery = contractsQuery.in("employee_id", scope);
   const { data: contractRows, error: cErr } = await contractsQuery;
   if (cErr) return { ok: false, error: cErr.message };
-  const payable = (contractRows ?? []).filter((c) =>
-    contractPayableInPeriod(
+  const included = (contractRows ?? []).flatMap((c) => {
+    const role = contractPayrollRole(
       {
         status: String(c.status),
         start_date: String(c.start_date),
@@ -942,17 +945,18 @@ async function computePayrollSlips(
       },
       start,
       end,
-    ),
-  );
+    );
+    return role ? [{ ...c, payroll_role: role }] : [];
+  });
   const assignmentLoaded = await loadContractAssignments(
     supabase,
-    payable.map((c) => c.id),
+    included.map((c) => c.id),
   );
   if (!assignmentLoaded.ok) return assignmentLoaded;
-  const monthByEmp = monthAssignmentsByEmployee(payable, assignmentLoaded.data, start);
+  const monthByEmp = monthAssignmentsByEmployee(included, assignmentLoaded.data, start);
   const contracts = p.site_id
-    ? payable.filter((c) => monthByEmp.get(c.employee_id)?.siteId === p.site_id)
-    : payable;
+    ? included.filter((c) => monthByEmp.get(c.employee_id)?.siteId === p.site_id)
+    : included;
 
   const legendsLoaded = await loadLegendsAt<AttendanceLegend>(
     supabase,
@@ -1297,6 +1301,9 @@ async function computePayrollSlips(
     });
     const { lines, summary: sum } = slip;
     const paid = slip.days_paid;
+    const reviewOnly = contracts
+      .filter((c) => c.employee_id === ctr.employee_id)
+      .every((c) => c.payroll_role === "review");
     warnings.push(...slip.warnings);
     const labels = complianceLabels(resolved, cx.zones, cx.regimes);
     if (resolved.override_ids.length) {
@@ -1355,6 +1362,7 @@ async function computePayrollSlips(
             zone_code: siteZone?.code ?? DEFAULT_IRG_ZONE,
           },
           trace,
+          ...(reviewOnly ? { review_only: true as const } : {}),
         } satisfies PayrollLegalSnapshot,
       },
     });
@@ -1539,6 +1547,7 @@ export async function listPayrollSlips(input: {
       const bk = bankMap.get(row.employee_id);
       const q = qualMap.get(row.employee_id);
       const siteId = run?.site_id ?? ctr?.site_id ?? null;
+      const reviewOnly = snapshots.get(row.id)?.review_only === true;
       return {
         id: row.id,
         run_id: row.run_id,
@@ -1582,9 +1591,10 @@ export async function listPayrollSlips(input: {
         poste_fr: ctr?.poste_fr ?? null,
         site_name: siteId ? siteMap.get(siteId) ?? null : null,
         qualification_code: ctr?.qualification_code ?? q?.level_code ?? null,
-        payment_mode_code: bk?.payment_mode_code ?? null,
-        account_no: bk?.account_no ?? null,
-        account_key: bk?.account_key ?? null,
+        payment_mode_code: reviewOnly ? null : (bk?.payment_mode_code ?? null),
+        account_no: reviewOnly ? null : (bk?.account_no ?? null),
+        account_key: reviewOnly ? null : (bk?.account_key ?? null),
+        review_only: reviewOnly,
         legal_vars: snapshots.get(row.id)?.vars ?? periodVars,
         compliance: snapshots.get(row.id)?.compliance ?? null,
         trace: snapshots.get(row.id)?.trace ?? null,
@@ -1640,7 +1650,7 @@ export async function loadPayrollSlipDetails(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("hr_payroll_slips")
-    .select("id, employee_id, hr_contract_id")
+    .select("id, employee_id, hr_contract_id, legal_snapshot")
     .in("id", unique);
   if (error) return { ok: false, error: error.message };
   if ((data ?? []).length !== unique.length) {
@@ -1707,6 +1717,7 @@ export async function loadPayrollSlipDetails(
       const bk = bankMap.get(row.employee_id);
       const q = qualMap.get(row.employee_id);
       const ctr = row.hr_contract_id ? contractMap.get(row.hr_contract_id) : undefined;
+      const reviewOnly = snapshotReviewOnly(row.legal_snapshot);
       return {
         id: row.id,
         lines: linesBySlip.get(row.id) ?? [],
@@ -1715,9 +1726,9 @@ export async function loadPayrollSlipDetails(
         commune: ct?.commune ?? null,
         poste_fr: ctr?.poste_fr ?? null,
         qualification_code: ctr?.qualification_code ?? q?.level_code ?? null,
-        payment_mode_code: bk?.payment_mode_code ?? null,
-        account_no: bk?.account_no ?? null,
-        account_key: bk?.account_key ?? null,
+        payment_mode_code: reviewOnly ? null : (bk?.payment_mode_code ?? null),
+        account_no: reviewOnly ? null : (bk?.account_no ?? null),
+        account_key: reviewOnly ? null : (bk?.account_key ?? null),
         detail_loaded: true as const,
       };
     }),

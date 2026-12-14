@@ -184,7 +184,7 @@ export function ymIndex(year: number, month: number) {
 
 export const PAYROLL_CONTRACT_STATUSES = ["DRAFT", "ACTIVE"] as const;
 
-/** Open contracts, plus ENDED ones whose last day falls in the period (final payslip). */
+/** Open contracts, plus a closed contract in the month of its last day (final payslip). */
 export function contractPayableInPeriod(
   c: { status: string; start_date: string; end_date: string | null },
   periodStart: string,
@@ -197,6 +197,26 @@ export function contractPayableInPeriod(
     return false;
   }
   return contractCoversPeriod(c.start_date.slice(0, 10), end, periodStart, periodEnd);
+}
+
+export type ContractPayrollRole = "payable" | "review";
+
+/**
+ * Payable: the wage of this month can be paid.
+ * Review: a closed contract still covers an earlier month. The slip is produced,
+ * marked for review, and kept out of payment (no account number).
+ */
+export function contractPayrollRole(
+  c: { status: string; start_date: string; end_date: string | null },
+  periodStart: string,
+  periodEnd: string,
+): ContractPayrollRole | null {
+  if (contractPayableInPeriod(c, periodStart, periodEnd)) return "payable";
+  if (c.status !== "ENDED") return null;
+  const end = c.end_date ? c.end_date.slice(0, 10) : null;
+  if (!end || end <= periodEnd) return null;
+  if (!contractCoversPeriod(c.start_date.slice(0, 10), end, periodStart, periodEnd)) return null;
+  return "review";
 }
 
 export function contractCoversPeriod(

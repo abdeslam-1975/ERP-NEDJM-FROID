@@ -30,6 +30,8 @@ export type DeclarationSlip = {
   payment_mode_code: string | null;
   account_no: string | null;
   account_key?: string | null;
+  /** Review slip of a closed contract: shown, never paid. */
+  review_only?: boolean;
   /** Frozen regime (slips generated since Module 05). */
   compliance?: { irg: { fixed_rate: number | null }; labels: { irg: string } } | null;
   lines: { nature: string; amount: number }[];
@@ -301,6 +303,7 @@ export function summarizeMonthlyDeclarations(slips: readonly DeclarationSlip[]):
       groups,
       missing_account: rows
         .filter((s) => {
+          if (s.review_only) return false;
           const mode = normalizePaymentMode(s.payment_mode_code);
           return s.net_payable > 0 && (mode === "NONE" || (mode !== "CASH" && !(s.account_no ?? "").trim()));
         })

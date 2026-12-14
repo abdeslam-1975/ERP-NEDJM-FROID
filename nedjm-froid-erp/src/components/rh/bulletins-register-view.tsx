@@ -177,6 +177,11 @@ export function BulletinsRegisterView({
                     </td>
                     <td className="px-3.5 py-3 font-semibold text-foreground">
                       <span className="font-mono text-[13px] font-medium">{r.matricule}</span> {r.employee_name}
+                      {r.review_only ? (
+                        <span className="mt-1 block">
+                          <RhChip tone="warning">Revue uniquement</RhChip>
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-3.5 py-3 font-medium text-foreground">{r.site_name || "—"}</td>
                     <td className="px-3.5 py-3 text-right font-semibold tabular-nums text-foreground">{r.days_paid}</td>

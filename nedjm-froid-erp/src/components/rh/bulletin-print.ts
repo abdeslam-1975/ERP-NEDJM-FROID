@@ -72,6 +72,7 @@ export type BulletinModel = {
   payment_date: string;
   account_no: string;
   account_key: string;
+  review_only: boolean;
   layout: HrBulletinSettings;
   rates: BulletinLegalRates;
   /** Applied IRG / CNAS / CACOBATPH regime labels. */
@@ -352,6 +353,8 @@ export type BulletinSlipInput = {
   payment_mode_code?: string | null;
   account_no?: string | null;
   account_key?: string | null;
+  /** Closed-contract month kept for review: printed, account omitted, not paid. */
+  review_only?: boolean;
   compliance?: {
     labels: { irg: string; cnas: string; cacobatph: string };
     irg?: {
@@ -478,6 +481,7 @@ export function slipToBulletin(
   const chargesPatronales = slip.employer_ss + slip.cacobatph + intempPat + (slip.extra_employer ?? 0);
   const charges = chargesSalariales + chargesPatronales;
   const residence = [slip.address_fr, slip.commune].filter(Boolean).join(" ").trim();
+  const reviewOnly = slip.review_only === true;
   const values: Record<string, string> = {
     employee_name: slip.employee_name.toUpperCase(),
     fonction: (slip.poste_fr ?? "").toUpperCase(),
@@ -489,12 +493,12 @@ export function slipToBulletin(
     nss: slip.nss ?? "",
     category: slip.qualification_code ?? "",
     matricule: slip.matricule,
-    account_no: slip.account_no ?? "",
+    account_no: reviewOnly ? "" : (slip.account_no ?? ""),
   };
   return {
     values,
     matricule: slip.matricule,
-    period_text: periodLabel(slip.period_year, slip.period_month, settings.months),
+    period_text: `${periodLabel(slip.period_year, slip.period_month, settings.months)}${reviewOnly ? " · للمراجعة فقط" : ""}`,
     ...periodBounds(slip.period_year, slip.period_month),
     lines,
     total_gain: totalGain,
@@ -520,10 +524,11 @@ export function slipToBulletin(
     intemperies_employer: intempPat,
     irg_base: irgBase,
     irg_amount: slip.irg_amount,
-    payment_mode: (slip.payment_mode_code || settings.default_payment).replace(/_/g, " "),
+    payment_mode: reviewOnly ? "Revue uniquement" : (slip.payment_mode_code || settings.default_payment).replace(/_/g, " "),
     payment_date: "",
-    account_no: slip.account_no ?? "",
-    account_key: slip.account_key ?? "",
+    account_no: reviewOnly ? "" : (slip.account_no ?? ""),
+    account_key: reviewOnly ? "" : (slip.account_key ?? ""),
+    review_only: reviewOnly,
     layout: settings,
     rates,
     compliance: slip.compliance ? { ...slip.compliance.labels } : null,
@@ -605,6 +610,11 @@ export function bulletinDocData(models: BulletinModel[], origin = "") {
 }
 
 /** Prints bulletins with a document template (the approved one, or a draft being edited). */
+const REVIEW_BANNER =
+  '<div style="margin:8px 16px;padding:6px 10px;border:2px solid #9a3412;color:#9a3412;font:700 13px Arial,sans-serif;text-align:center;">للمراجعة فقط — غير قابل للصرف · Revue uniquement, ce mois n\'est pas payé</div>';
+
 export function renderBulletinHtml(template: string, models: BulletinModel[], origin = "") {
-  return renderTemplate(template, bulletinDocData(models, origin));
+  const html = renderTemplate(template, bulletinDocData(models, origin));
+  if (!models.length || !models.every((m) => m.review_only)) return html;
+  return html.replace(/<body([^>]*)>/i, `<body$1>${REVIEW_BANNER}`);
 }

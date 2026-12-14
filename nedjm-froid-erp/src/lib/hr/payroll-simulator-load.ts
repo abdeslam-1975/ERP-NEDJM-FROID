@@ -23,6 +23,7 @@ import { legalVarsAsOf, loadContributionDefs } from "@/lib/hr/legal-vars-as-of";
 import { loadLegendsAt } from "@/lib/hr/legends-at";
 import {
   contractPayableInPeriod,
+  contractPayrollRole,
   coveredDaysInPeriod,
   exceptionAppliesToPeriod,
   groupContractsByEmployee,
@@ -280,9 +281,21 @@ async function load(
     start,
   ).get(empId);
   const siteId = monthAsg?.siteId ?? String(ctr.site_id);
+  const review =
+    !grouped &&
+    principal.some(
+      (c) =>
+        contractPayrollRole(
+          { status: String(c.status), start_date: String(c.start_date), end_date: day(c.end_date) },
+          start,
+          end,
+        ) === "review",
+    );
   const notice = grouped
     ? null
-    : "Aucun contrat principal payable sur la période : simulation sur le contrat le plus récent.";
+    : review
+      ? "Contrat clôturé : bulletin de revue uniquement, non payable. · عقد مقفل: كشف للمراجعة فقط، غير قابل للصرف."
+      : "Aucun contrat principal payable sur la période : simulation sur le contrat le plus récent.";
 
   const [
     empRow,
@@ -531,9 +544,9 @@ async function load(
       marital_code: civil.data?.marital_code ?? null,
       address_fr: contacts.data?.address_fr ?? null,
       commune: contacts.data?.commune ?? null,
-      payment_mode_code: bank.data?.payment_mode_code ?? null,
-      account_no: bank.data?.account_no ?? null,
-      account_key: bank.data?.account_key ?? null,
+      payment_mode_code: review ? null : (bank.data?.payment_mode_code ?? null),
+      account_no: review ? null : (bank.data?.account_no ?? null),
+      account_key: review ? null : (bank.data?.account_key ?? null),
     },
     contract: {
       id: ctrId,

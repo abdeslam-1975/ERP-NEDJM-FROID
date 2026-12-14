@@ -14,6 +14,8 @@ export type TransferSlip = {
   payment_mode_code: string | null;
   account_no: string | null;
   account_key: string | null;
+  /** Closed-contract review slip: produced, never transferred. */
+  review_only?: boolean;
 };
 
 export type TransferLine = {
@@ -58,8 +60,13 @@ export function selectTransferLines(
   const issues: TransferIssue[] = [];
   let skippedDraft = 0;
   let skippedBatched = 0;
+  let skippedReview = 0;
   const sorted = [...slips].sort((a, b) => a.matricule.localeCompare(b.matricule, "fr", { numeric: true }));
   for (const s of sorted) {
+    if (s.review_only) {
+      skippedReview += 1;
+      continue;
+    }
     if (normalizePaymentMode(s.payment_mode_code) !== mode || s.net_payable <= 0) continue;
     if (s.status_code === "DRAFT") {
       skippedDraft += 1;
@@ -84,7 +91,7 @@ export function selectTransferLines(
     });
   }
   const total = Math.round(lines.reduce((sum, l) => sum + l.amount, 0) * 100) / 100;
-  return { lines, issues, total, skippedDraft, skippedBatched };
+  return { lines, issues, total, skippedDraft, skippedBatched, skippedReview };
 }
 
 /** Upper-case ASCII, as expected by bank / Algérie Poste bulk-transfer systems. */

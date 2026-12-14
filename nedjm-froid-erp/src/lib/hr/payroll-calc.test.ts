@@ -7,6 +7,7 @@ import {
   suggestSalaryClass,
   advanceDeductionLines,
   contractPayableInPeriod,
+  contractPayrollRole,
   exitSettlementLines,
   overtimeLines,
   salaryAsOf,
@@ -720,5 +721,15 @@ describe("contractPayableInPeriod", () => {
     expect(contractPayableInPeriod(ended, "2026-05-01", "2026-05-31")).toBe(false);
     expect(contractPayableInPeriod(ended, "2026-03-01", "2026-03-31")).toBe(false);
     expect(contractPayableInPeriod({ ...ended, end_date: null }, "2026-04-01", "2026-04-30")).toBe(false);
+  });
+
+  it("produces a review slip for earlier months of a closed contract", () => {
+    const closed = { status: "ENDED", start_date: "2025-04-01", end_date: "2025-12-31" };
+    expect(contractPayrollRole(closed, "2025-04-01", "2025-04-30")).toBe("review");
+    expect(contractPayrollRole(closed, "2025-11-01", "2025-11-30")).toBe("review");
+    expect(contractPayrollRole(closed, "2025-12-01", "2025-12-31")).toBe("payable");
+    expect(contractPayrollRole(closed, "2026-01-01", "2026-01-31")).toBeNull();
+    expect(contractPayrollRole({ ...closed, status: "ACTIVE" }, "2025-04-01", "2025-04-30")).toBe("payable");
+    expect(contractPayrollRole({ ...closed, end_date: null }, "2025-04-01", "2025-04-30")).toBeNull();
   });
 });

@@ -6,7 +6,8 @@ import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { createClient } from "@/lib/supabase/server";
 import { decideDecision } from "@/lib/actions/decisions";
 import { listPayrollSlips, loadPayrollIrgScales, requestPayrollCalculation } from "@/lib/actions/hr-ops";
-import { PAYROLL_CONTRACT_STATUSES, contractPayableInPeriod } from "@/lib/hr/payroll-calc";
+import { PAYROLL_CONTRACT_STATUSES, contractPayrollRole } from "@/lib/hr/payroll-calc";
+import { snapshotReviewOnly } from "@/lib/hr/legal-vars-as-of";
 import { normalizeRunStatus } from "@/lib/hr/payroll-run-status";
 import { loadPayrollBulletinContext } from "@/lib/actions/hr-bulletin";
 import { renderBulletinHtml, slipToBulletin } from "@/components/rh/bulletin-print";
@@ -28,6 +29,7 @@ export type PayslipRegisterRow = {
   days_paid: number;
   net_payable: number;
   status_code: string;
+  review_only: boolean;
 };
 
 type One<T> = T | T[] | null;
@@ -39,7 +41,7 @@ export async function listPayslipRegister(): Promise<ActionResult<PayslipRegiste
   const { data, error } = await supabase
     .from("hr_payroll_slips")
     .select(
-      "id, employee_id, days_paid, net_payable, status_code, run:hr_payroll_runs ( period_year, period_month, site:ref_sites ( name_fr ) ), employee:hr_employees ( matricule, last_name, first_name )",
+      "id, employee_id, days_paid, net_payable, status_code, legal_snapshot, run:hr_payroll_runs ( period_year, period_month, site:ref_sites ( name_fr ) ), employee:hr_employees ( matricule, last_name, first_name )",
     )
     .limit(5000);
   if (error) return { ok: false, error: error.message };
@@ -57,6 +59,7 @@ export async function listPayslipRegister(): Promise<ActionResult<PayslipRegiste
       days_paid: Number(row.days_paid ?? 0),
       net_payable: Number(row.net_payable ?? 0),
       status_code: row.status_code,
+      review_only: snapshotReviewOnly(row.legal_snapshot),
     };
   });
   rows.sort(
@@ -211,12 +214,12 @@ export async function requestEmployeeBulletin(input: unknown): Promise<ActionRes
     .eq("affectation_principale", true)
     .in("status", [...PAYROLL_CONTRACT_STATUSES, "ENDED"]);
   if (cErr) return { ok: false, error: cErr.message };
-  const payable = (contracts ?? []).some(
+  const covered = (contracts ?? []).some(
     (c) =>
       c.contract_type_code !== "INTERIM" &&
-      contractPayableInPeriod({ status: c.status, start_date: c.start_date, end_date: c.end_date }, start, end),
+      contractPayrollRole({ status: c.status, start_date: c.start_date, end_date: c.end_date }, start, end) !== null,
   );
-  if (!payable) {
+  if (!covered) {
     return {
       ok: false,
       error: `Aucun contrat de travail payable en ${label(year, month)} pour cet employé : enregistrez d'abord son contrat.`,

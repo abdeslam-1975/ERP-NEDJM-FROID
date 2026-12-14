@@ -84,6 +84,39 @@ describe("bulletin GAS layout helpers", () => {
     expect(model.values.employee_name).toBe("CHINE ABOUBAKR");
   });
 
+  it("prints a closed-contract review slip without an account and marked unpaid", () => {
+    const model = slipToBulletin({
+      employee_name: "Brouq Ahmed Tarek",
+      matricule: "014",
+      period_year: 2025,
+      period_month: 4,
+      days_worked: 22,
+      days_paid: 22,
+      gross_amount: 45000,
+      employee_ss: 4050,
+      employer_ss: 11700,
+      cacobatph: 0,
+      irg_amount: 0,
+      net_payable: 40950,
+      payment_mode_code: "CCP",
+      account_no: "00799999001234567890",
+      account_key: "12",
+      review_only: true,
+      lines: [
+        { code: "BASE", label_fr: "Salaire de base", nature: "indemnite", unit: "month", quantity: 1, unit_amount: 45000, amount: 45000 },
+      ],
+    });
+    expect(model.review_only).toBe(true);
+    expect(model.account_no).toBe("");
+    expect(model.account_key).toBe("");
+    expect(model.values.account_no).toBe("");
+    expect(model.payment_mode).toBe("Revue uniquement");
+    expect(model.period_text).toContain("للمراجعة فقط");
+    const html = buildBulletinHtml([model]);
+    expect(html).toContain("غير قابل للصرف");
+    expect(html).not.toContain("00799999001234567890");
+  });
+
   it("prints the employee share of added contributions as deductions and counts both shares in charges", () => {
     const model = slipToBulletin({
       employee_name: "Test",
