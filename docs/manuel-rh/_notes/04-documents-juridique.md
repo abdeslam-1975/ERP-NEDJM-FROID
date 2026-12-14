@@ -31,9 +31,9 @@
 
 | Section (FR) | Arabe | Onglets par défaut (route) |
 |---|---|---|
-| Vue d'ensemble | نظرة عامة | Tableau de bord (`/rh`), Qualité des données (`/rh/qualite-donnees`) |
+| Aperçu | نظرة عامة | Tableau de bord (`/rh`), Qualité des données (`/rh/qualite-donnees`) |
 | Personnel | العمال | Employés, Postes & grille, Intérim, Sorties |
-| Temps & présence | الوقت والحضور | Présence, Imports de présences, Congés |
+| Présence | الحضور | Présence, Imports de présences, Congés |
 | Paie | الأجور | Préparation du mois, Calcul de la paie, Simulateur (raccourci, icône ↗), Exceptions, Avances, Virements, Déclarations, Opérations externes, Coûts |
 | **Documents** | الوثائق | **Registre** (`/rh/documents` ; couvre aussi `/rh/contrats` et `/rh/paie/bulletins`), **Attestations** (`/rh/attestations`) |
 | **Juridique** | القانوني | **Cotisations & impôts** (`/rh/legal`), **Propositions légales** (`/rh/legal/propositions`), **Documents juridiques** (`/rh/legal/documents`), **Extraction IA** (`/rh/legal/extraction-ia`), **Veille juridique** (`/rh/legal/veille`) |

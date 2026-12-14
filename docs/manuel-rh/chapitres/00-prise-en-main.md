@@ -29,7 +29,7 @@ Toutes les pages de l'application partagent la même mise en page.
 - votre nom et votre rôle, suivis de l'icône « Déconnexion », qui ferme votre session.
 
 **En haut : la barre supérieure.** Elle contient, de gauche à droite :
-- dans le module RH, la **barre de sections** (« Vue d'ensemble », « Personnel », « Temps & présence »…) et, juste en dessous, la **rangée d'onglets** de la section ouverte (voir 0.2) ; dans les autres modules, le titre de la page ;
+- dans le module RH, la **barre de sections** (« Aperçu », « Personnel », « Présence »…) et, juste en dessous, la **rangée d'onglets** de la section ouverte (voir 0.2) ; dans les autres modules, le titre de la page ;
 - le champ « Rechercher » (raccourci clavier Ctrl K) : tapez un mot (« Employés », « Congés », « Présence / pointage »…) pour aller directement à un écran ; un employé trouvé ouvre la liste des employés filtrée sur lui ;
 - le bouton « Réorganiser » (icône de flèches en croix), qui permet de déplacer les onglets (voir 0.3) ;
 - la cloche « Notifications » : un badge rouge indique le nombre de notifications non lues (« 9+ » au-delà de 9). Les notifications vous préviennent qu'une décision vous attend ou qu'une décision que vous avez demandée a été prise. Cliquez sur une notification pour ouvrir la décision. Ouvrir la liste marque tout comme lu. Aucune notification n'est envoyée par e-mail.
@@ -100,9 +100,9 @@ Toutes les pages de l'application partagent la même mise en page.
 
 | Section | Arabe | Onglets d'origine |
 |---|---|---|
-| « Vue d'ensemble » | نظرة عامة | « Tableau de bord », « Qualité des données » |
+| « Aperçu » | نظرة عامة | « Tableau de bord », « Qualité des données » |
 | « Personnel » | العمال | « Employés », « Postes & grille », « Intérim », « Sorties » |
-| « Temps & présence » | الوقت والحضور | « Présence », « Imports de présences », « Congés » |
+| « Présence » | الحضور | « Présence », « Imports de présences », « Congés » |
 | « Paie » | الأجور | « Préparation du mois », « Calcul de la paie », « Simulateur » (icône ↗), « Exceptions », « Avances », « Virements », « Déclarations », « Opérations externes », « Coûts » |
 | « Documents » | الوثائق | « Registre », « Attestations » |
 | « Juridique » | القانوني | « Cotisations & impôts », « Propositions légales », « Documents juridiques », « Extraction IA », « Veille juridique » |
@@ -160,7 +160,7 @@ Toutes les pages de l'application partagent la même mise en page.
 
 > **Vidéo V0.4** · durée estimée 4 min · Public : Tous
 
-**Où la trouver** — Ressources Humaines › Vue d'ensemble › Tableau de bord (`/rh`).
+**Où la trouver** — Ressources Humaines › Aperçu › Tableau de bord (`/rh`).
 
 **À quoi ça sert** — Voir en un coup d'œil l'effectif, la masse salariale, la présence du jour, l'évolution des effectifs et la répartition des contrats, avant d'ouvrir les écrans détaillés. La page se consulte seulement : aucun chiffre ne s'y modifie.
 
@@ -205,7 +205,7 @@ Toutes les pages de l'application partagent la même mise en page.
 
 > **Vidéo V0.5** · durée estimée 3 min · Public : ADMIN_RH, GERANT
 
-**Où la trouver** — Ressources Humaines › Vue d'ensemble › Tableau de bord › panneaux « Alertes », « Derniers recrutements » et « Actions rapides » (bas de page).
+**Où la trouver** — Ressources Humaines › Aperçu › Tableau de bord › panneaux « Alertes », « Derniers recrutements » et « Actions rapides » (bas de page).
 
 **À quoi ça sert** — Repérer les contrats à régulariser avant qu'ils ne bloquent la paie, retrouver les dernières embauches et ouvrir en un clic les écrans les plus utilisés.
 

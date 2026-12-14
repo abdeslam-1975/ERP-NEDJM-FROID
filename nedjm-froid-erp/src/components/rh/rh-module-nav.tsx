@@ -88,7 +88,7 @@ export function RhSectionTabs() {
           const active = pending ? first?.href === pending : section.key === current?.key;
           if (!first) {
             return (
-              <li key={section.key} className="flex min-w-0 flex-1">
+              <li key={section.key} className="flex min-w-max flex-1">
                 <button
                   type="button"
                   onClick={start}
@@ -102,7 +102,7 @@ export function RhSectionTabs() {
             );
           }
           return (
-            <li key={section.key} className="flex min-w-0 flex-1">
+            <li key={section.key} className="flex min-w-max flex-1">
               <Link
                 href={first.href ?? "/rh"}
                 prefetch={false}

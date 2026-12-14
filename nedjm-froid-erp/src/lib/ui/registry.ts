@@ -85,9 +85,9 @@ export const UI_NAV_GROUPS: UiGroupDef[] = [
 
 /** Sections of the HR module bar; a section shows only when one of its tabs is visible. */
 export const RH_SECTIONS: UiGroupDef[] = [
-  { key: "overview", titleFr: "Vue d'ensemble", titleAr: "نظرة عامة" },
+  { key: "overview", titleFr: "Aperçu", titleAr: "نظرة عامة" },
   { key: "people", titleFr: "Personnel", titleAr: "العمال" },
-  { key: "time", titleFr: "Temps & présence", titleAr: "الوقت والحضور" },
+  { key: "time", titleFr: "Présence", titleAr: "الحضور" },
   { key: "payroll", titleFr: "Paie", titleAr: "الأجور" },
   { key: "documents", titleFr: "Documents", titleAr: "الوثائق" },
   { key: "courrier", titleFr: "Courrier", titleAr: "البريد الإداري" },

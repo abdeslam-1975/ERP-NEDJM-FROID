@@ -42,7 +42,7 @@ Données fictives communes à toutes les vidéos du chapitre :
 | 3 | Survol du champ « Rechercher », du bouton « Réorganiser », clic sur la cloche « Notifications » | في الشريط العلوي نجد خانة « Rechercher » للوصول السريع إلى أي شاشة، وزر « Réorganiser »، وجرس الإشعارات الذي ينبهنا عندما ينتظرنا قرار. | 0:30–0:50 |
 | 4 | Survol de la section « Personnel » : l'infobulle arabe « العمال » apparaît | شريط الموارد البشرية مقسم إلى أقسام. عندما نمرر الفأرة على قسم يظهر اسمه بالعربية. | 0:50–1:05 |
 | 5 | Clic sur « Personnel » : l'onglet « Employés » s'ouvre ; la seconde rangée affiche « Employés », « Postes & grille », « Intérim », « Sorties » | عند الضغط على قسم، يفتح النظام أول تبويب فيه. وتحت الشريط يظهر صف ثانٍ فيه تبويبات القسم. | 1:05–1:25 |
-| 6 | Clic sur « Temps & présence », puis sur « Paie » ; surlignage de l'onglet « Simulateur » avec l'icône ↗ | قسم « Temps & présence » للحضور والعطل، وقسم « Paie » للأجور. التبويب « Simulateur » مع السهم اختصار يفتح المحاكي خارج وحدة الموارد البشرية. | 1:25–1:50 |
+| 6 | Clic sur « Présence », puis sur « Paie » ; surlignage de l'onglet « Simulateur » avec l'icône ↗ | قسم « Présence » للحضور والعطل، وقسم « Paie » للأجور. التبويب « Simulateur » مع السهم اختصار يفتح المحاكي خارج وحدة الموارد البشرية. | 1:25–1:50 |
 | 7 | Clic sur « Documents » › « Registre » ; surlignage des cartes « Contrat de travail » et « Bulletin de paie » | انتبهوا: عقود العمل وكشوف الأجر نجدها في قسم « Documents »، تبويب « Registre »، في بطاقتي « Contrat de travail » و« Bulletin de paie ». | 1:50–2:15 |
 | 8 | Survol de « Juridique », puis « Paramètres » | ثم قسم « Juridique » للاشتراكات والضرائب، وقسم « Paramètres » للإعدادات. | 2:15–2:35 |
 | 9 | Incrustation « Un onglet manque ? Voir l'administrateur » ; incrustation « Vidéo suivante : V0.3 » | إذا لم نجد تبويبًا مذكورًا في الدليل، فقد يكون مخفيًا لدورنا: نطلب ذلك من المسؤول. في الفيديو التالي نتعلم كيف نعيد ترتيب هذا الشريط حسب حاجتنا. | 2:35–3:00 |
@@ -62,8 +62,8 @@ Données fictives communes à toutes les vidéos du chapitre :
 |---|---|---|---|
 | 1 | Tableau de bord RH ; incrustation du titre « Réorganiser la barre RH » | في هذا الفيديو نتعلم كيف نرتب شريط الموارد البشرية حسب طريقة عملنا. | 0:00–0:15 |
 | 2 | Survol puis clic sur le bouton « Réorganiser » ; le bandeau « Réorganiser · إعادة الترتيب » apparaît en bas ; les éléments déplaçables sont encadrés | نضغط على زر « Réorganiser » في الشريط العلوي. يظهر شريط في أسفل الشاشة، وتظهر العناصر القابلة للنقل داخل إطار. | 0:15–0:35 |
-| 3 | Glisser-déposer de la section « Paie » avant « Temps & présence » | نسحب القسم بالفأرة ونضعه في المكان الذي نريده. | 0:35–0:50 |
-| 4 | Glisser l'onglet « Coûts » de la section « Paie » vers la section « Vue d'ensemble » | يمكن أيضًا نقل تبويب من قسم إلى قسم آخر. هنا ننقل « Coûts » إلى قسم « Vue d'ensemble ». | 0:50–1:10 |
+| 3 | Glisser-déposer de la section « Paie » avant « Présence » | نسحب القسم بالفأرة ونضعه في المكان الذي نريده. | 0:35–0:50 |
+| 4 | Glisser l'onglet « Coûts » de la section « Paie » vers la section « Aperçu » | يمكن أيضًا نقل تبويب من قسم إلى قسم آخر. هنا ننقل « Coûts » إلى قسم « Aperçu ». | 0:50–1:10 |
 | 5 | Clic sur « Listes » : panneau « Listes de la page » avec « Menu latéral » et « Barre RH » ; réordonner une ligne ; fermer | زر « Listes » يفتح لوحة جانبية فيها كل القوائم سطرًا سطرًا. هي أسهل عندما نريد نقل عناصر كثيرة. | 1:10–1:35 |
 | 6 | Clic sur « Nouvel onglet · تبويب جديد », saisie « Mon mois de paie », validation | زر « Nouvel onglet » ينشئ قسمًا جديدًا في الشريط. نسميه مثلًا « Mon mois de paie ». | 1:35–1:55 |
 | 7 | Glisser « Présence », « Préparation du mois » et « Calcul de la paie » dans « Mon mois de paie » | ثم نسحب إليه التبويبات التي نستعملها كل شهر: الحضور، وتحضير الشهر، وحساب الأجور. | 1:55–2:20 |
@@ -85,7 +85,7 @@ Données fictives communes à toutes les vidéos du chapitre :
 
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
-| 1 | Menu « Ressources Humaines » › « Vue d'ensemble » › « Tableau de bord » ; incrustation du titre | في هذا الفيديو نقرأ لوحة الموارد البشرية. هي للاطلاع فقط: لا نعدل فيها أي رقم. | 0:00–0:15 |
+| 1 | Menu « Ressources Humaines » › « Aperçu » › « Tableau de bord » ; incrustation du titre | في هذا الفيديو نقرأ لوحة الموارد البشرية. هي للاطلاع فقط: لا نعدل فيها أي رقم. | 0:00–0:15 |
 | 2 | Surlignage de l'en-tête : date, « Ressources humaines », boutons « Pointage » et « Nouvel employé » | في الأعلى تاريخ اليوم، وزران سريعان: « Pointage » لفتح جدول الحضور، و« Nouvel employé » لإضافة عامل جديد. | 0:15–0:30 |
 | 3 | Zoom sur la carte « Effectif actif » et sa pastille de variation | بطاقة « Effectif actif » تعطي عدد العمال النشطين. النسبة الملونة تقارنه بالعمال الذين كانوا موظفين في نهاية الشهر الماضي، فهي تبين خاصة توظيفات هذا الشهر. | 0:30–0:55 |
 | 4 | Zoom sur la ligne « X inscrits · N contrats ouverts » et la mini-courbe | تحت الرقم: عدد كل البطاقات المسجلة، وعدد العقود المفتوحة، أي في المسودة أو النشطة أو المعلقة. | 0:55–1:10 |
@@ -209,7 +209,7 @@ Données fictives communes à toutes les vidéos du chapitre :
 |---|---|---|---|
 | 1 | Incrustation du titre « Le cycle mensuel en 5 minutes » et de la frise des étapes | في هذا الفيديو نرى دورة الأجور الشهرية من البداية إلى النهاية، خطوة بخطوة. التفاصيل موجودة في الملحق ب من الدليل. | 0:00–0:20 |
 | 2 | Personnel › « Employés » : nouvel employé ; Registre › « Contrat de travail » : contrat commençant le 01/10/2026 | الخطوة الأولى: تسجيل العمال الجدد وعقودهم. العقد يبدأ دائمًا في أول الشهر، وعقد المسودة يدخل أيضًا في الأجور. | 0:20–0:45 |
-| 3 | Temps & présence › « Congés » : congé approuvé ; Registre › « Ordres de mission » : OM enregistré ; grille avec cases en italique gris | الخطوة الثانية: العطل وأوامر المهمة. عند الموافقة عليها، تقترح الأيام تلقائيًا في جدول الحضور، لكنها لا تُحسب قبل الاعتماد. | 0:45–1:15 |
+| 3 | Présence › « Congés » : congé approuvé ; Registre › « Ordres de mission » : OM enregistré ; grille avec cases en italique gris | الخطوة الثانية: العطل وأوامر المهمة. عند الموافقة عليها، تقترح الأيام تلقائيًا في جدول الحضور، لكنها لا تُحسب قبل الاعتماد. | 0:45–1:15 |
 | 4 | Grille « Présence » : saisie de codes, point orange sur « Valider », clic « Valider », message « N valeurs validées » | الخطوة الثالثة: تسجيل الحضور ثم الضغط على « Valider ». الأجور لا تقرأ إلا الأيام المعتمدة. | 1:15–1:40 |
 | 5 | « Imports de présences » : lot « Importé, à valider », validation par une autre personne | إذا كانت لدينا ملفات حضور قديمة أو من آلة التنقيط، نستوردها هنا، ويعتمدها شخص آخر غير الذي استوردها. | 1:40–2:00 |
 | 6 | Paie › « Exceptions » : approbation d'une exception ; « Avances » : liste des avances en cours | الخطوة الرابعة: البنود الاستثنائية والتسبيقات. البند الاستثنائي يدخل الأجر فقط بعد موافقة شخص آخر، والتسبيق يُقتطع تلقائيًا كل شهر. | 2:00–2:25 |
