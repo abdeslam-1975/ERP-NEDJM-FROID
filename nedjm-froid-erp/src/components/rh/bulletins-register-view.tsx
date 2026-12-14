@@ -16,7 +16,8 @@ import { bulletinArchiveKey } from "@/lib/hr/bulletin-archive-key";
 import { printHtml } from "@/components/rh/print-frame";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
-import { RhAlert, RhChip, RhField, RhModal, RhPageHeader, RhTableWrap, bi, rhInput } from "@/components/rh/rh-ui";
+import { RhAlert, RhChip, RhField, RhModal, RhPageHeader, bi, rhInput } from "@/components/rh/rh-ui";
+import { DocumentScroll } from "@/components/ui/document-scroll";
 
 function money(n: number) {
   return new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: 2 }).format(n);
@@ -142,16 +143,11 @@ export function BulletinsRegisterView({
         </span>
       </div>
 
-      <RhTableWrap pinned>
+      <DocumentScroll className="ui-table-wrap rounded-[calc(var(--radius-2xl)+0.5rem)] border shadow-[var(--card-shadow)]">
         <table className="min-w-full text-sm">
           <thead className="sticky top-0 z-10 border-b border-border/70 bg-surface-muted text-[13px] font-bold text-foreground">
             <tr>
-              <th className="w-14 px-3.5 py-3 text-center tabular-nums">
-                <span className="flex flex-col items-center leading-tight">
-                  <span>N°</span>
-                  <span className="text-[11px] font-normal" dir="rtl">رقم</span>
-                </span>
-              </th>
+              <th className="w-14 px-3.5 py-3 text-center tabular-nums">N°</th>
               <th className="px-3.5 py-3 text-left">Période</th>
               <th className="px-3.5 py-3 text-left">Employé</th>
               <th className="px-3.5 py-3 text-left">Chantier</th>
@@ -249,7 +245,7 @@ export function BulletinsRegisterView({
             )}
           </tbody>
         </table>
-      </RhTableWrap>
+      </DocumentScroll>
 
       {viewing ? (
         <RhModal
