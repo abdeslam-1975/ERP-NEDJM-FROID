@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { CatalogItem } from "@/lib/actions/hr-catalogs";
 import {
+  listHrFicheIssues,
   listHrFilesForEmployee,
+  type HrFicheIssueRow,
   type HrFileRow,
 } from "@/lib/actions/hr-documents";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,7 @@ export function EmployeeAdminDossierDialog({
   onOpenFiche?: () => void;
 }) {
   const [files, setFiles] = useState<HrFileRow[]>([]);
+  const [issues, setIssues] = useState<HrFicheIssueRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -46,13 +49,17 @@ export function EmployeeAdminDossierDialog({
 
   function reload() {
     start(async () => {
-      const result = await listHrFilesForEmployee(employeeId);
+      const [result, history] = await Promise.all([
+        listHrFilesForEmployee(employeeId),
+        listHrFicheIssues(employeeId),
+      ]);
       if (!result.ok) {
         setError(result.error);
         return;
       }
       setError(null);
       setFiles(result.data);
+      setIssues(history.ok ? history.data : []);
     });
   }
 
@@ -123,6 +130,33 @@ export function EmployeeAdminDossierDialog({
           >
             {archive.file_name || "Ouvrir le PDF"}
           </a>
+        </div>
+      ) : null}
+
+      {issues.length ? (
+        <div className="mb-3 rounded-xl border border-border/60 px-3 py-2 text-sm">
+          <p className="font-semibold">Cartes conservées</p>
+          <ul className="mt-1 space-y-1">
+            {issues.map((issue) => (
+              <li key={issue.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {issue.reference}
+                  {issue.hired_at ? ` · ${issue.hired_at}` : ""}
+                  {issue.is_current ? " · actuelle" : " · précédente"}
+                </span>
+                {issue.file_url ? (
+                  <a
+                    className="text-brand underline"
+                    href={issue.file_url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {issue.file_name || "Ouvrir le PDF"}
+                  </a>
+                ) : null}
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 

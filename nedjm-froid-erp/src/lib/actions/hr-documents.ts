@@ -355,11 +355,14 @@ export async function deleteHrEmployeeDocument(fileId: string): Promise<ActionRe
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("hr_employee_files")
-    .select("id, storage_path")
+    .select("id, storage_path, doc_type_code")
     .eq("id", id)
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
   if (!data) return { ok: false, error: "Document introuvable." };
+  if (data.doc_type_code === "FICHE_RENSEIGNEMENTS") {
+    return { ok: false, error: "La fiche de renseignements est conservée. · بطاقة المعلومات تبقى محفوظة." };
+  }
   if (data.storage_path) {
     await supabase.storage.from(HR_DOCS_BUCKET).remove([data.storage_path]);
   }
@@ -369,13 +372,76 @@ export async function deleteHrEmployeeDocument(fileId: string): Promise<ActionRe
   return { ok: true, data: { id } };
 }
 
+export type HrFicheIssueRow = {
+  id: string;
+  reference: string;
+  hired_at: string | null;
+  file_url: string | null;
+  file_name: string | null;
+  is_current: boolean;
+  created_at: string | null;
+};
+
+/** Previous cards stay linked to their own PDF after a new card is created. */
+export async function preserveCurrentFicheIssue(
+  employeeId: string,
+): Promise<ActionResult<{ kept: boolean }>> {
+  if (!employeeId) return { ok: false, error: "Employé requis." };
+  const supabase = await createClient();
+  const { data: file, error: fileErr } = await supabase
+    .from("hr_employee_files")
+    .select("file_url, storage_path, file_name")
+    .eq("employee_id", employeeId)
+    .eq("doc_type_code", "FICHE_RENSEIGNEMENTS")
+    .maybeSingle();
+  if (fileErr) return { ok: false, error: fileErr.message };
+  if (!file?.storage_path) return { ok: true, data: { kept: false } };
+  const { error } = await supabase
+    .from("hr_fiche_issues")
+    .update({
+      file_url: file.file_url,
+      storage_path: file.storage_path,
+      file_name: file.file_name,
+    })
+    .eq("employee_id", employeeId)
+    .eq("is_current", true);
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, data: { kept: true } };
+}
+
+export async function listHrFicheIssues(
+  employeeId: string,
+): Promise<ActionResult<HrFicheIssueRow[]>> {
+  if (!employeeId) return { ok: true, data: [] };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("hr_fiche_issues")
+    .select("id, reference, hired_at, file_url, storage_path, file_name, is_current, created_at")
+    .eq("employee_id", employeeId)
+    .order("created_at", { ascending: false });
+  if (error) return { ok: false, error: error.message };
+  return {
+    ok: true,
+    data: (data ?? []).map((row) => ({
+      id: row.id as string,
+      reference: String(row.reference ?? ""),
+      hired_at: (row.hired_at as string | null) ?? null,
+      file_url: hrFileDisplayUrl(row.storage_path as string | null, row.file_url as string | null),
+      file_name: (row.file_name as string | null) ?? null,
+      is_current: Boolean(row.is_current),
+      created_at: (row.created_at as string | null) ?? null,
+    })),
+  };
+}
+
 export async function archiveEmployeeFicheRenseignements(
   employeeId: string,
   options?: { keepPreviousFile?: boolean },
 ): Promise<ActionResult<{ id: string; file_name: string; file_url: string }>> {
   try {
+    void options;
     return await withPdfTimeout(
-      archiveEmployeeFicheNow(employeeId, options),
+      archiveEmployeeFicheNow(employeeId),
       90_000,
       "Archivage de la fiche expiré.",
     );
@@ -389,7 +455,6 @@ export async function archiveEmployeeFicheRenseignements(
 
 async function archiveEmployeeFicheNow(
   employeeId: string,
-  options?: { keepPreviousFile?: boolean },
 ): Promise<ActionResult<{ id: string; file_name: string; file_url: string }>> {
   try {
     if (!employeeId) {
@@ -448,9 +513,7 @@ async function archiveEmployeeFicheNow(
       notes: "Générée automatiquement · مُنشأة تلقائياً",
     });
     if (!saved.ok) return saved;
-    if (existing?.storage_path && existing.storage_path !== path && !options?.keepPreviousFile) {
-      await supabase.storage.from(HR_DOCS_BUCKET).remove([existing.storage_path]);
-    }
+    // The previous card PDF stays in storage. A new file is added beside it.
     await supabase
       .from("hr_fiche_issues")
       .update({ file_url: fileUrl, storage_path: path, file_name: fileName })

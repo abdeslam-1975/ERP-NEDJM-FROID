@@ -5,7 +5,11 @@ import {
   type HrEmployeeFiche,
   type HrEmployeeField,
 } from "@/lib/actions/hr-employees";
-import { archiveEmployeeFicheRenseignements, listHrFilesForEmployee } from "@/lib/actions/hr-documents";
+import {
+  archiveEmployeeFicheRenseignements,
+  listHrFilesForEmployee,
+  preserveCurrentFicheIssue,
+} from "@/lib/actions/hr-documents";
 import type { CatalogItem } from "@/lib/actions/hr-catalogs";
 import { missingRequiredFields } from "@/lib/hr/employee-field-utils";
 import { employeePayloadFromValues } from "@/lib/hr/employee-payload";
@@ -152,6 +156,16 @@ export async function saveEmployeeFiche(
     } catch (error) {
       priorArchiveError = error instanceof Error ? error.message : "Échec génération PDF.";
     }
+    const before = await getHrEmployeeFiche(normalized.id);
+    if (before.ok && !(before.data.fiche_reference ?? "").trim()) {
+      const first = await assignFicheReference(
+        normalized.id,
+        (before.data.hired_at ?? "").slice(0, 10),
+        false,
+      );
+      if (!first.ok) return { ok: false, error: first.error };
+    }
+    await preserveCurrentFicheIssue(normalized.id);
     const reissued = await assignFicheReference(normalized.id, normalized.hired_at || "", true);
     if (!reissued.ok) return { ok: false, error: reissued.error };
   }
@@ -194,7 +208,7 @@ export async function saveEmployeeFiche(
   let info = "Fiche enregistrée.";
   try {
     const archived = await archiveEmployeeFicheRenseignements(result.data.id, {
-      keepPreviousFile: Boolean(options?.newEntry),
+      keepPreviousFile: true,
     });
     info = archived.ok
       ? `Fiche enregistrée. PDF : ${archived.data.file_name}`
