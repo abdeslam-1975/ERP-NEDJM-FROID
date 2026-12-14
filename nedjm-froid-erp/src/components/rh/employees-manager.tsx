@@ -70,7 +70,7 @@ import { DEFAULT_FICHE_SETTINGS, type HrFicheSettings } from "@/lib/hr/fiche-set
 import { ficheSearchNotice } from "@/lib/hr/employee-fiche-search";
 import type { ExistingEmployee } from "@/lib/hr/employee-import";
 import { mergeAffectationCatalog } from "@/lib/hr/affectation-options";
-import { compareByName, sortEmployees } from "@/lib/hr/employee-order";
+import { sortEmployees } from "@/lib/hr/employee-order";
 import {
   assessFicheCompletion,
   COMPLETION_LABELS,
@@ -362,17 +362,7 @@ export function EmployeesManager({
     initialText: urlQuery,
   });
   const registerSorted = useMemo(
-    () =>
-      [...(registerRows ?? [])].sort((a, b) => {
-        const byName = compareByName(
-          { last_name: a.lastName, first_name: a.firstName },
-          { last_name: b.lastName, first_name: b.firstName },
-        );
-        if (byName) return byName;
-        const byMatricule = a.matricule.localeCompare(b.matricule, "fr", { numeric: true });
-        if (byMatricule) return byMatricule;
-        return b.hiredAt.localeCompare(a.hiredAt) || b.lineNo - a.lineNo;
-      }),
+    () => [...(registerRows ?? [])].sort((a, b) => b.hiredAt.localeCompare(a.hiredAt) || b.lineNo - a.lineNo),
     [registerRows],
   );
   const registerBase = useMemo(
