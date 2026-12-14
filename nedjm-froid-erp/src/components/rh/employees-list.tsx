@@ -75,18 +75,24 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-export function EmployeeViewSwitch({ value, onChange }: { value: EmployeeView; onChange: (v: EmployeeView) => void }) {
-  return (
-    <Segmented
-      value={value}
-      onChange={onChange}
-      options={[
-        { value: "list", label: <List className="h-4 w-4" aria-hidden />, title: "Liste" },
-        { value: "cards", label: <LayoutGrid className="h-4 w-4" aria-hidden />, title: "Cartes" },
-        { value: "table", label: <Table2 className="h-4 w-4" aria-hidden />, title: "Tableau complet (toutes les colonnes)" },
-      ]}
-    />
-  );
+export function EmployeeViewSwitch({
+  value,
+  onChange,
+  allowCards = true,
+}: {
+  value: EmployeeView;
+  onChange: (v: EmployeeView) => void;
+  /** Employee cards live in Documents. Personnel keeps the list and the full table. */
+  allowCards?: boolean;
+}) {
+  const options = [
+    { value: "list" as const, label: <List className="h-4 w-4" aria-hidden />, title: "Liste" },
+    ...(allowCards
+      ? [{ value: "cards" as const, label: <LayoutGrid className="h-4 w-4" aria-hidden />, title: "Cartes" }]
+      : []),
+    { value: "table" as const, label: <Table2 className="h-4 w-4" aria-hidden />, title: "Tableau complet (toutes les colonnes)" },
+  ];
+  return <Segmented value={value === "cards" && !allowCards ? "list" : value} onChange={onChange} options={options} />;
 }
 
 function RegisterPanel({
@@ -209,6 +215,7 @@ export function EmployeesList({
   registerRows,
   registerTotal,
   onOpenRegister,
+  allowCards = true,
 }: {
   rows: HrEmployeeFiche[];
   assignments: EmployeeAssignment[];
@@ -231,6 +238,8 @@ export function EmployeesList({
   registerRows?: WorkerRegisterRow[];
   registerTotal?: number;
   onOpenRegister?: (row: WorkerRegisterRow) => void;
+  /** Hides the card grid. Personnel leaves the fiches to Documents. */
+  allowCards?: boolean;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [site, setSite] = useState<string | null>(null);
@@ -335,7 +344,7 @@ export function EmployeesList({
           </div>
         )}
         <div className="ml-auto">
-          <EmployeeViewSwitch value={view} onChange={onViewChange} />
+          <EmployeeViewSwitch value={view} onChange={onViewChange} allowCards={allowCards} />
         </div>
       </div>
 
@@ -378,7 +387,7 @@ export function EmployeesList({
         <RegisterPanel
           rows={registerRows}
           total={registerTotal ?? registerRows.length}
-          view={view}
+          view={view === "cards" && !allowCards ? "list" : view}
           onOpen={onOpenRegister}
         />
       ) : !filtered.length ? (
