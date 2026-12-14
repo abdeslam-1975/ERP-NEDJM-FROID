@@ -1186,7 +1186,6 @@ export function EmployeesManager({
         <EmployeeImportDialog
           fields={fields}
           catalogs={ficheCatalogs}
-          existing={existingIds}
           onClose={() => setImportOpen(false)}
           onImported={refreshRows}
         />

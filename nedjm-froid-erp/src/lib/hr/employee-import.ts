@@ -255,6 +255,46 @@ export type ExistingEmployee = {
   hired_at?: string | null;
 };
 
+function foldedName(value: string | null | undefined): string {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function day(value: string | null | undefined): string {
+  return (value ?? "").slice(0, 10);
+}
+
+/**
+ * The matricule already belongs to this person: same name, same hire date, same birth date.
+ * A second import must update that card, not park it under a temporary number.
+ */
+export function sameImportedPerson(
+  holder: {
+    last_name?: string | null;
+    first_name?: string | null;
+    birth_date?: string | null;
+    hired_at?: string | null;
+  },
+  incoming: {
+    last_name?: string | null;
+    first_name?: string | null;
+    birth_date?: string | null;
+    hired_at?: string | null;
+  },
+): boolean {
+  const last = foldedName(holder.last_name);
+  const first = foldedName(holder.first_name);
+  if (!last || !first) return false;
+  if (last !== foldedName(incoming.last_name) || first !== foldedName(incoming.first_name)) return false;
+  const hired = day(holder.hired_at);
+  if (!hired || hired !== day(incoming.hired_at)) return false;
+  return day(holder.birth_date) === day(incoming.birth_date);
+}
+
 /** Rows of the old base turned into fiche values, with what blocks or alters each one. */
 export function buildImportRows(input: {
   matrix: string[][];

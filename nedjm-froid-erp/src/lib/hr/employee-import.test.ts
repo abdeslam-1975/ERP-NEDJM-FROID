@@ -6,6 +6,7 @@ import {
   buildImportRows,
   findHeaderRow,
   guessMapping,
+  sameImportedPerson,
   toIsoDate,
 } from "@/lib/hr/employee-import";
 import { nextMatriculeForHire, reportEmployeeTable } from "@/lib/hr/employee-matricule";
@@ -487,5 +488,34 @@ describe("file reading", () => {
     expect(cellText(799999000012345)).toBe("799999000012345");
     expect(cellText({ formula: "A1", result: 12 })).toBe("12");
     expect(cellText({ richText: [{ text: "BEN" }, { text: "ALI" }] })).toBe("BENALI");
+  });
+});
+
+describe("sameImportedPerson", () => {
+  const holder = {
+    last_name: "Barkat",
+    first_name: "Yacine",
+    birth_date: "1990-01-02",
+    hired_at: "2013-04-01",
+  };
+
+  it("recognises the same person despite accents and case", () => {
+    expect(
+      sameImportedPerson(holder, {
+        last_name: "BARKAT",
+        first_name: "YACINE",
+        birth_date: "1990-01-02",
+        hired_at: "2013-04-01T00:00:00",
+      }),
+    ).toBe(true);
+  });
+
+  it("refuses a different birth date or a different hire date", () => {
+    expect(sameImportedPerson(holder, { ...holder, birth_date: "1990-01-03" })).toBe(false);
+    expect(sameImportedPerson(holder, { ...holder, hired_at: "2014-04-01" })).toBe(false);
+  });
+
+  it("refuses an empty name", () => {
+    expect(sameImportedPerson({ ...holder, last_name: " " }, holder)).toBe(false);
   });
 });

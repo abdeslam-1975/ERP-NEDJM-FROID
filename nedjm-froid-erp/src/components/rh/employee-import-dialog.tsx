@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CircleCheck, FileSpreadsheet, TriangleAlert, Upload } from "lucide-react";
 import type { CatalogItem } from "@/lib/actions/hr-catalogs";
-import type { HrEmployeeField } from "@/lib/actions/hr-employees";
+import { listHrEmployeeRows, type HrEmployeeField } from "@/lib/actions/hr-employees";
 import {
   importEmployeeRows,
   readEmployeeImportFile,
@@ -50,13 +50,11 @@ type Step = "file" | "preview" | "running" | "done";
 export function EmployeeImportDialog({
   fields,
   catalogs,
-  existing,
   onClose,
   onImported,
 }: {
   fields: HrEmployeeField[];
   catalogs: CatalogItem[];
-  existing: ExistingEmployee[];
   onClose: () => void;
   onImported: () => void;
 }) {
@@ -72,7 +70,34 @@ export function EmployeeImportDialog({
   const [fixes, setFixes] = useState<Record<number, string>>({});
   const [statusFilter, setStatusFilter] = useState<ImportRowStatus | null>(null);
   const [pending, start] = useTransition();
+  const [directory, setDirectory] = useState<ExistingEmployee[] | null>(null);
   const reportRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    listHrEmployeeRows({ picker: true }).then((result) => {
+      if (cancelled) return;
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setDirectory(
+        result.data.map((row) => ({
+          id: row.id,
+          matricule: row.matricule,
+          nin: row.nin,
+          nss: row.nss,
+          last_name: row.last_name,
+          first_name: row.first_name,
+          birth_date: row.birth_date,
+          hired_at: row.hired_at,
+        })),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const targets = useMemo(() => importTargets(fields), [fields]);
   const width = useMemo(
@@ -82,9 +107,9 @@ export function EmployeeImportDialog({
   const rows = useMemo(
     () =>
       matrix.length
-        ? buildImportRows({ matrix, headerRow, mapping, fields, catalogs, existing, links, fixes })
+        ? buildImportRows({ matrix, headerRow, mapping, fields, catalogs, existing: directory ?? [], links, fixes })
         : [],
-    [matrix, headerRow, mapping, fields, catalogs, existing, links, fixes],
+    [matrix, headerRow, mapping, fields, catalogs, directory, links, fixes],
   );
   const counts = useMemo(() => {
     const c = { ...EMPTY_COUNTS };
@@ -228,7 +253,7 @@ export function EmployeeImportDialog({
             <Button variant="secondary" onClick={onClose}>
               Annuler
             </Button>
-            <Button disabled={!file || pending} onClick={read}>
+            <Button disabled={!file || pending || !directory} onClick={read}>
               <FileSpreadsheet aria-hidden />
               {pending ? "Lecture…" : "Lire le fichier"}
             </Button>
@@ -238,7 +263,7 @@ export function EmployeeImportDialog({
             <Button variant="secondary" onClick={() => setStep("file")}>
               Retour
             </Button>
-            <Button disabled={!ready.length || pending} onClick={run}>
+            <Button disabled={!ready.length || pending || !directory} onClick={run}>
               <Upload aria-hidden />
               Importer {ready.length} ligne{ready.length > 1 ? "s" : ""}
             </Button>
@@ -263,6 +288,9 @@ export function EmployeeImportDialog({
               Une ligne par employé, avec une ligne d&apos;en-tête (Matricule, Nom, Prénom…). Depuis Google Sheets :
               Fichier → Télécharger → Microsoft Excel (.xlsx).
             </span>
+            {directory ? null : (
+              <span className="text-sm text-foreground/55">Chargement de tous les employés pour reconnaître les cartes déjà présentes…</span>
+            )}
             <input
               type="file"
               accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

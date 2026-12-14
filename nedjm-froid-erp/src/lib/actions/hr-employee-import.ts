@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { createClient } from "@/lib/supabase/server";
 import { matriculeKey } from "@/lib/hr/contract-import";
+import { sameImportedPerson } from "@/lib/hr/employee-import";
 import { archiveEmployeeFicheRenseignements } from "@/lib/actions/hr-documents";
 import {
   getHrEmployeeFiche,
@@ -59,6 +60,33 @@ export type EmployeeImportResult = {
   note?: string;
 };
 
+type MatriculeHolder = {
+  id: string;
+  matricule: string;
+  last_name: string;
+  first_name: string;
+  birth_date: string | null;
+  hired_at: string | null;
+};
+
+async function findMatriculeHolder(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  matricule: string,
+  exceptId?: string,
+): Promise<{ holder: MatriculeHolder | null } | { error: string }> {
+  const { data, error } = await supabase
+    .from("hr_employees")
+    .select("id, matricule, last_name, first_name, birth_date, hired_at")
+    .in("matricule", matriculeVariants(matricule))
+    .limit(5);
+  if (error) return { error: error.message };
+  const holder =
+    ((data ?? []) as MatriculeHolder[]).find(
+      (item) => item.id !== exceptId && matriculeKey(item.matricule) === matriculeKey(matricule),
+    ) ?? null;
+  return { holder };
+}
+
 function matriculeVariants(value: string): string[] {
   const compact = value.toUpperCase().replace(/\s+/g, "");
   const parts = /^(0*\d+)\/(\d{2})$/.exec(compact);
@@ -87,8 +115,17 @@ export async function importEmployeeRows(input: unknown): Promise<ActionResult<E
     const values = { ...row.values };
     let previous: Record<string, string> | null = null;
     let parked: { id: string; matricule: string } | null = null;
-    if (row.employeeId) {
-      const current = await getHrEmployeeFiche(row.employeeId);
+    let employeeId = row.employeeId;
+    if (!employeeId && values.matricule?.trim()) {
+      const found = await findMatriculeHolder(supabase, values.matricule.trim());
+      if ("error" in found) {
+        results.push({ line: row.line, ok: false, error: found.error });
+        continue;
+      }
+      if (found.holder && sameImportedPerson(found.holder, values)) employeeId = found.holder.id;
+    }
+    if (employeeId) {
+      const current = await getHrEmployeeFiche(employeeId);
       if (!current.ok) {
         results.push({ line: row.line, ok: false, error: current.error });
         continue;
@@ -105,21 +142,24 @@ export async function importEmployeeRows(input: unknown): Promise<ActionResult<E
         }
         previous[key] = value;
       }
-      previous.id = row.employeeId;
+      previous.id = employeeId;
       const incomingMat = (values.matricule ?? "").trim();
       const currentMat = current.data.matricule;
       if (incomingMat && matriculeKey(incomingMat) !== matriculeKey(currentMat)) {
-        const { data: holders, error: holdError } = await supabase
-          .from("hr_employees")
-          .select("id, matricule")
-          .in("matricule", matriculeVariants(incomingMat))
-          .neq("id", row.employeeId)
-          .limit(5);
-        if (holdError) {
-          results.push({ line: row.line, ok: false, error: holdError.message });
+        const found = await findMatriculeHolder(supabase, incomingMat, employeeId);
+        if ("error" in found) {
+          results.push({ line: row.line, ok: false, error: found.error });
           continue;
         }
-        const holder = (holders ?? []).find((item) => matriculeKey(item.matricule) === matriculeKey(incomingMat));
+        const holder = found.holder;
+        if (holder && sameImportedPerson(holder, values)) {
+          results.push({
+            line: row.line,
+            ok: false,
+            error: `Le matricule ${incomingMat} est déjà porté par la même personne. Aucune carte en double.`,
+          });
+          continue;
+        }
         if (holder) {
           const temporary = `~${holder.id}`;
           const { error: parkError } = await supabase.from("hr_employees").update({ matricule: temporary }).eq("id", holder.id);
@@ -147,18 +187,22 @@ export async function importEmployeeRows(input: unknown): Promise<ActionResult<E
         values.matricule = next;
         pool.push(next);
       } else {
-        // Same file number on two people: free the holder so this line can be created too.
+        // Same file number on two different people: free the holder so this line can be created too.
         const incomingMat = values.matricule.trim();
-        const { data: holders, error: holdError } = await supabase
-          .from("hr_employees")
-          .select("id, matricule")
-          .in("matricule", matriculeVariants(incomingMat))
-          .limit(5);
-        if (holdError) {
-          results.push({ line: row.line, ok: false, error: holdError.message });
+        const found = await findMatriculeHolder(supabase, incomingMat);
+        if ("error" in found) {
+          results.push({ line: row.line, ok: false, error: found.error });
           continue;
         }
-        const holder = (holders ?? []).find((item) => matriculeKey(item.matricule) === matriculeKey(incomingMat));
+        const holder = found.holder;
+        if (holder && sameImportedPerson(holder, values)) {
+          results.push({
+            line: row.line,
+            ok: false,
+            error: `Le matricule ${incomingMat} est déjà porté par la même personne. Aucune carte en double.`,
+          });
+          continue;
+        }
         if (holder) {
           const temporary = `~${holder.id}`;
           const { error: parkError } = await supabase.from("hr_employees").update({ matricule: temporary }).eq("id", holder.id);
@@ -198,7 +242,7 @@ export async function importEmployeeRows(input: unknown): Promise<ActionResult<E
           : `Fiche mise à jour. PDF non archivé : ${archived.error}`;
       }
     } else if (parked) {
-      // Keep the previous holder on a temporary matricule so both people exist; review later.
+      // Two different people share the number. The previous holder keeps a temporary matricule for review.
       note = `Matricule ${values.matricule} repris. L'autre fiche est passée en ~${parked.id} ; à contrôler dans le rapport.`;
     }
     results.push({ line: row.line, ok: true, matricule: values.matricule, id: saved.data.id, note });
