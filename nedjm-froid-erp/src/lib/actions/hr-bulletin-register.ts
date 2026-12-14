@@ -6,7 +6,9 @@ import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { createClient } from "@/lib/supabase/server";
 import { decideDecision } from "@/lib/actions/decisions";
 import { listPayrollSlips, loadPayrollIrgScales, requestPayrollCalculation } from "@/lib/actions/hr-ops";
-import { PAYROLL_CONTRACT_STATUSES, contractPayableInPeriod } from "@/lib/hr/payroll-calc";
+import { PAYROLL_CONTRACT_STATUSES, contractPayrollRole } from "@/lib/hr/payroll-calc";
+import { payslipPurposeSchema } from "@/lib/validations/hr";
+import { snapshotReviewOnly } from "@/lib/hr/legal-vars-as-of";
 import { normalizeRunStatus } from "@/lib/hr/payroll-run-status";
 import { loadPayrollBulletinContext } from "@/lib/actions/hr-bulletin";
 import { renderBulletinHtml, slipToBulletin } from "@/components/rh/bulletin-print";
@@ -28,6 +30,7 @@ export type PayslipRegisterRow = {
   days_paid: number;
   net_payable: number;
   status_code: string;
+  review_only: boolean;
 };
 
 type One<T> = T | T[] | null;
@@ -39,7 +42,7 @@ export async function listPayslipRegister(): Promise<ActionResult<PayslipRegiste
   const { data, error } = await supabase
     .from("hr_payroll_slips")
     .select(
-      "id, employee_id, days_paid, net_payable, status_code, run:hr_payroll_runs ( period_year, period_month, site:ref_sites ( name_fr ) ), employee:hr_employees ( matricule, last_name, first_name )",
+      "id, employee_id, days_paid, net_payable, status_code, legal_snapshot, run:hr_payroll_runs ( period_year, period_month, site:ref_sites ( name_fr ) ), employee:hr_employees ( matricule, last_name, first_name )",
     )
     .limit(5000);
   if (error) return { ok: false, error: error.message };
@@ -57,6 +60,7 @@ export async function listPayslipRegister(): Promise<ActionResult<PayslipRegiste
       days_paid: Number(row.days_paid ?? 0),
       net_payable: Number(row.net_payable ?? 0),
       status_code: row.status_code,
+      review_only: snapshotReviewOnly(row.legal_snapshot),
     };
   });
   rows.sort(
@@ -110,6 +114,8 @@ const employeePeriodSchema = z.object({
   employee_id: z.string().uuid(),
   year: z.number().int().min(2000).max(2100),
   month: z.number().int().min(1).max(12),
+  /** Review: this employee's slip is not paid. Payment: it can be paid. */
+  purpose: payslipPurposeSchema,
   /** Recalculate a draft payslip even when no input change was recorded (calculation rules changed). */
   force: z.boolean().optional(),
 });
@@ -131,7 +137,7 @@ const label = (year: number, month: number) => `${String(month).padStart(2, "0")
 async function employeeSlip(supabase: Awaited<ReturnType<typeof createClient>>, employeeId: string, year: number, month: number) {
   const { data, error } = await supabase
     .from("hr_payroll_slips")
-    .select("id, status_code, run_id, run:hr_payroll_runs!inner ( status_code, site_id, period_year, period_month )")
+    .select("id, status_code, legal_snapshot, run_id, run:hr_payroll_runs!inner ( status_code, site_id, period_year, period_month )")
     .eq("employee_id", employeeId)
     .eq("run.period_year", year)
     .eq("run.period_month", month)
@@ -143,6 +149,7 @@ async function employeeSlip(supabase: Awaited<ReturnType<typeof createClient>>, 
   return {
     id: data.id,
     status_code: String(data.status_code),
+    legal_snapshot: data.legal_snapshot,
     run_id: String(data.run_id),
     run_status: run?.status_code,
     run_site: run?.site_id ?? null,
@@ -170,7 +177,8 @@ async function draftIsStale(supabase: Awaited<ReturnType<typeof createClient>>, 
 export async function requestEmployeeBulletin(input: unknown): Promise<ActionResult<EmployeeBulletinStep>> {
   const parsed = employeePeriodSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Choisissez l'employé, le mois et l'année." };
-  const { employee_id, year, month, force } = parsed.data;
+  const { employee_id, year, month, force, purpose } = parsed.data;
+  const samePurpose = (snapshot: unknown) => snapshotReviewOnly(snapshot) === (purpose === "review");
   const ws = await getWorkspaceProfile();
   if (!ws) return { ok: false, error: "Session requise." };
   const supabase = await createClient();
@@ -184,11 +192,27 @@ export async function requestEmployeeBulletin(input: unknown): Promise<ActionRes
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Lecture des bulletins impossible." };
   }
-  if (existing && !stale) {
+  if (existing && normalizeRunStatus(existing.run_status) !== "DRAFT") {
+    if (!samePurpose(existing.legal_snapshot)) {
+      return {
+        ok: false,
+        error:
+          "Paie validée ou clôturée : le choix revue ou paiement ne peut plus changer. · الأجور معتمدة: لا يمكن تغيير المراجعة أو الصرف.",
+      };
+    }
+    return { ok: true, data: { kind: "slip", slip_id: existing.id, status_code: existing.status_code } };
+  }
+  if (existing && !stale && force !== true && samePurpose(existing.legal_snapshot)) {
     return { ok: true, data: { kind: "slip", slip_id: existing.id, status_code: existing.status_code } };
   }
   if (existing) {
-    const requested = await requestPayrollCalculation({ period_year: year, period_month: month, site_id: existing.run_site });
+    const requested = await requestPayrollCalculation({
+      period_year: year,
+      period_month: month,
+      site_id: existing.run_site,
+      purpose,
+      employee_id,
+    });
     if (!requested.ok) return requested;
     return {
       ok: true,
@@ -211,12 +235,12 @@ export async function requestEmployeeBulletin(input: unknown): Promise<ActionRes
     .eq("affectation_principale", true)
     .in("status", [...PAYROLL_CONTRACT_STATUSES, "ENDED"]);
   if (cErr) return { ok: false, error: cErr.message };
-  const payable = (contracts ?? []).some(
+  const covered = (contracts ?? []).some(
     (c) =>
       c.contract_type_code !== "INTERIM" &&
-      contractPayableInPeriod({ status: c.status, start_date: c.start_date, end_date: c.end_date }, start, end),
+      contractPayrollRole({ status: c.status, start_date: c.start_date, end_date: c.end_date }, start, end) !== null,
   );
-  if (!payable) {
+  if (!covered) {
     return {
       ok: false,
       error: `Aucun contrat de travail payable en ${label(year, month)} pour cet employé : enregistrez d'abord son contrat.`,
@@ -248,7 +272,13 @@ export async function requestEmployeeBulletin(input: unknown): Promise<ActionRes
     };
   }
 
-  const requested = await requestPayrollCalculation({ period_year: year, period_month: month, site_id: null });
+  const requested = await requestPayrollCalculation({
+    period_year: year,
+    period_month: month,
+    site_id: null,
+    purpose,
+    employee_id,
+  });
   if (!requested.ok) return requested;
   return {
     ok: true,
@@ -277,6 +307,12 @@ export async function decideEmployeeBulletin(input: unknown): Promise<ActionResu
   if (error) return { ok: false, error: error.message };
   if (!d || (d.type_code !== "D4" && d.type_code !== "D3")) return { ok: false, error: "Décision introuvable." };
   if (d.status === "PENDING") {
+    const { error: purposeErr } = await supabase.rpc("hr_payroll_set_slip_purpose", {
+      p_decision: p.decision_id,
+      p_purpose: p.purpose,
+      p_employee: p.employee_id,
+    });
+    if (purposeErr) return { ok: false, error: purposeErr.message };
     const decided = await decideDecision({
       id: p.decision_id,
       option: d.type_code === "D4" ? "GENERATE" : "RECALCULATE",

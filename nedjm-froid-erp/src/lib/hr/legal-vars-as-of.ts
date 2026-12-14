@@ -23,6 +23,8 @@ export type PayrollLegalSnapshot = {
   } | null;
   /** Versions and decisions behind the slip (absent before lot 2). */
   trace?: PayrollSlipTrace | null;
+  /** Closed-contract month before the final one: the slip is produced and is not paid. */
+  review_only?: boolean;
 };
 
 export const RULE_TRACE_FAMILIES = ["LEGAL_VAR", "CNAS_RATES", "IRG_BAREME", "IRG_RULES", "IRG_ZONE_SCOPE"] as const;
@@ -175,5 +177,10 @@ export function parseLegalSnapshot(raw: unknown): PayrollLegalSnapshot | null {
     compliance: parseSnapshotCompliance(r.compliance),
     assignment: parseAssignment(r.assignment),
     trace: parseSlipTrace(r.trace),
+    ...(r.review_only === true ? { review_only: true as const } : {}),
   };
+}
+
+export function snapshotReviewOnly(raw: unknown) {
+  return parseLegalSnapshot(raw)?.review_only === true;
 }

@@ -58,6 +58,7 @@ export type TransferPreview = {
   total: number;
   skippedDraft: number;
   skippedBatched: number;
+  skippedReview: number;
   period_nature: "EXTERNAL" | "OPERATIONAL";
   /** Slips the database refuses without a D9 decision (reprise, already paid, external payment). */
   blocked: BlockedTransferLine[];

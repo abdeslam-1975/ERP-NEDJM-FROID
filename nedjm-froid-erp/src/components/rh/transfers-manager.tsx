@@ -456,6 +456,11 @@ export function TransfersManager({
               {preview.lines.length} virement(s) · {money(preview.total)} DA
             </span>
             {preview.skippedDraft ? <RhChip tone="warning">{preview.skippedDraft} bulletin(s) brouillon exclus</RhChip> : null}
+            {preview.skippedReview ? (
+              <RhChip tone="warning">
+                {preview.skippedReview} {bi("revue uniquement, non viré", "للمراجعة فقط، بلا تحويل")}
+              </RhChip>
+            ) : null}
             {preview.skippedBatched ? <RhChip>{preview.skippedBatched} déjà dans un lot</RhChip> : null}
             {preview.issues.length ? <RhChip tone="danger">{preview.issues.length} compte(s) à corriger</RhChip> : null}
             <div className="ml-auto">

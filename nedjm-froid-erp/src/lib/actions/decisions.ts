@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { executePayrollDecision, executePayrollSimulation } from "@/lib/actions/hr-ops";
 import { loadComplianceContext } from "@/lib/hr/compliance-load";
+import { payslipPurposeLabel } from "@/lib/hr/payroll-calc";
 import {
   DECISION_TYPE_CODES,
   assignmentZoneNotice,
@@ -124,6 +125,8 @@ export type DecisionDetail = DecisionListRow & {
   slip_count: number | null;
   /** D4: validated attendance entries of the month at request time. */
   attendance_days: number | null;
+  /** D3 / D4: review (unpaid) or payment, as chosen when the payslip was requested. */
+  payslip_purpose: "review" | "payment" | "mixed" | null;
   whole_run: boolean;
   changes: DecisionChange[];
   chosen_option: string | null;
@@ -398,6 +401,7 @@ export async function getDecision(id: string): Promise<ActionResult<DecisionDeta
       period_nature: typeof ctx.period_nature === "string" ? ctx.period_nature : null,
       slip_count: num(ctx.slip_count),
       attendance_days: num(ctx.attendance_days),
+      payslip_purpose: payslipPurposeLabel(scope),
       whole_run: scope.whole_run === true,
       changes,
       chosen_option: raw.chosen_option,

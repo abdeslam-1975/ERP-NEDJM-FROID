@@ -112,6 +112,7 @@ export function PayrollPreparationManager({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [purpose, setPurpose] = useState<"review" | "payment">("payment");
   const checks = preparationChecks(p);
   const path = generationPath(p);
   const legacy = legacyRuleCount(p.legacy);
@@ -128,7 +129,7 @@ export function PayrollPreparationManager({
   function request() {
     setError(null);
     start(async () => {
-      const input = { period_year: year, period_month: month, site_id: siteId };
+      const input = { period_year: year, period_month: month, site_id: siteId, purpose };
       const r = path.kind === "D1" ? await requestUnapprovedRulesDecision(input) : await requestPayrollCalculation(input);
       if (!r.ok) {
         setError(r.error);
@@ -184,9 +185,26 @@ export function PayrollPreparationManager({
       <RhAlert tone={path.kind === "D4" ? "success" : path.kind === "D1" ? "danger" : "info"}>{path.message}</RhAlert>
       {error ? <RhAlert>{error}</RhAlert> : null}
       {p.can.request && (path.kind === "D1" || path.kind === "D4") ? (
-        <div>
+        <div className="flex flex-wrap items-end gap-3">
+          {path.kind === "D4" ? (
+            <label className="text-sm">
+              Bulletin · الكشف
+              <select
+                className={rhInput}
+                value={purpose}
+                onChange={(e) => setPurpose(e.target.value === "review" ? "review" : "payment")}
+              >
+                <option value="payment">Pour paiement · للصرف</option>
+                <option value="review">Pour revue — non payable · للمراجعة</option>
+              </select>
+            </label>
+          ) : null}
           <Button disabled={pending} onClick={request}>
-            {path.kind === "D1" ? "Demander la décision D1" : "Demander la génération (D4)"}
+            {path.kind === "D1"
+              ? "Demander la décision D1"
+              : purpose === "review"
+                ? "Demander la génération — revue · للمراجعة"
+                : "Demander la génération — paiement · للصرف"}
           </Button>
         </div>
       ) : null}

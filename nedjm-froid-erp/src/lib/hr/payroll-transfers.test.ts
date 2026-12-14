@@ -48,6 +48,7 @@ describe("selectTransferLines", () => {
         slip({ id: "d", matricule: "004", account_key: null }),
         slip({ id: "e", matricule: "005", payment_mode_code: "BANK" }),
         slip({ id: "f", matricule: "006", net_payable: 0 }),
+        slip({ id: "g", matricule: "007", review_only: true }),
       ],
       "CCP",
       new Set(["c"]),
@@ -55,6 +56,7 @@ describe("selectTransferLines", () => {
     expect(res.lines.map((l) => l.slip_id)).toEqual(["a"]);
     expect(res.skippedDraft).toBe(1);
     expect(res.skippedBatched).toBe(1);
+    expect(res.skippedReview).toBe(1);
     expect(res.issues).toHaveLength(1);
     expect(res.total).toBe(45000.5);
   });

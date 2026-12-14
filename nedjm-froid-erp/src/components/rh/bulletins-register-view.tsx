@@ -16,7 +16,7 @@ import { bulletinArchiveKey } from "@/lib/hr/bulletin-archive-key";
 import { printHtml } from "@/components/rh/print-frame";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
-import { RhAlert, RhChip, RhField, RhModal, RhPageHeader, RhTableWrap, rhInput } from "@/components/rh/rh-ui";
+import { RhAlert, RhChip, RhField, RhModal, RhPageHeader, RhTableWrap, bi, rhInput } from "@/components/rh/rh-ui";
 
 const PAGE = 50;
 
@@ -59,15 +59,23 @@ export function BulletinsRegisterView({
     if (row.status_code !== "DRAFT") return withHtml(row, then);
     setError(null);
     start(async () => {
+      const purpose = row.review_only ? "review" : "payment";
       const r = await requestEmployeeBulletin({
         employee_id: row.employee_id,
         year: row.period_year,
         month: row.period_month,
+        purpose,
         force,
       });
       if (!r.ok) return setError(r.error);
       if (r.data.kind === "decision") {
-        setCreating({ employeeId: row.employee_id, year: row.period_year, month: row.period_month, decision: r.data });
+        setCreating({
+          employeeId: row.employee_id,
+          year: row.period_year,
+          month: row.period_month,
+          decision: r.data,
+          purpose,
+        });
         return;
       }
       const html = await getPayslipBulletinHtml({ slip_id: r.data.slip_id, year: row.period_year, month: row.period_month });
@@ -177,6 +185,11 @@ export function BulletinsRegisterView({
                     </td>
                     <td className="px-3.5 py-3 font-semibold text-foreground">
                       <span className="font-mono text-[13px] font-medium">{r.matricule}</span> {r.employee_name}
+                      {r.review_only ? (
+                        <span className="mt-1 block">
+                          <RhChip tone="warning">Revue uniquement</RhChip>
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-3.5 py-3 font-medium text-foreground">{r.site_name || "—"}</td>
                     <td className="px-3.5 py-3 text-right font-semibold tabular-nums text-foreground">{r.days_paid}</td>
@@ -317,7 +330,13 @@ const DECISION_TEXT: Record<"D1" | "D3" | "D4", string> = {
 
 type DecisionStep = Extract<EmployeeBulletinStep, { kind: "decision" }>;
 
-type BulletinDialogInitial = { employeeId: string; year: number; month: number; decision: DecisionStep };
+type BulletinDialogInitial = {
+  employeeId: string;
+  year: number;
+  month: number;
+  decision: DecisionStep;
+  purpose: "review" | "payment";
+};
 
 function justificationFor(year: number, month: number, employee: BulletinEmployee | undefined) {
   return employee ? `Bulletin de paie ${periodLabel(year, month)} de ${employee.matricule} ${employee.name}.` : "";
@@ -343,6 +362,7 @@ function NewBulletinDialog({
   const [justification, setJustification] = useState(() =>
     initial ? justificationFor(initial.year, initial.month, employees.find((e) => e.id === initial.employeeId)) : "",
   );
+  const [purpose, setPurpose] = useState<"review" | "payment">(initial?.purpose ?? "payment");
   const [pending, start] = useTransition();
   const employee = employees.find((e) => e.id === employeeId);
   const staleSlipId = decision?.stale_slip_id;
@@ -356,7 +376,7 @@ function NewBulletinDialog({
     if (!employee) return;
     setError(null);
     start(async () => {
-      const r = await requestEmployeeBulletin({ employee_id: employee.id, year, month });
+      const r = await requestEmployeeBulletin({ employee_id: employee.id, year, month, purpose });
       if (!r.ok) return setError(r.error);
       if (r.data.kind === "slip") return onReady({ slip_id: r.data.slip_id, year, month, employee });
       setDecision(r.data);
@@ -372,6 +392,7 @@ function NewBulletinDialog({
         employee_id: employee.id,
         year,
         month,
+        purpose,
         decision_id: decision.decision_id,
         justification,
       });
@@ -444,6 +465,20 @@ function NewBulletinDialog({
             ) : null}
           </>
         ) : null}
+        <RhField label={bi("Ce bulletin", "هذا الكشف")}>
+          <select
+            className={rhInput}
+            value={purpose}
+            disabled={pending}
+            onChange={(e) => {
+              setPurpose(e.target.value === "review" ? "review" : "payment");
+              setDecision(null);
+            }}
+          >
+            <option value="payment">{bi("Pour paiement", "للصرف")}</option>
+            <option value="review">{bi("Pour revue — non payable", "للمراجعة — غير قابل للصرف")}</option>
+          </select>
+        </RhField>
         <RhField label="Employé">
           <Combobox
             options={options}
@@ -490,8 +525,8 @@ function NewBulletinDialog({
           </RhField>
         </div>
         <p className="text-xs text-foreground/60">
-          Un bulletin déjà établi s&apos;affiche directement. Sinon la paie du mois est générée (ou recalculée si elle
-          est en brouillon) pour tous les chantiers, après décision. Une paie validée ou clôturée ne se recalcule pas.
+          Le choix vaut pour ce salarié. Un bulletin déjà établi avec le même choix s&apos;affiche directement. Un
+          autre choix recalcule son brouillon. Une paie validée ou clôturée ne change plus.
         </p>
       </div>
     </RhModal>
