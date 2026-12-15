@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore, useTransition } from "react";
 import { warmInTurn, warmRoute } from "@/components/layout/warm-route";
 import { motion } from "motion/react";
 import { useTheme } from "next-themes";
 import {
   Banknote,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   FilePenLine,
   FileText,
   HardHat,
@@ -57,12 +59,23 @@ export function NavIcon({ name }: { name: UiIcon }) {
 
 const COLLAPSED_KEY = "nf-sidebar-collapsed";
 const COLLAPSED_EVENT = "nf-sidebar-collapsed";
+const HIDDEN_KEY = "nf-sidebar-hidden";
+const HIDDEN_EVENT = "nf-sidebar-hidden";
 
 function subscribeCollapsed(onChange: () => void) {
   window.addEventListener(COLLAPSED_EVENT, onChange);
   window.addEventListener("storage", onChange);
   return () => {
     window.removeEventListener(COLLAPSED_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function subscribeHidden(onChange: () => void) {
+  window.addEventListener(HIDDEN_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(HIDDEN_EVENT, onChange);
     window.removeEventListener("storage", onChange);
   };
 }
@@ -104,6 +117,18 @@ export function Sidebar({
     window.localStorage.setItem(COLLAPSED_KEY, storedCollapsed ? "0" : "1");
     window.dispatchEvent(new Event(COLLAPSED_EVENT));
   }
+  const hideButtonRef = useRef<HTMLButtonElement>(null);
+  const storedHidden = useSyncExternalStore(
+    subscribeHidden,
+    () => window.localStorage.getItem(HIDDEN_KEY) === "1",
+    () => false,
+  );
+  const hidden = storedHidden && !arranging;
+  function toggleHidden() {
+    window.localStorage.setItem(HIDDEN_KEY, storedHidden ? "0" : "1");
+    window.dispatchEvent(new Event(HIDDEN_EVENT));
+    hideButtonRef.current?.focus();
+  }
 
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
@@ -122,12 +147,33 @@ export function Sidebar({
     "flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-[0.8125rem] font-medium text-white/70 transition hover:bg-white/[0.08] hover:text-white";
 
   return (
-    <aside
+    <div
       className={cn(
-        "ui-sidebar sticky top-3 m-3 mr-0 flex h-[calc(100dvh-1.5rem)] shrink-0 flex-col overflow-hidden rounded-[1.75rem] p-4 text-sidebar-fg transition-[width] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] print:hidden",
-        collapsed ? "w-[5.25rem]" : "w-[15.5rem]",
+        "sticky top-3 z-30 shrink-0 print:hidden transition-[width,margin] duration-300 ease-[cubic-bezier(.2,.8,.2,1)]",
+        hidden ? "m-0 h-0 w-0" : "m-3 mr-0 h-[calc(100dvh-1.5rem)]",
+        !hidden && (collapsed ? "w-[5.25rem]" : "w-[15.5rem]"),
       )}
     >
+      <button
+        ref={hideButtonRef}
+        type="button"
+        onClick={toggleHidden}
+        aria-expanded={!hidden}
+        aria-label={hidden ? "Afficher le menu latéral" : "Masquer le menu latéral"}
+        title={hidden ? "Afficher le menu · إظهار القائمة" : "Masquer le menu · إخفاء القائمة"}
+        className={cn(
+          "z-40 flex size-[1.375rem] items-center justify-center rounded-full border border-black/10 bg-white text-[#1a2f8a] shadow-md transition hover:scale-105",
+          hidden ? "fixed top-1/2 left-1.5 -translate-y-1/2" : "absolute top-1/2 -right-3 -translate-y-1/2",
+        )}
+      >
+        {hidden ? (
+          <ChevronRight className="size-3.5" strokeWidth={2.4} aria-hidden />
+        ) : (
+          <ChevronLeft className="size-3.5" strokeWidth={2.4} aria-hidden />
+        )}
+      </button>
+      {hidden ? null : (
+    <aside className="ui-sidebar flex h-full flex-col overflow-hidden rounded-[1.75rem] p-4 text-sidebar-fg">
       <div className={cn("mb-6 flex h-12 items-center gap-3", collapsed ? "justify-center" : "px-1")}>
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/20">
           <Snowflake className="h-5 w-5" strokeWidth={1.8} aria-hidden />
@@ -231,5 +277,7 @@ export function Sidebar({
         </div>
       </div>
     </aside>
+      )}
+    </div>
   );
 }
