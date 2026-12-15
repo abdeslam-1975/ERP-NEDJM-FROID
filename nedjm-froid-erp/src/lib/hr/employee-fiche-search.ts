@@ -177,7 +177,7 @@ export function expandFicheDirectorySuggestions(
     return [
       {
         key: `new_person:${norm(trimmed)}`,
-        label: `${trimmed} · nouveau N° de série · رقم تسلسلي جديد`,
+        label: `${trimmed} · nouveau matricule · رقم تسلسلي جديد`,
         keywords: trimmed,
         source: "new_person",
         query: trimmed,

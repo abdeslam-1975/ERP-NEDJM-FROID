@@ -1300,7 +1300,7 @@ export function DocumentsManager({
     ficheSort === "hired" ? compareByHired : ficheSort === "alpha" ? compareByName : compareBySerial,
   );
   const ficheSorts = [
-    { id: "serial" as const, fr: "N° de série", ar: "الرقم التسلسلي" },
+    { id: "serial" as const, fr: "Matricule", ar: "الرقم التسلسلي" },
     { id: "hired" as const, fr: "Date de travail", ar: "تاريخ العمل" },
     { id: "alpha" as const, fr: "Alphabétique", ar: "أبجدي" },
   ];

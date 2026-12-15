@@ -312,11 +312,11 @@ export function EmployeeFicheDialog({
                   {suggestions.map((choice, index) => {
                     const action =
                       choice.source === "new_entry"
-                        ? "Nouvelle carte · même N° de série · بطاقة جديدة · نفس الرقم التسلسلي"
+                        ? "Nouvelle carte · même matricule · بطاقة جديدة · نفس الرقم التسلسلي"
                         : choice.source === "new_person"
-                          ? "Créer une nouvelle carte · رقم تسلسلي جديد"
+                          ? "Créer une nouvelle carte · nouveau matricule · إنشاء بطاقة جديدة · رقم تسلسلي جديد"
                           : choice.source === "register"
-                            ? "Créer la carte · N° de série conservé · إنشاء البطاقة"
+                            ? "Créer la carte · matricule conservé · إنشاء البطاقة · الرقم التسلسلي محفوظ"
                             : "Ouvrir la carte existante · فتح البطاقة الحالية";
                     return (
                       <li key={choice.key} role="option" aria-selected={index === activeIndex}>
