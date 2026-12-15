@@ -16,6 +16,7 @@ import {
   type PayrollAdvance,
   buildPayrollLines,
   computeLineAmount,
+  settleSplitMonthDays,
   contractCoversPeriod,
   coveredDaysInPeriod,
   exceptionAppliesToPeriod,
@@ -24,6 +25,7 @@ import {
   payrollLegalWarnings,
   quantityForUnit,
   resolvePermanentAssignment,
+  roundMoney,
   summarizeLines,
   type PayrollAssignment,
   type PayrollException,
@@ -145,6 +147,46 @@ describe("payroll calc", () => {
     expect(
       computeLineAmount({ unit: "month_days", unitAmount: 3000, quantity: 15, baseMonthly: 0, nature: "prime", category: "5", calendarDays: 30 }),
     ).toBe(-1500);
+  });
+
+  it("keeps a monthly amount exact when work days and récupération days are rounded apart", () => {
+    const ctr = { employee_id: null, site_id: null, contract_id: "c1", is_active: true } as const;
+    const salissure: PayrollRubrique = {
+      ...hygiene,
+      id: "r-302b",
+      code: "302",
+      label_fr: "Salissure",
+      unit: "month_days",
+    };
+    const lines = buildPayrollLines({
+      employeeId: "e1",
+      siteId: "s1",
+      contractId: "c1",
+      baseMonthly: 0,
+      daysPaid: 30,
+      daysWorked: 21,
+      daysCrp: 9,
+      monthFraction: 1,
+      year: 2026,
+      month: 11,
+      rubriques: [salissure],
+      assignments: [
+        { ...ctr, rubrique_id: "r-302b", amount: 2463.85, unit: "month_days" },
+        { ...ctr, rubrique_id: "r-302b", amount: 2463.85, unit: "month_days", period_scope: "CRP" },
+      ],
+      exceptions: [],
+    });
+    const parts = lines.filter((l) => l.code === "302");
+    expect(parts).toHaveLength(2);
+    expect(roundMoney(parts.reduce((sum, line) => sum + line.amount, 0))).toBe(2463.85);
+    const swapped = settleSplitMonthDays(
+      [
+        { ...parts[0], quantity: 9, amount: 739.16 },
+        { ...parts[1], quantity: 21, amount: 1724.7 },
+      ],
+      30,
+    );
+    expect(roundMoney(swapped.reduce((sum, line) => sum + line.amount, 0))).toBe(2463.85);
   });
 
   it("pays CRP rubriques on récupération days only and keeps them out of the work rubriques", () => {
