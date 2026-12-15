@@ -3,8 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Columns3, ClipboardList, DatabaseZap, FileDown, UserCheck, UserPlus } from "lucide-react";
-import { ToolbarSlot } from "@/components/layout/arrange";
+import { ClipboardList, DatabaseZap, FileDown, UserCheck } from "lucide-react";
 import {
   deleteHrEmployeeField,
   getHrEmployeeFiche,
@@ -48,7 +47,7 @@ import {
   RhField,
   RhModal,
   RhPage,
-  RhPageHeader,
+  RhTabs,
   catalogOptionLabel,
   rhInput,
 } from "@/components/rh/rh-ui";
@@ -146,7 +145,6 @@ export function EmployeesManager({
   const [activeOnly, setActiveOnly] = useState(false);
   const working = useMemo(() => workingStatusCodes(catalogs), [catalogs]);
   const statusOptions = useMemo(() => activityStatusOptions(catalogs), [catalogs]);
-  const ficheCount = rows.filter((row) => row.fiche_done_at).length;
   const shownRows = useMemo(() => {
     const completed = rows.filter((row) => row.fiche_done_at);
     return activeOnly ? completed.filter((r) => working.has(r.status)) : completed;
@@ -369,7 +367,6 @@ export function EmployeesManager({
     () => registerSorted.filter((row) => (activeOnly ? row.status === "ACTIVE" : true)),
     [registerSorted, activeOnly],
   );
-  const periodCount = registerRows?.length ?? register?.length ?? 0;
   const describeRegister = useCallback((row: WorkerRegisterRow): FilterRow => {
     const year = row.hiredAt.slice(0, 4);
     const statusLabel = row.status === "ACTIVE" ? "Actif" : "Inactif";
@@ -794,30 +791,11 @@ export function EmployeesManager({
 
   return (
     <RhPage>
-      <RhPageHeader
-        eyebrow={
-          showBase
-            ? `${periodCount} période${periodCount > 1 ? "s" : ""}`
-            : `${ficheCount} fiche${ficheCount > 1 ? "s" : ""} réalisée${ficheCount > 1 ? "s" : ""}`
-        }
-        title="Personnel"
-        actionsTabset="btn_rh_employees"
-        actions={
-          <>
-            <ToolbarSlot id="columns">
-              <Button type="button" variant="secondary" onClick={() => setColumnsOpen(true)}>
-                <Columns3 aria-hidden />
-                Colonnes
-              </Button>
-            </ToolbarSlot>
-            <ToolbarSlot id="new">
-              <Button type="button" disabled={pending} onClick={openCreate}>
-                <UserPlus aria-hidden />
-                Nouvel employé
-              </Button>
-            </ToolbarSlot>
-          </>
-        }
+      <RhTabs
+        uiKey="hr_employees"
+        items={[{ id: "base", label: "Base de données", count: registerRows?.length }]}
+        value="base"
+        onChange={() => undefined}
       />
 
       {loadError || formError ? (
