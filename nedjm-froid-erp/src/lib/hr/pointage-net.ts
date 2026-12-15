@@ -1,7 +1,8 @@
 import { roundMoney } from "@/lib/hr/payroll-calc";
 
 /**
- * Net shown on the pointage grid. It does not feed the payslip.
+ * Day formula used by the Sonatrach sanction column. It does not fill « Net à payer ».
+ * That column is the month's payslip net, or zero until the slip exists.
  *
  * (P + MS + AOP + BC + W + JF) × salaire journalier P/MS
  * + CRP × salaire journalier CRP
@@ -11,7 +12,7 @@ import { roundMoney } from "@/lib/hr/payroll-calc";
  * The CRP rate is the contract recovery net ÷ the same number of days, or the P/MS rate when recovery net is empty.
  * The Sonatrach penalty is one P/MS daily rate per sanctioned day, shown in its own column.
  * Which codes use each rate is saved in Paramètres → Feuille de présence.
- * A code with no saved effect does not change the amount.
+ * A code with no saved effect does not change the sanction.
  */
 export const POINTAGE_NET_PMS = ["P", "MS", "AOP", "BC", "W", "JF"] as const;
 export const POINTAGE_NET_CRP = ["CRP"] as const;
@@ -96,7 +97,7 @@ function joinFormula(rules: readonly PointageNetRule[] | null | undefined, pms: 
   return plus ? `${plus} − ${minus}` : `− ${minus}`;
 }
 
-/** French sentence shown on the net column. Follows the rules saved in the application. */
+/** French sentence of the day formula. The grid net column no longer uses it. */
 export function pointageNetFormula(rules?: readonly PointageNetRule[] | null): string {
   return joinFormula(rules, "salaire journalier P/MS", "salaire journalier CRP", "sanction Sonatrach");
 }
@@ -106,6 +107,39 @@ export function pointageNetFormulaAr(rules?: readonly PointageNetRule[] | null):
 }
 
 export const POINTAGE_NET_FORMULA = pointageNetFormula();
+
+export type PayslipNetRun = { id: string; site_id: string | null };
+export type PayslipNetSlip = { run_id: string; employee_id: string; net_payable: number };
+
+/**
+ * Net à payer on the pointage grid: the worker's payslip for the month, otherwise zero.
+ * A second attendance line (id with "#") is not a second salary.
+ */
+export function attendancePayslipNet(netPayable: number | null | undefined): number {
+  const amount = Number(netPayable);
+  if (netPayable == null || !Number.isFinite(amount)) return 0;
+  return roundMoney(amount);
+}
+
+/** Site run wins over a company-wide run when both hold a slip for the same worker. */
+export function payslipNetsForSite(input: {
+  siteId: string;
+  runs: readonly PayslipNetRun[];
+  slips: readonly PayslipNetSlip[];
+}): Record<string, number> {
+  const siteRuns = new Set(input.runs.filter((run) => run.site_id === input.siteId).map((run) => run.id));
+  const companyRuns = new Set(input.runs.filter((run) => run.site_id == null).map((run) => run.id));
+  const nets: Record<string, number> = {};
+  for (const slip of input.slips) {
+    if (!companyRuns.has(slip.run_id)) continue;
+    nets[slip.employee_id] = attendancePayslipNet(slip.net_payable);
+  }
+  for (const slip of input.slips) {
+    if (!siteRuns.has(slip.run_id)) continue;
+    nets[slip.employee_id] = attendancePayslipNet(slip.net_payable);
+  }
+  return nets;
+}
 
 export function unknownPointageCodes(codes: readonly string[], rules?: readonly PointageNetRule[] | null): string[] {
   const known = pointageNetRuleMap(rules);

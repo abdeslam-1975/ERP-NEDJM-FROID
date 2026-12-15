@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { pointageNet, pointageNetFormula, pointageRatesForSite, unknownPointageCodes } from "@/lib/hr/pointage-net";
+import {
+  attendancePayslipNet,
+  payslipNetsForSite,
+  pointageNet,
+  pointageNetFormula,
+  pointageRatesForSite,
+  unknownPointageCodes,
+} from "@/lib/hr/pointage-net";
 
 describe("pointage net", () => {
   it("pays the handwritten groups and deducts each AN at the P/MS daily rate", () => {
@@ -135,5 +142,31 @@ describe("pointage rates for a site", () => {
       month: 11,
     });
     expect(rates.e1).toBeUndefined();
+  });
+});
+
+describe("attendance payslip net", () => {
+  it("is zero until a bulletin exists", () => {
+    expect(attendancePayslipNet(null)).toBe(0);
+    expect(attendancePayslipNet(undefined)).toBe(0);
+    expect(attendancePayslipNet(Number.NaN)).toBe(0);
+  });
+
+  it("keeps the bulletin net and lets the site run replace the company run", () => {
+    const nets = payslipNetsForSite({
+      siteId: "gassi",
+      runs: [
+        { id: "company", site_id: null },
+        { id: "site", site_id: "gassi" },
+        { id: "other", site_id: "autre" },
+      ],
+      slips: [
+        { run_id: "company", employee_id: "e1", net_payable: 1000 },
+        { run_id: "site", employee_id: "e1", net_payable: 2500 },
+        { run_id: "company", employee_id: "e2", net_payable: 800 },
+        { run_id: "other", employee_id: "e3", net_payable: 9000 },
+      ],
+    });
+    expect(nets).toEqual({ e1: 2500, e2: 800 });
   });
 });

@@ -3,7 +3,7 @@ import { compareAttendancePeople } from "@/lib/hr/attendance-order";
 
 const order = ["Directeur", "Technicien Supérieur HVAC", "Agent frigoriste", "Factotum"];
 
-function names(rows: { poste: string; matricule: string }[]) {
+function names(rows: { poste: string; matricule: string; rank?: number | null }[]) {
   return [...rows]
     .sort((a, b) => compareAttendancePeople(a, b, order))
     .map((row) => `${row.poste}|${row.matricule}`);
@@ -54,5 +54,21 @@ describe("attendance sheet order", () => {
       { poste: "Technicien Supérieur HVAC", matricule: "018/26" },
     ].sort((a, b) => compareAttendancePeople(a, b, catalog));
     expect(sorted.map((row) => row.matricule)).toEqual(["018/26", "018/25", "013/26", "012/25"]);
+  });
+
+  it("follows a saved sheet rank ahead of poste and matricule", () => {
+    expect(
+      names([
+        { poste: "Factotum", matricule: "01/24", rank: 3 },
+        { poste: "Ingénieur", matricule: "01/20", rank: 2 },
+        { poste: "Agent frigoriste", matricule: "02/24" },
+        { poste: "Technicien Supérieur HVAC", matricule: "08/26", rank: 1 },
+      ]),
+    ).toEqual([
+      "Technicien Supérieur HVAC|08/26",
+      "Ingénieur|01/20",
+      "Factotum|01/24",
+      "Agent frigoriste|02/24",
+    ]);
   });
 });
