@@ -56,7 +56,10 @@ export type AttendanceContract = Pick<
   | "first_name"
   | "employee_name"
   | "matricule"
->;
+> & {
+  pointage_order?: number | null;
+  pointage_lines?: Record<string, number> | null;
+};
 
 export const POSTE_EFFECTIF = "POSTE_EFFECTIF";
 
@@ -123,6 +126,8 @@ export function rosterToAttendanceContract(r: AttendanceRosterRow): AttendanceCo
     first_name: r.first_name,
     employee_name: `${r.last_name} ${r.first_name}`.trim(),
     matricule: r.matricule,
+    pointage_order: r.pointage_order,
+    pointage_lines: r.pointage_lines,
   };
 }
 

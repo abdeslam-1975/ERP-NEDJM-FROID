@@ -125,7 +125,28 @@ export type AttendanceRosterRow = {
   start_date: string;
   end_date: string | null;
   status: string;
+  /** Position on the workshop sheet. Null keeps the poste then matricule order. */
+  pointage_order: number | null;
+  /** Extra attendance lines, keyed by the folded poste label. */
+  pointage_lines: Record<string, number>;
 };
+
+function numberOrNull(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function lineOrders(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: Record<string, number> = {};
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    const n = numberOrNull(raw);
+    if (n == null) continue;
+    out[key] = n;
+  }
+  return out;
+}
 
 export async function listAttendanceRoster(siteId?: string): Promise<ActionResult<AttendanceRosterRow[]>> {
   const supabase = await createClient();
@@ -145,6 +166,8 @@ export async function listAttendanceRoster(siteId?: string): Promise<ActionResul
         start_date: String(r.start_date ?? "").slice(0, 10),
         end_date: r.end_date ? String(r.end_date).slice(0, 10) : null,
         status: r.status,
+        pointage_order: numberOrNull(r.pointage_order),
+        pointage_lines: lineOrders(r.pointage_lines),
       }))
       .filter((row) => !siteId || row.site_id === siteId),
   };

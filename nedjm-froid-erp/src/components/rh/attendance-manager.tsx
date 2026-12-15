@@ -23,7 +23,7 @@ import {
   saveAttendanceSheetRows,
 } from "@/lib/actions/hr-attendance-sheet";
 import type { LegendRow } from "@/lib/actions/hr-catalogs";
-import { compareAttendancePeople, type AttendancePoste } from "@/lib/hr/attendance-order";
+import { compareAttendancePeople, posteKey, type AttendancePoste } from "@/lib/hr/attendance-order";
 import { legendCoefficientAt } from "@/lib/hr/legend-coefficient";
 import {
   contractsForMonth,
@@ -113,6 +113,8 @@ type Person = {
   start_date: string;
   site_id: string;
   site_name: string;
+  rank: number | null;
+  lineRanks: Record<string, number>;
 };
 
 function describePerson(person: Person): FilterRow {
@@ -353,6 +355,8 @@ function personFromContract(c: AttendanceContract): Person {
     start_date: c.start_date,
     site_id: c.site_id,
     site_name: c.site_name,
+    rank: c.pointage_order ?? null,
+    lineRanks: c.pointage_lines ?? {},
   };
 }
 
@@ -527,6 +531,8 @@ export function AttendanceManager({
         start_date: host?.start_date || "",
         site_id: line.site_id,
         site_name: siteName,
+        rank: host?.lineRanks[posteKey(posted)] ?? null,
+        lineRanks: {},
       });
     }
     return [...base, ...extras];
@@ -1147,8 +1153,8 @@ export function AttendanceManager({
   const posteLabels = jobTitles.map((item) => item.label);
   const sheetPeople = [...shownPeople].sort((a, b) =>
     compareAttendancePeople(
-      { poste: posteFor(a), matricule: a.matricule },
-      { poste: posteFor(b), matricule: b.matricule },
+      { poste: posteFor(a), matricule: a.matricule, rank: a.rank },
+      { poste: posteFor(b), matricule: b.matricule, rank: b.rank },
       posteLabels,
     ),
   );

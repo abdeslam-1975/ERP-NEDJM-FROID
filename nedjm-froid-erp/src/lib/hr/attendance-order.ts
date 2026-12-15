@@ -22,6 +22,8 @@ export function attendancePostes(
 export type AttendancePersonOrder = {
   poste: string;
   matricule: string;
+  /** Sheet order from the workshop roster. Absent ranks keep the poste then matricule order. */
+  rank?: number | null;
 };
 
 const POSTE_STOP_WORDS = new Set(["en", "de", "du", "des", "et", "la", "le", "les", "au", "aux"]);
@@ -71,14 +73,19 @@ export function posteKey(value: string) {
 }
 
 /**
- * Highest poste first, using the order the super admin saved (index 0 is the top).
- * Unknown postes follow, grouped by name. Inside one poste, the older matricule is first.
+ * A saved sheet rank comes first. Otherwise the highest poste, using the order the super admin
+ * saved (index 0 is the top). Unknown postes follow, grouped by name. Inside one poste, the older
+ * matricule is first.
  */
 export function compareAttendancePeople(
   a: AttendancePersonOrder,
   b: AttendancePersonOrder,
   posteOrder: readonly string[],
 ): number {
+  const aRank = a.rank != null && Number.isFinite(a.rank);
+  const bRank = b.rank != null && Number.isFinite(b.rank);
+  if (aRank && bRank && a.rank !== b.rank) return (a.rank as number) - (b.rank as number);
+  if (aRank !== bRank) return aRank ? -1 : 1;
   const ra = posteRankIndex(a.poste, posteOrder);
   const rb = posteRankIndex(b.poste, posteOrder);
   const aKnown = ra !== undefined;
