@@ -280,6 +280,25 @@ body {
   text-align: center;
 }
 
+/* The name column stays on one vertical line. Centering the avatar and the
+   name together shifts the text when the name is shorter or longer. */
+.rh-module table:not(.attendance-sheet) th.rh-name-cell,
+.rh-module table:not(.attendance-sheet) td.rh-name-cell,
+.rh-scope table:not(.attendance-sheet) th.rh-name-cell,
+.rh-scope table:not(.attendance-sheet) td.rh-name-cell {
+  text-align: start;
+}
+
+.rh-module table:not(.attendance-sheet) td.rh-name-cell .flex,
+.rh-scope table:not(.attendance-sheet) td.rh-name-cell .flex {
+  justify-content: flex-start;
+}
+
+.rh-module table:not(.attendance-sheet) td.rh-name-cell .truncate,
+.rh-scope table:not(.attendance-sheet) td.rh-name-cell .truncate {
+  text-align: start;
+}
+
 @media (max-width: 40rem) {
   .rh-doc-card {
     align-items: flex-start;

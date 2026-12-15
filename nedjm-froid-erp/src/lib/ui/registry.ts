@@ -415,10 +415,7 @@ export const UI_TABSETS: UiTabsetDef[] = [
     titleFr: "Personnel",
     titleAr: "الموظفون",
     whereFr: "RH → Employés",
-    items: [
-      { id: "fiches", labelFr: "Fiches" },
-      { id: "base", labelFr: "Base de données" },
-    ],
+    items: [{ id: "base", labelFr: "Base de données" }],
   },
   {
     key: "hr_documents",

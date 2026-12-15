@@ -75,18 +75,24 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-export function EmployeeViewSwitch({ value, onChange }: { value: EmployeeView; onChange: (v: EmployeeView) => void }) {
-  return (
-    <Segmented
-      value={value}
-      onChange={onChange}
-      options={[
-        { value: "list", label: <List className="h-4 w-4" aria-hidden />, title: "Liste" },
-        { value: "cards", label: <LayoutGrid className="h-4 w-4" aria-hidden />, title: "Cartes" },
-        { value: "table", label: <Table2 className="h-4 w-4" aria-hidden />, title: "Tableau complet (toutes les colonnes)" },
-      ]}
-    />
-  );
+export function EmployeeViewSwitch({
+  value,
+  onChange,
+  allowCards = true,
+}: {
+  value: EmployeeView;
+  onChange: (v: EmployeeView) => void;
+  /** Employee cards live in Documents. Personnel keeps the list and the full table. */
+  allowCards?: boolean;
+}) {
+  const options = [
+    { value: "list" as const, label: <List className="h-4 w-4" aria-hidden />, title: "Liste" },
+    ...(allowCards
+      ? [{ value: "cards" as const, label: <LayoutGrid className="h-4 w-4" aria-hidden />, title: "Cartes" }]
+      : []),
+    { value: "table" as const, label: <Table2 className="h-4 w-4" aria-hidden />, title: "Tableau complet (toutes les colonnes)" },
+  ];
+  return <Segmented value={value === "cards" && !allowCards ? "list" : value} onChange={onChange} options={options} />;
 }
 
 function RegisterPanel({
@@ -148,7 +154,7 @@ function RegisterPanel({
         <table className="w-full text-sm">
           <thead className="sticky top-0 z-10 bg-surface">
             <tr className="border-b border-border/70 text-left text-xs text-foreground/50">
-              <th className="px-6 py-4 font-medium">Employé</th>
+              <th className="rh-name-cell py-4 pr-6 pl-[calc(1.5rem+38px+0.75rem)] font-medium">Employé</th>
               <th className="px-3 py-4 font-medium">Matricule</th>
               <th className="px-3 py-4 font-medium">Poste</th>
               <th className="px-3 py-4 font-medium">Date d’entrée</th>
@@ -166,10 +172,10 @@ function RegisterPanel({
                   onClick={() => onOpen?.(row)}
                   className="cursor-pointer border-b border-border/60 transition-colors last:border-0 hover:bg-brand/[0.04]"
                 >
-                  <td className="px-6 py-3.5">
-                    <div className="flex items-center gap-3">
+                  <td className="rh-name-cell px-6 py-3.5">
+                    <div className="flex w-full items-center gap-3">
                       <Avatar name={name} size={38} />
-                      <div className="min-w-0 truncate font-medium text-foreground">{name}</div>
+                      <div className="min-w-0 flex-1 truncate font-medium text-foreground">{name}</div>
                     </div>
                   </td>
                   <td className="px-3 py-3.5 tabular-nums text-foreground/55">{row.matricule}</td>
@@ -209,6 +215,7 @@ export function EmployeesList({
   registerRows,
   registerTotal,
   onOpenRegister,
+  allowCards = true,
 }: {
   rows: HrEmployeeFiche[];
   assignments: EmployeeAssignment[];
@@ -231,6 +238,8 @@ export function EmployeesList({
   registerRows?: WorkerRegisterRow[];
   registerTotal?: number;
   onOpenRegister?: (row: WorkerRegisterRow) => void;
+  /** Hides the card grid. Personnel leaves the fiches to Documents. */
+  allowCards?: boolean;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [site, setSite] = useState<string | null>(null);
@@ -335,7 +344,7 @@ export function EmployeesList({
           </div>
         )}
         <div className="ml-auto">
-          <EmployeeViewSwitch value={view} onChange={onViewChange} />
+          <EmployeeViewSwitch value={view} onChange={onViewChange} allowCards={allowCards} />
         </div>
       </div>
 
@@ -378,7 +387,7 @@ export function EmployeesList({
         <RegisterPanel
           rows={registerRows}
           total={registerTotal ?? registerRows.length}
-          view={view}
+          view={view === "cards" && !allowCards ? "list" : view}
           onOpen={onOpenRegister}
         />
       ) : !filtered.length ? (

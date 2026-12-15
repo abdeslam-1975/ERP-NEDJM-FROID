@@ -3,8 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Columns3, ClipboardList, DatabaseZap, FileDown, UserCheck, UserPlus } from "lucide-react";
-import { ToolbarSlot } from "@/components/layout/arrange";
+import { ClipboardList, DatabaseZap, FileDown, UserCheck } from "lucide-react";
 import {
   deleteHrEmployeeField,
   getHrEmployeeFiche,
@@ -48,7 +47,6 @@ import {
   RhField,
   RhModal,
   RhPage,
-  RhPageHeader,
   RhTabs,
   catalogOptionLabel,
   rhInput,
@@ -137,11 +135,8 @@ export function EmployeesManager({
   const urlQuery = searchParams.get("q") ?? "";
   const [startNew] = useState(() => searchParams.get("nouveau") === "1");
   const [view, setView] = useState<EmployeeView>("list");
-  const [panel, setPanel] = useState("fiches");
-  const showBase = panel === "base";
-  const selectPanel = useCallback((id: string) => {
-    setPanel(id === "base" ? "base" : "fiches");
-  }, []);
+  // Employee cards stay in Documents → Fiche de renseignements. This page is the register only.
+  const showBase = true;
   const [open, setOpen] = useState(startNew);
   const [dossierEmployee, setDossierEmployee] = useState<HrEmployeeFiche | null>(null);
   const [preview, setPreview] = useState<HrEmployeeFiche | null>(null);
@@ -150,7 +145,6 @@ export function EmployeesManager({
   const [activeOnly, setActiveOnly] = useState(false);
   const working = useMemo(() => workingStatusCodes(catalogs), [catalogs]);
   const statusOptions = useMemo(() => activityStatusOptions(catalogs), [catalogs]);
-  const ficheCount = rows.filter((row) => row.fiche_done_at).length;
   const shownRows = useMemo(() => {
     const completed = rows.filter((row) => row.fiche_done_at);
     return activeOnly ? completed.filter((r) => working.has(r.status)) : completed;
@@ -797,32 +791,11 @@ export function EmployeesManager({
 
   return (
     <RhPage>
-      <RhPageHeader
-        eyebrow={
-          showBase
-            ? `${register?.length ?? 0} période${(register?.length ?? 0) > 1 ? "s" : ""}`
-            : `${ficheCount} fiche${ficheCount > 1 ? "s" : ""} réalisée${ficheCount > 1 ? "s" : ""}`
-        }
-        title="Personnel"
-        actionsTabset="btn_rh_employees"
-        actions={
-          showBase ? null : (
-            <>
-              <ToolbarSlot id="columns">
-                <Button type="button" variant="secondary" onClick={() => setColumnsOpen(true)}>
-                  <Columns3 aria-hidden />
-                  Colonnes
-                </Button>
-              </ToolbarSlot>
-              <ToolbarSlot id="new">
-                <Button type="button" disabled={pending} onClick={openCreate}>
-                  <UserPlus aria-hidden />
-                  Nouvel employé
-                </Button>
-              </ToolbarSlot>
-            </>
-          )
-        }
+      <RhTabs
+        uiKey="hr_employees"
+        items={[{ id: "base", label: "Base de données", count: registerRows?.length }]}
+        value="base"
+        onChange={() => undefined}
       />
 
       {loadError || formError ? (
@@ -832,16 +805,6 @@ export function EmployeesManager({
         <RhAlert tone="success">{info}</RhAlert>
       ) : null}
       {showBase && registerFault ? <RhAlert tone="danger">{registerFault}</RhAlert> : null}
-
-      <RhTabs
-        uiKey="hr_employees"
-        items={[
-          { id: "fiches", label: "Fiches", count: ficheCount },
-          { id: "base", label: "Base de données", count: registerRows?.length },
-        ]}
-        value={showBase ? "base" : "fiches"}
-        onChange={selectPanel}
-      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
