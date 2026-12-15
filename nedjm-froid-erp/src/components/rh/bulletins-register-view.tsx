@@ -104,7 +104,7 @@ export function BulletinsRegisterView({
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return rows.filter((r) => {
       if (period && `${r.period_year}-${String(r.period_month).padStart(2, "0")}` !== period) return false;
-      const hay = `${r.matricule} ${r.employee_name} ${r.site_name}`.toLowerCase();
+      const hay = `${r.matricule} ${r.employee_name} ${r.poste} ${r.site_name}`.toLowerCase();
       return terms.every((t) => hay.includes(t));
     });
   }, [rows, query, period]);
@@ -134,7 +134,7 @@ export function BulletinsRegisterView({
         <input
           type="search"
           className={`${rhInput} mt-0 max-w-md`}
-          placeholder="Rechercher (matricule, nom, chantier)…"
+          placeholder="Rechercher (matricule, nom, poste, chantier)…"
           aria-label="Rechercher un bulletin"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -163,7 +163,9 @@ export function BulletinsRegisterView({
             <tr>
               <th className="w-14 px-3.5 py-3 text-center tabular-nums">N°</th>
               <th className="px-3.5 py-3 text-left">Période</th>
-              <th className="px-3.5 py-3 text-left">Employé</th>
+              <th className="px-3.5 py-3 text-left">Matricule</th>
+              <th className="px-3.5 py-3 text-left">Nom</th>
+              <th className="px-3.5 py-3 text-left">Poste</th>
               <th className="px-3.5 py-3 text-left">Chantier</th>
               <th className="px-3.5 py-3 text-right">Jours</th>
               <th className="px-3.5 py-3 text-right">Net à payer</th>
@@ -175,7 +177,7 @@ export function BulletinsRegisterView({
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={9} className="px-3.5 py-6 text-center text-foreground/55">
+                <td colSpan={11} className="px-3.5 py-6 text-center text-foreground/55">
                   {rows.length ? "Aucun bulletin ne correspond à la recherche." : "Aucun bulletin établi pour le moment."}
                 </td>
               </tr>
@@ -188,14 +190,16 @@ export function BulletinsRegisterView({
                     <td className="whitespace-nowrap px-3.5 py-3 font-mono text-sm font-semibold text-foreground">
                       {periodLabel(r.period_year, r.period_month)}
                     </td>
+                    <td className="whitespace-nowrap px-3.5 py-3 font-mono text-[13px] font-semibold text-foreground">{r.matricule}</td>
                     <td className="px-3.5 py-3 font-semibold text-foreground">
-                      <span className="font-mono text-[13px] font-medium">{r.matricule}</span> {r.employee_name}
+                      {r.employee_name}
                       {r.review_only ? (
                         <span className="mt-1 block">
                           <RhChip tone="warning">Revue uniquement</RhChip>
                         </span>
                       ) : null}
                     </td>
+                    <td className="px-3.5 py-3 font-medium text-foreground">{r.poste || "—"}</td>
                     <td className="px-3.5 py-3 font-medium text-foreground">{r.site_name || "—"}</td>
                     <td className="px-3.5 py-3 text-right font-semibold tabular-nums text-foreground">{r.days_paid}</td>
                     <td className="whitespace-nowrap px-3.5 py-3 text-right font-semibold tabular-nums text-foreground">{money(r.net_payable)} DA</td>

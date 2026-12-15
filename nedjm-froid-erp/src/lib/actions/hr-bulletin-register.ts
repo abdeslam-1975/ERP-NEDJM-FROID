@@ -14,6 +14,8 @@ import { loadPayrollBulletinContext } from "@/lib/actions/hr-bulletin";
 import { renderBulletinHtml, slipToBulletin } from "@/components/rh/bulletin-print";
 import { bulletinRatesFromVars } from "@/lib/hr/bulletin-settings";
 import { requestOrigin } from "@/lib/pdf/print-archive";
+import { attendancePostes } from "@/lib/hr/attendance-order";
+import { comparePayslipRegister, sheetRankFromAttrs } from "@/lib/hr/payslip-register-order";
 
 export type ActionResult<T = void> =
   | { ok: true; data: T }
@@ -27,6 +29,7 @@ export type PayslipRegisterRow = {
   site_name: string;
   matricule: string;
   employee_name: string;
+  poste: string;
   days_paid: number;
   net_payable: number;
   status_code: string;
@@ -38,27 +41,51 @@ export type PayslipRegisterRow = {
 type One<T> = T | T[] | null;
 const one = <T,>(value: One<T>) => (Array.isArray(value) ? value[0] ?? null : value);
 
-/** Every payslip already produced, newest period first. */
+/** Every payslip already produced. Newest period, then each workshop in its attendance-sheet order. */
 export async function listPayslipRegister(): Promise<ActionResult<PayslipRegisterRow[]>> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("hr_payroll_slips")
     .select(
-      "id, employee_id, days_paid, net_payable, status_code, legal_snapshot, created_at, run:hr_payroll_runs ( period_year, period_month, site:ref_sites ( name_fr ) ), employee:hr_employees ( matricule, last_name, first_name )",
+      "id, employee_id, hr_contract_id, days_paid, net_payable, status_code, legal_snapshot, created_at, run:hr_payroll_runs ( period_year, period_month, site_id, site:ref_sites ( name_fr ) ), employee:hr_employees ( matricule, last_name, first_name, attrs )",
     )
     .limit(5000);
   if (error) return { ok: false, error: error.message };
-  const rows = (data ?? []).map((row) => {
-    const run = one(row.run as One<{ period_year: number; period_month: number; site: One<{ name_fr: string }> }>);
-    const emp = one(row.employee as One<{ matricule: string; last_name: string; first_name: string }>);
+  const slipRows = data ?? [];
+  const contractIds = [...new Set(slipRows.map((row) => row.hr_contract_id).filter((id): id is string => Boolean(id)))];
+  const [contracts, titles] = await Promise.all([
+    contractIds.length
+      ? supabase.from("hr_contracts").select("id, poste_fr").in("id", contractIds)
+      : Promise.resolve({ data: [] as Array<{ id: string; poste_fr: string | null }>, error: null }),
+    supabase
+      .from("hr_catalogs")
+      .select("id, kind, is_active, label_fr, sort_order")
+      .eq("kind", "job_title")
+      .eq("is_active", true)
+      .order("sort_order"),
+  ]);
+  if (contracts.error) return { ok: false, error: contracts.error.message };
+  if (titles.error) return { ok: false, error: titles.error.message };
+  const posteByContract = new Map((contracts.data ?? []).map((row) => [row.id, row.poste_fr?.trim() ?? ""]));
+  const posteOrder = attendancePostes(titles.data ?? []).map((poste) => poste.label);
+  const rows = slipRows.map((row) => {
+    const run = one(
+      row.run as One<{ period_year: number; period_month: number; site_id: string | null; site: One<{ name_fr: string }> }>,
+    );
+    const emp = one(
+      row.employee as One<{ matricule: string; last_name: string; first_name: string; attrs: unknown }>,
+    );
     return {
       id: row.id,
       employee_id: row.employee_id,
       period_year: run?.period_year ?? 0,
       period_month: run?.period_month ?? 0,
+      site_id: run?.site_id ?? "",
       site_name: one(run?.site ?? null)?.name_fr ?? "",
       matricule: emp?.matricule ?? "",
       employee_name: `${emp?.last_name ?? ""} ${emp?.first_name ?? ""}`.trim(),
+      poste: (row.hr_contract_id ? posteByContract.get(row.hr_contract_id) : "") ?? "",
+      sheet_rank: sheetRankFromAttrs(emp?.attrs),
       days_paid: Number(row.days_paid ?? 0),
       net_payable: Number(row.net_payable ?? 0),
       status_code: row.status_code,
@@ -66,13 +93,7 @@ export async function listPayslipRegister(): Promise<ActionResult<PayslipRegiste
       created_at: String(row.created_at ?? ""),
     };
   });
-  rows.sort(
-    (a, b) =>
-      b.period_year - a.period_year ||
-      b.period_month - a.period_month ||
-      a.site_name.localeCompare(b.site_name) ||
-      a.matricule.localeCompare(b.matricule, undefined, { numeric: true }),
-  );
+  rows.sort((a, b) => comparePayslipRegister(a, b, posteOrder));
   return { ok: true, data: rows };
 }
 
