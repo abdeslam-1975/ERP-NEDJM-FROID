@@ -2,9 +2,10 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, FileText, Plus, Printer, RefreshCw } from "lucide-react";
+import { Eye, FileText, Plus, Printer, RefreshCw, Trash2 } from "lucide-react";
 import {
   decideEmployeeBulletin,
+  deleteDraftPayslip,
   getPayslipBulletinHtml,
   requestEmployeeBulletin,
   type BulletinEmployee,
@@ -29,6 +30,19 @@ function periodLabel(year: number, month: number) {
 
 function statusTone(status: string) {
   return status === "LOCKED" ? "danger" : status === "VALIDATED" ? "success" : "neutral";
+}
+
+function createdLabel(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 }
 
 /** Payslips already produced, with « Nouveau bulletin » per employee (the generation still goes through a decision). */
@@ -90,7 +104,7 @@ export function BulletinsRegisterView({
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return rows.filter((r) => {
       if (period && `${r.period_year}-${String(r.period_month).padStart(2, "0")}` !== period) return false;
-      const hay = `${r.matricule} ${r.employee_name} ${r.site_name}`.toLowerCase();
+      const hay = `${r.matricule} ${r.employee_name} ${r.poste} ${r.site_name}`.toLowerCase();
       return terms.every((t) => hay.includes(t));
     });
   }, [rows, query, period]);
@@ -120,7 +134,7 @@ export function BulletinsRegisterView({
         <input
           type="search"
           className={`${rhInput} mt-0 max-w-md`}
-          placeholder="Rechercher (matricule, nom, chantier)…"
+          placeholder="Rechercher (matricule, nom, poste, chantier)…"
           aria-label="Rechercher un bulletin"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -149,10 +163,13 @@ export function BulletinsRegisterView({
             <tr>
               <th className="w-14 px-3.5 py-3 text-center tabular-nums">N°</th>
               <th className="px-3.5 py-3 text-left">Période</th>
-              <th className="px-3.5 py-3 text-left">Employé</th>
+              <th className="px-3.5 py-3 text-left">Matricule</th>
+              <th className="px-3.5 py-3 text-left">Nom</th>
+              <th className="px-3.5 py-3 text-left">Poste</th>
               <th className="px-3.5 py-3 text-left">Chantier</th>
               <th className="px-3.5 py-3 text-right">Jours</th>
               <th className="px-3.5 py-3 text-right">Net à payer</th>
+              <th className="px-3.5 py-3 text-left">Créé le</th>
               <th className="px-3.5 py-3 text-left">Statut</th>
               <th className="px-3.5 py-3" />
             </tr>
@@ -160,7 +177,7 @@ export function BulletinsRegisterView({
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-3.5 py-6 text-center text-foreground/55">
+                <td colSpan={11} className="px-3.5 py-6 text-center text-foreground/55">
                   {rows.length ? "Aucun bulletin ne correspond à la recherche." : "Aucun bulletin établi pour le moment."}
                 </td>
               </tr>
@@ -173,17 +190,22 @@ export function BulletinsRegisterView({
                     <td className="whitespace-nowrap px-3.5 py-3 font-mono text-sm font-semibold text-foreground">
                       {periodLabel(r.period_year, r.period_month)}
                     </td>
+                    <td className="whitespace-nowrap px-3.5 py-3 font-mono text-[13px] font-semibold text-foreground">{r.matricule}</td>
                     <td className="px-3.5 py-3 font-semibold text-foreground">
-                      <span className="font-mono text-[13px] font-medium">{r.matricule}</span> {r.employee_name}
+                      {r.employee_name}
                       {r.review_only ? (
                         <span className="mt-1 block">
                           <RhChip tone="warning">Revue uniquement</RhChip>
                         </span>
                       ) : null}
                     </td>
+                    <td className="px-3.5 py-3 font-medium text-foreground">{r.poste || "—"}</td>
                     <td className="px-3.5 py-3 font-medium text-foreground">{r.site_name || "—"}</td>
                     <td className="px-3.5 py-3 text-right font-semibold tabular-nums text-foreground">{r.days_paid}</td>
                     <td className="whitespace-nowrap px-3.5 py-3 text-right font-semibold tabular-nums text-foreground">{money(r.net_payable)} DA</td>
+                    <td className="whitespace-nowrap px-3.5 py-3 text-sm font-medium tabular-nums text-foreground" title="Heure de Paris">
+                      {createdLabel(r.created_at)}
+                    </td>
                     <td className="px-3.5 py-3">
                       <RhChip tone={statusTone(r.status_code)}>{runStatusLabel(r.status_code).fr}</RhChip>
                     </td>
@@ -229,6 +251,26 @@ export function BulletinsRegisterView({
                           >
                             <RefreshCw aria-hidden />
                             Recalculer
+                          </Button>
+                        ) : null}
+                        {r.status_code === "DRAFT" ? (
+                          <Button
+                            variant="ghost"
+                            disabled={pending}
+                            title="Supprimer ce bulletin brouillon"
+                            onClick={() => {
+                              const label = `${periodLabel(r.period_year, r.period_month)} · ${r.matricule} ${r.employee_name}`;
+                              if (!window.confirm(`Supprimer le bulletin brouillon ${label} ?\nحذف مسودة هذا الكشف؟`)) return;
+                              setError(null);
+                              start(async () => {
+                                const res = await deleteDraftPayslip(r.id);
+                                if (!res.ok) return setError(res.error);
+                                router.refresh();
+                              });
+                            }}
+                          >
+                            <Trash2 aria-hidden />
+                            Supprimer
                           </Button>
                         ) : null}
                         {r.status_code !== "DRAFT" && archive ? (
