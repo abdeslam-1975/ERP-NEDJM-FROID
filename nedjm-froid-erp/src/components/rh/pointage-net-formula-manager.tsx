@@ -66,7 +66,7 @@ export function PointageNetFormulaManager({ initial }: { initial: PointageNetFor
         setError(result.error);
         return;
       }
-      setInfo({ tone: "success", text: "Formule enregistrée. Le net du pointage l'utilise tout de suite." });
+      setInfo({ tone: "success", text: "Classification enregistrée. La sanction Sonatrach l'utilise tout de suite." });
       router.refresh();
     });
   }
@@ -75,8 +75,9 @@ export function PointageNetFormulaManager({ initial }: { initial: PointageNetFor
     <RhPanel>
       <RhSectionTitle>Formule du net à payer</RhSectionTitle>
       <p className="mt-2 text-sm text-foreground/70">
-        Chaque légende a un effet. Présence et récupération ajoutent un salaire journalier. Sanction Sonatrach le
-        retire. Un code hors formule ne change pas le montant et demande à être classé.
+        La colonne Net à payer de la feuille affiche 0 jusqu&apos;au bulletin du mois, puis le net de ce bulletin.
+        Cette classification sert à la colonne Sanction Sonatrach : un code classé sanction retire un salaire
+        journalier de présence.
       </p>
       <p className="mt-3 rounded-xl bg-surface-muted px-3 py-2 text-sm font-medium text-foreground">
         {pointageNetFormula(draft)}

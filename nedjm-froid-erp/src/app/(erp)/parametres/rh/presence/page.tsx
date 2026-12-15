@@ -26,7 +26,7 @@ export default async function AttendanceSheetSettingsPage() {
         <RhPageHeader
           eyebrow="Paramètres · Ressources humaines"
           title="Feuille de présence"
-          description="La formule du net à payer, puis les colonnes de la feuille imprimée."
+          description="La sanction Sonatrach, puis les colonnes de la feuille. Le net à payer vient du bulletin."
         />
         {formula.ok ? (
           <PointageNetFormulaManager initial={formula.data} />

@@ -28,6 +28,7 @@ import {
 } from "@/lib/hr/attendance-columns";
 import { loadPointageNetRules } from "@/lib/actions/hr-pointage-net";
 import {
+  payslipNetsForSite,
   pointageRatesForSite,
   type PointageNetRule,
   type PointageRateAssignment,
@@ -237,6 +238,44 @@ async function fetchNetRates(
   };
 }
 
+/** Payslip net per worker for this site and month. Empty when no slip exists, so the grid shows zero. */
+async function fetchPayslipNets(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  input: { site_id: string; year: number; month: number },
+  access: AttendanceColumnAccess,
+): Promise<ActionResult<Record<string, number>>> {
+  if (!access.NET_A_PAYER?.view) return { ok: true, data: {} };
+  const runs = await supabase
+    .from("hr_payroll_runs")
+    .select("id, site_id")
+    .eq("period_year", input.year)
+    .eq("period_month", input.month)
+    .or(`site_id.eq.${input.site_id},site_id.is.null`);
+  if (runs.error) return { ok: true, data: {} };
+  const runRows = (runs.data ?? []) as { id: string; site_id: string | null }[];
+  if (!runRows.length) return { ok: true, data: {} };
+  const slips = await supabase
+    .from("hr_payroll_slips")
+    .select("run_id, employee_id, net_payable")
+    .in(
+      "run_id",
+      runRows.map((row) => row.id),
+    );
+  if (slips.error) return { ok: true, data: {} };
+  return {
+    ok: true,
+    data: payslipNetsForSite({
+      siteId: input.site_id,
+      runs: runRows,
+      slips: (slips.data ?? []).map((row) => ({
+        run_id: String(row.run_id),
+        employee_id: String(row.employee_id),
+        net_payable: Number(row.net_payable ?? 0),
+      })),
+    }),
+  };
+}
+
 /** Everything the pointage grid needs for one site × month, filtered by the caller's rights. */
 export async function loadAttendanceSheet(input: {
   site_id: string;
@@ -252,13 +291,14 @@ export async function loadAttendanceSheet(input: {
     rows: AttendanceSheetRow[];
     rates: Record<string, { net_ref: number; net_recup: number | null }>;
     rules: PointageNetRule[] | null;
+    slipNets: Record<string, number>;
   }>
 > {
   const supabase = await createClient();
   const access = await fetchAccess(supabase, input.site_id);
   if (!access.ok) return access;
   const needsCells = ["DAYS", "CODE_COUNTS", "COEF", "NET_A_PAYER"].some((code) => access.data[code]?.view);
-  const [month, rows, rates, rules] = await Promise.all([
+  const [month, rows, rates, rules, slipNets] = await Promise.all([
     needsCells
       ? listAttendanceMonth(input)
       : getAttendancePeriodStatus(input).then((status) =>
@@ -277,11 +317,13 @@ export async function loadAttendanceSheet(input: {
     fetchSheetRows(supabase, input, access.data),
     fetchNetRates(supabase, input, access.data),
     loadPointageNetRules(supabase),
+    fetchPayslipNets(supabase, input, access.data),
   ]);
   if (!month.ok) return month;
   if (!rows.ok) return rows;
   if (!rates.ok) return rates;
   if (!rules.ok) return rules;
+  if (!slipNets.ok) return slipNets;
   return {
     ok: true,
     data: {
@@ -293,6 +335,7 @@ export async function loadAttendanceSheet(input: {
       rows: rows.data,
       rates: rates.data,
       rules: rules.data,
+      slipNets: slipNets.data,
     },
   };
 }

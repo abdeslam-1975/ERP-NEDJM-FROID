@@ -48,8 +48,6 @@ import {
 } from "@/lib/hr/attendance-source";
 import {
   pointageNet,
-  pointageNetFormula,
-  pointageNetFormulaAr,
   pointageNetRuleMap,
   type PointageNet,
   type PointageNetRule,
@@ -103,18 +101,6 @@ const NET_MONEY = new Intl.NumberFormat("fr-DZ", {
 
 function netMoney(amount: number) {
   return NET_MONEY.format(amount);
-}
-
-function netTitle(result: PointageNet, formula: string) {
-  const lines = [
-    formula,
-    `P/MS ${netMoney(result.dailyPms)} × ${result.paidDays} j · CRP ${netMoney(result.dailyCrp)} × ${result.crpDays} j · Sonatrach ${netMoney(result.sanction)} × ${result.anDays} j`,
-  ];
-  if (result.unknown.length) {
-    lines.push(`Hors formule : ${result.unknown.join(", ")} · خارج المعادلة`);
-  }
-  if (result.amount == null) lines.push("Salaire net mensuel manquant · الراتب الشهري غير موجود");
-  return lines.join("\n");
 }
 
 type Person = {
@@ -467,6 +453,7 @@ export function AttendanceManager({
   const [carriedPoste, setCarriedPoste] = useState<Record<string, string>>({});
   const [rowDrafts, setRowDrafts] = useState<RowValues>({});
   const [rates, setRates] = useState<Record<string, NetRate>>({});
+  const [slipNets, setSlipNets] = useState<Record<string, number>>({});
   const [netRules, setNetRules] = useState<PointageNetRule[] | null>(null);
   const [error, setError] = useState<string | null>(loadError ?? null);
   const [info, setInfo] = useState<string | null>(null);
@@ -845,6 +832,7 @@ export function AttendanceManager({
       setAccess(r.data.access);
       applySheetRows(r.data.rows);
       setRates(r.data.rates);
+      setSlipNets(r.data.slipNets);
       setNetRules(r.data.rules);
       setDirty(false);
       const nextDrafts: Record<string, string> = {};
@@ -1245,15 +1233,25 @@ export function AttendanceManager({
     );
   }
 
+  function sheetNet(personId: string): { amount: number; fromSlip: boolean } {
+    const employeeId = personId.split("#")[0];
+    if (personId.includes("#") || !(employeeId in slipNets)) return { amount: 0, fromSlip: false };
+    return { amount: slipNets[employeeId] ?? 0, fromSlip: true };
+  }
+
   function renderNet(col: AttendanceColumn, p: Person) {
-    const result = netFor(p.id);
+    const net = sheetNet(p.id);
     return (
       <td
         {...columnMarks(col)}
         className={`${TD} min-w-[7.5rem] px-2 text-right text-[13px] font-semibold tabular-nums`}
-        title={netTitle(result, pointageNetFormula(netRules))}
+        title={
+          net.fromSlip
+            ? "Net du bulletin de paie · صافي كشف الراتب"
+            : "0 jusqu'au bulletin de paie · صفر إلى حين كشف الراتب"
+        }
       >
-        {result.amount == null ? "—" : netMoney(result.amount)}
+        {netMoney(net.amount)}
       </td>
     );
   }
@@ -1333,7 +1331,7 @@ export function AttendanceManager({
           col.code === "SANCTION_SONATRACH"
             ? `${[...pointageNetRuleMap(netRules).entries()].flatMap(([code, effect]) => (effect === "SANCTION" ? [code] : [])).join(" + ") || "—"} × salaire journalier P/MS\nعقوبة سوناطراك = أيام الرموز المصنّفة عقوبة × أجر يوم الحضور`
             : col.code === "NET_A_PAYER"
-            ? `${pointageNetFormula(netRules)}\n${pointageNetFormulaAr(netRules)}`
+            ? "Net du bulletin du mois. 0 tant que le bulletin n'existe pas.\nصافي كشف الراتب. صفر ما دام الكشف غير موجود."
             : col.label_ar
               ? `${col.label_fr} · ${col.label_ar}`
               : col.label_fr
@@ -1628,12 +1626,13 @@ export function AttendanceManager({
       );
     }
     if (col.code === "NET_A_PAYER") {
-      const amounts = shownPeople.map((p) => netFor(p.id).amount);
-      const known = amounts.filter((amount): amount is number => amount != null);
-      const total = Math.round((known.reduce((sum, amount) => sum + amount, 0) + Number.EPSILON) * 100) / 100;
+      const total =
+        Math.round(
+          (shownPeople.reduce((sum, person) => sum + sheetNet(person.id).amount, 0) + Number.EPSILON) * 100,
+        ) / 100;
       return (
         <td {...columnMarks(col)} className={`${TF} px-2 text-right font-bold`}>
-          {known.length ? netMoney(total) : ""}
+          {shownPeople.length ? netMoney(total) : ""}
         </td>
       );
     }
