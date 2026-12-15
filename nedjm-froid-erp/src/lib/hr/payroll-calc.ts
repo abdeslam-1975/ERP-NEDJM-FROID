@@ -591,6 +591,37 @@ export function resolvePermanentAssignment(
   return null;
 }
 
+/**
+ * Work days and récupération days of one monthly amount are rounded apart, so 0.005 + 0.005
+ * becomes two centimes. The slices must add up to the monthly amount for the days they cover.
+ */
+export function settleSplitMonthDays(lines: PayrollLine[], calendarDays: number): PayrollLine[] {
+  const cal = calendarDays > 0 ? calendarDays : 30;
+  const groups = new Map<string, number[]>();
+  lines.forEach((line, index) => {
+    if (line.unit !== "month_days" || !(line.unit_amount > 0)) return;
+    const key = `${line.rubrique_id ?? line.code}|${line.unit_amount}`;
+    const list = groups.get(key) ?? [];
+    list.push(index);
+    groups.set(key, list);
+  });
+  const next = lines.slice();
+  for (const indexes of groups.values()) {
+    if (indexes.length < 2) continue;
+    const qty = indexes.reduce((sum, i) => sum + next[i].quantity, 0);
+    const capped = Math.min(Math.max(qty, 0), cal);
+    const expectedAbs = roundMoney((Math.abs(next[indexes[0]].unit_amount) * capped) / cal);
+    const negative = next[indexes[0]].amount < 0;
+    const expected = negative ? -expectedAbs : expectedAbs;
+    const actual = roundMoney(indexes.reduce((sum, i) => sum + next[i].amount, 0));
+    const drift = roundMoney(actual - expected);
+    if (drift === 0) continue;
+    const last = indexes[indexes.length - 1];
+    next[last] = { ...next[last], amount: roundMoney(next[last].amount - drift) };
+  }
+  return next;
+}
+
 function toLine(
   rubrique: PayrollRubrique,
   source: LineSource,
@@ -775,7 +806,7 @@ export function buildPayrollLines(input: {
     sort += 10;
   }
 
-  return sortBySalaryClass(lines).map((line, index) => ({
+  return sortBySalaryClass(settleSplitMonthDays(lines, calendarDays)).map((line, index) => ({
     ...line,
     sort_order: (index + 1) * 10,
   }));
