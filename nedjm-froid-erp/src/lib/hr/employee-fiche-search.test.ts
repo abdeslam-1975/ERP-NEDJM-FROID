@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  expandFicheDirectorySuggestions,
   ficheDirectoryKeywords,
   ficheDirectorySuggestions,
   findEmployeeForFicheSearch,
@@ -180,5 +181,61 @@ describe("ficheDirectorySuggestions", () => {
 
   it("uses the register only when no card matches", () => {
     expect(ficheDirectorySuggestions([employees[1]], register, "derrahi")).toEqual(register);
+  });
+});
+
+describe("expandFicheDirectorySuggestions", () => {
+  const employees = [
+    {
+      key: "employee:1",
+      label: "096/08 · DERRAHI ABDELKADER",
+      keywords: ficheDirectoryKeywords({
+        matricule: "096/08",
+        last_name: "DERRAHI",
+        first_name: "ABDELKADER",
+      }),
+      source: "employee" as const,
+      id: "emp-1",
+    },
+  ];
+  const register = [
+    {
+      key: "register:014/90",
+      label: "014/90 · DERRAHI MOHAMED",
+      keywords: ficheDirectoryKeywords({
+        matricule: "014/90",
+        last_name: "DERRAHI",
+        first_name: "MOHAMED",
+      }),
+      source: "register" as const,
+      values: { matricule: "014/90" },
+      known: {
+        matricule: "014/90",
+        last_name: "DERRAHI",
+        first_name: "MOHAMED",
+        nss: null,
+        birth_date: null,
+        hired_at: null,
+      },
+    },
+  ];
+
+  it("propose d'ouvrir la carte ou d'en créer une nouvelle avec le même matricule", () => {
+    const rows = expandFicheDirectorySuggestions(employees, register, "derrahi");
+    expect(rows.map((row) => row.source)).toEqual(["employee", "new_entry"]);
+    expect(rows[0]).toMatchObject({ source: "employee", id: "emp-1" });
+    expect(rows[1]).toMatchObject({ source: "new_entry", id: "emp-1" });
+  });
+
+  it("propose une nouvelle carte avec un nouveau matricule si personne n'est trouvé", () => {
+    const rows = expandFicheDirectorySuggestions(employees, register, "inconnu");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ source: "new_person", query: "inconnu" });
+  });
+
+  it("garde le registre quand aucune carte employé ne correspond", () => {
+    const rows = expandFicheDirectorySuggestions([], register, "derrahi");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ source: "register", key: "register:014/90" });
   });
 });

@@ -9,7 +9,7 @@ import {
 } from "@/lib/actions/hr-employees";
 import { listHrFicheIssues, type HrFicheIssueRow } from "@/lib/actions/hr-documents";
 import { isoToDayFirst } from "@/lib/hr/day-first-date";
-import { ficheDirectorySuggestions } from "@/lib/hr/employee-fiche-search";
+import { expandFicheDirectorySuggestions } from "@/lib/hr/employee-fiche-search";
 import type { CatalogItem } from "@/lib/actions/hr-catalogs";
 import { Button } from "@/components/ui/button";
 import {
@@ -137,7 +137,11 @@ export function EmployeeFicheDialog({
   const suggestions = useMemo(
     () =>
       directory
-        ? ficheDirectorySuggestions(directory.employees, directory.register, searchText)
+        ? (expandFicheDirectorySuggestions(
+            directory.employees,
+            directory.register,
+            searchText,
+          ) as FicheDirectoryChoice[])
         : [],
     [directory, searchText],
   );
@@ -305,19 +309,30 @@ export function EmployeeFicheDialog({
                   role="listbox"
                   className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg"
                 >
-                  {suggestions.map((choice, index) => (
-                    <li key={choice.key} role="option" aria-selected={index === activeIndex}>
-                      <button
-                        type="button"
-                        className={`w-full px-3 py-2 text-left ${index === activeIndex ? "bg-slate-100" : "hover:bg-slate-50"}`}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onMouseEnter={() => setActiveIndex(index)}
-                        onClick={() => pickSuggestion(choice)}
-                      >
-                        {choice.label}
-                      </button>
-                    </li>
-                  ))}
+                  {suggestions.map((choice, index) => {
+                    const action =
+                      choice.source === "new_entry"
+                        ? "Nouvelle carte · même N° de série · بطاقة جديدة · نفس الرقم التسلسلي"
+                        : choice.source === "new_person"
+                          ? "Créer une nouvelle carte · رقم تسلسلي جديد"
+                          : choice.source === "register"
+                            ? "Créer la carte · N° de série conservé · إنشاء البطاقة"
+                            : "Ouvrir la carte existante · فتح البطاقة الحالية";
+                    return (
+                      <li key={choice.key} role="option" aria-selected={index === activeIndex}>
+                        <button
+                          type="button"
+                          className={`w-full px-3 py-2 text-left ${index === activeIndex ? "bg-slate-100" : "hover:bg-slate-50"}`}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onMouseEnter={() => setActiveIndex(index)}
+                          onClick={() => pickSuggestion(choice)}
+                        >
+                          <span className="block text-xs font-semibold text-brand">{action}</span>
+                          <span className="block truncate text-sm text-foreground">{choice.label}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : null}
             </div>
