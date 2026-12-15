@@ -474,7 +474,7 @@ export function EmployeesManager({
     }));
     setFormError(null);
     setSaved(false);
-    setSaveNotice(null);
+    setSaveNotice(ficheSearchNotice("new_entry", values.matricule || ""));
   }
 
   function submit() {
@@ -628,6 +628,7 @@ export function EmployeesManager({
       setDirectoryKnown(found.known);
       setValues({ ...emptyValues(activeFields), ...found.values, id: "" });
       setSaveNotice(ficheSearchNotice("register", found.values.matricule));
+      setOpen(true);
       return;
     }
     matriculeHold.current = "auto";
@@ -638,6 +639,7 @@ export function EmployeesManager({
       return { ...base, id: "", matricule: found.matricule };
     });
     setSaveNotice(ficheSearchNotice("new", found.matricule));
+    setOpen(true);
   }
 
   function searchFromFiche(q: string) {
@@ -653,9 +655,45 @@ export function EmployeesManager({
     });
   }
 
+  function openAsNewEntry(employeeId: string) {
+    setFormError(null);
+    setSaveNotice(null);
+    setSaved(false);
+    matriculeHold.current = null;
+    setDirectoryKnown(null);
+    setOpen(true);
+    startTransition(async () => {
+      const fiche = await getHrEmployeeFiche(employeeId);
+      if (!fiche.ok) {
+        setFormError(fiche.error);
+        return;
+      }
+      const next = valuesFromFiche(fiche.data, fields);
+      storedHire.current = (fiche.data.hired_at || "").slice(0, 10);
+      previousHire.current = storedHire.current;
+      newEntryRef.current = true;
+      setNewEntry(true);
+      autoMatricule.current = "";
+      setValues({
+        ...next,
+        hired_at: "",
+        declaration_date: "",
+      });
+      setSaveNotice(ficheSearchNotice("new_entry", next.matricule || ""));
+    });
+  }
+
   function pickSearchChoice(choice: FicheDirectoryChoice) {
     if (choice.source === "employee") {
       applyDirectoryHit({ ok: true, source: "employee", id: choice.id });
+      return;
+    }
+    if (choice.source === "new_entry") {
+      openAsNewEntry(choice.id);
+      return;
+    }
+    if (choice.source === "new_person") {
+      searchFromFiche(choice.query);
       return;
     }
     applyDirectoryHit({ ok: true, source: "register", values: choice.values, known: choice.known });

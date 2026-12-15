@@ -513,9 +513,25 @@ export type FicheDirectoryChoice =
       key: string;
       label: string;
       keywords: string;
+      /** Same worker serial number; opens a new card after the previous one. */
+      source: "new_entry";
+      id: string;
+    }
+  | {
+      key: string;
+      label: string;
+      keywords: string;
       source: "register";
       values: Record<string, string>;
       known: FicheRegisterKnown;
+    }
+  | {
+      key: string;
+      label: string;
+      keywords: string;
+      /** Worker not in the database: create a card with a new serial number. */
+      source: "new_person";
+      query: string;
     };
 
 export type FicheDirectoryHit =

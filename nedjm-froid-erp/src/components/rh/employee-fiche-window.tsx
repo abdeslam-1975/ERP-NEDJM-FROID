@@ -183,9 +183,43 @@ export function EmployeeFicheWindow({
     });
   }
 
+  function openAsNewEntry(employeeId: string) {
+    setFormError(null);
+    setSaveNotice(null);
+    setSaved(false);
+    matriculeHold.current = null;
+    setDirectoryKnown(null);
+    start(async () => {
+      const result = await ficheWindowValues(employeeId, fields);
+      if (!result.ok) {
+        setFormError(result.error);
+        return;
+      }
+      storedHire.current = (result.values.hired_at || "").slice(0, 10);
+      previousHire.current = storedHire.current;
+      newEntryRef.current = true;
+      setNewEntry(true);
+      autoMatricule.current = "";
+      setValues({
+        ...result.values,
+        hired_at: "",
+        declaration_date: "",
+      });
+      setSaveNotice(ficheSearchNotice("new_entry", result.values.matricule || ""));
+    });
+  }
+
   function pickSearchChoice(choice: FicheDirectoryChoice) {
     if (choice.source === "employee") {
       applyDirectoryHit({ ok: true, source: "employee", id: choice.id });
+      return;
+    }
+    if (choice.source === "new_entry") {
+      openAsNewEntry(choice.id);
+      return;
+    }
+    if (choice.source === "new_person") {
+      search(choice.query);
       return;
     }
     applyDirectoryHit({ ok: true, source: "register", values: choice.values, known: choice.known });
@@ -204,7 +238,7 @@ export function EmployeeFicheWindow({
     }));
     setFormError(null);
     setSaved(false);
-    setSaveNotice(null);
+    setSaveNotice(ficheSearchNotice("new_entry", values.matricule || ""));
   }
 
   function submit() {

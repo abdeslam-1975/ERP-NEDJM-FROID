@@ -150,6 +150,58 @@ export function ficheDirectorySuggestions<T extends { keywords: string }>(
   return people.length ? people : register.filter(hit);
 }
 
+/** One live-search row: open a card, start a new card for that worker, use the register, or create a new worker. */
+export type FicheSearchSuggestion =
+  | { key: string; label: string; keywords: string; source: "employee"; id: string }
+  | { key: string; label: string; keywords: string; source: "new_entry"; id: string }
+  | {
+      key: string;
+      label: string;
+      keywords: string;
+      source: "register";
+      values: Record<string, string>;
+      known: unknown;
+    }
+  | { key: string; label: string; keywords: string; source: "new_person"; query: string };
+
+/** While typing: open the existing card, start a new card with the same serial, or create a new worker. */
+export function expandFicheDirectorySuggestions(
+  employees: readonly FicheSearchSuggestion[],
+  register: readonly FicheSearchSuggestion[],
+  query: string,
+): FicheSearchSuggestion[] {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+  const matches = ficheDirectorySuggestions(employees, register, trimmed);
+  if (!matches.length) {
+    return [
+      {
+        key: `new_person:${norm(trimmed)}`,
+        label: `${trimmed} · nouveau matricule · رقم تسلسلي جديد`,
+        keywords: trimmed,
+        source: "new_person",
+        query: trimmed,
+      },
+    ];
+  }
+  const expanded: FicheSearchSuggestion[] = [];
+  for (const match of matches) {
+    if (match.source === "employee") {
+      expanded.push({ ...match, key: `open:${match.id}` });
+      expanded.push({
+        key: `new_entry:${match.id}`,
+        label: match.label,
+        keywords: match.keywords,
+        source: "new_entry",
+        id: match.id,
+      });
+      continue;
+    }
+    expanded.push(match);
+  }
+  return expanded;
+}
+
 /** Label of one row in the search dropdown: matricule, Latin name, Arabic name. */
 export function ficheChoiceLabel(person: {
   matricule: string;
@@ -225,9 +277,12 @@ export function registerFicheValues(person: RegisterPeriod): Record<string, stri
   return values;
 }
 
-export function ficheSearchNotice(source: "register" | "new", matricule: string): string {
+export function ficheSearchNotice(source: "register" | "new" | "new_entry", matricule: string): string {
   if (source === "new") {
     return `Introuvable dans la base. Nouveau matricule : ${matricule}. · غير موجود في القاعدة. الرقم الجديد: ${matricule}`;
+  }
+  if (source === "new_entry") {
+    return `Nouvelle carte. Matricule conservé : ${matricule}. · بطاقة جديدة. الرقم التسلسلي محفوظ: ${matricule}`;
   }
   return `Présent dans la base. Matricule conservé : ${matricule}. · موجود في القاعدة. الرقم محفوظ: ${matricule}`;
 }
