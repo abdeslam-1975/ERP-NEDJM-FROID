@@ -31,6 +31,8 @@ export type PayslipRegisterRow = {
   net_payable: number;
   status_code: string;
   review_only: boolean;
+  /** ISO timestamp of the slip row. */
+  created_at: string;
 };
 
 type One<T> = T | T[] | null;
@@ -42,7 +44,7 @@ export async function listPayslipRegister(): Promise<ActionResult<PayslipRegiste
   const { data, error } = await supabase
     .from("hr_payroll_slips")
     .select(
-      "id, employee_id, days_paid, net_payable, status_code, legal_snapshot, run:hr_payroll_runs ( period_year, period_month, site:ref_sites ( name_fr ) ), employee:hr_employees ( matricule, last_name, first_name )",
+      "id, employee_id, days_paid, net_payable, status_code, legal_snapshot, created_at, run:hr_payroll_runs ( period_year, period_month, site:ref_sites ( name_fr ) ), employee:hr_employees ( matricule, last_name, first_name )",
     )
     .limit(5000);
   if (error) return { ok: false, error: error.message };
@@ -61,6 +63,7 @@ export async function listPayslipRegister(): Promise<ActionResult<PayslipRegiste
       net_payable: Number(row.net_payable ?? 0),
       status_code: row.status_code,
       review_only: snapshotReviewOnly(row.legal_snapshot),
+      created_at: String(row.created_at ?? ""),
     };
   });
   rows.sort(
@@ -336,4 +339,33 @@ export async function decideEmployeeBulletin(input: unknown): Promise<ActionResu
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Lecture du bulletin impossible." };
   }
+}
+
+/** Removes one draft payslip. A validated or locked slip stays. */
+export async function deleteDraftPayslip(slipId: string): Promise<ActionResult> {
+  if (!z.string().uuid().safeParse(slipId).success) return { ok: false, error: "Bulletin invalide." };
+  const supabase = await createClient();
+  const { data: canPayroll, error: permErr } = await supabase.rpc("erp_has_perm", {
+    p_screen: "hr_payroll",
+    p_action: "update",
+  });
+  if (permErr) return { ok: false, error: permErr.message };
+  if (canPayroll !== true) {
+    return { ok: false, error: "Suppression du bulletin non autorisée pour votre rôle. · حذف الكشف غير مسموح لدورك." };
+  }
+  const { data: slip, error: readErr } = await supabase
+    .from("hr_payroll_slips")
+    .select("id, status_code")
+    .eq("id", slipId)
+    .maybeSingle();
+  if (readErr) return { ok: false, error: readErr.message };
+  if (!slip) return { ok: false, error: "Bulletin introuvable." };
+  if (slip.status_code !== "DRAFT") {
+    return { ok: false, error: "Seul un bulletin brouillon peut être supprimé. · لا يُحذف إلا كشف في حالة مسودة." };
+  }
+  const { error } = await supabase.from("hr_payroll_slips").delete().eq("id", slipId).eq("status_code", "DRAFT");
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/rh/documents", "layout");
+  revalidatePath("/rh/paie");
+  return { ok: true, data: undefined };
 }
