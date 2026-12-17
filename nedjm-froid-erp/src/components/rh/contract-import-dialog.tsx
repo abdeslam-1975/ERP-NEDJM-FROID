@@ -68,7 +68,7 @@ export function ContractImportDialog({
   const [defaults, setDefaults] = useState<ContractImportDefaults>(() => ({
     match_by: "MATRICULE",
     site_id: sites.length === 1 ? sites[0].id : "",
-    activity_code_id: activities.length === 1 ? activities[0].id : "",
+    activity_code_id: sites.length === 1 ? (sites[0].activity_code_id ?? "") : "",
     contract_type_code: contractTypes.some((t) => t.code === "CDD") ? "CDD" : (contractTypes[0]?.code ?? ""),
     work_regime_code: "",
     status: "ACTIVE",
@@ -307,7 +307,18 @@ export function ContractImportDialog({
                   </select>
                 </RhField>
                 <RhField label="Chantier">
-                  <select className={cn(rhInput, "h-9")} value={defaults.site_id} onChange={(e) => setDefault("site_id", e.target.value)}>
+                  <select
+                    className={cn(rhInput, "h-9")}
+                    value={defaults.site_id}
+                    onChange={(e) => {
+                      const site = sites.find((item) => item.id === e.target.value);
+                      setDefaults((current) => ({
+                        ...current,
+                        site_id: e.target.value,
+                        activity_code_id: site?.activity_code_id ?? "",
+                      }));
+                    }}
+                  >
                     <option value="">—</option>
                     {sites.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -316,19 +327,13 @@ export function ContractImportDialog({
                     ))}
                   </select>
                 </RhField>
-                <RhField label="Activité" hint="Si le chantier n'en porte pas.">
-                  <select
+                <RhField label="Activité" hint="Classification du chantier, confirmée sur le contrat client.">
+                  <input
                     className={cn(rhInput, "h-9")}
-                    value={defaults.activity_code_id}
-                    onChange={(e) => setDefault("activity_code_id", e.target.value)}
-                  >
-                    <option value="">—</option>
-                    {activities.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.code} · {a.label_fr}
-                      </option>
-                    ))}
-                  </select>
+                    value={activities.find((activity) => activity.id === defaults.activity_code_id)?.label_fr ?? ""}
+                    readOnly
+                    disabled
+                  />
                 </RhField>
                 <RhField label="Type de contrat">
                   <select

@@ -4,6 +4,7 @@ import {
   type BulletinLegalRates,
   type HrBulletinSettings,
 } from "@/lib/hr/bulletin-settings";
+import { bulletinFonction } from "@/lib/contracts/activity-regime";
 import { formatDa, renderTemplate } from "@/lib/doc/engine";
 import { movementCounts } from "@/lib/doc/movement-labels";
 import {
@@ -311,6 +312,8 @@ export function buildBulletinLines(input: {
 export type BulletinSlipInput = {
   employee_name: string;
   poste_fr?: string | null;
+  /** Workshop regime confirmed on the client contract. Prints beside the profession. */
+  activity_regime?: "BTPH" | "MAINTENANCE" | null;
   site_name?: string | null;
   hired_at?: string | null;
   birth_date?: string | null;
@@ -485,7 +488,7 @@ export function slipToBulletin(
   const reviewOnly = slip.review_only === true;
   const values: Record<string, string> = {
     employee_name: slip.employee_name.toUpperCase(),
-    fonction: (slip.poste_fr ?? "").toUpperCase(),
+    fonction: bulletinFonction(slip.poste_fr, slip.activity_regime),
     affectation: (slip.site_name ?? "").toUpperCase(),
     hired_at: formatDateDot(slip.hired_at),
     birth_date: formatDateDot(slip.birth_date),

@@ -53,7 +53,9 @@ import {
 import { AlertBadge } from "@/components/castle/alert-badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
+import { ActivityDecisionCard } from "@/components/contracts/activity-decision-card";
 import { ContractClausesTab } from "@/components/contracts/contract-clauses-tab";
+import { suggestActivityRegime } from "@/lib/contracts/activity-regime";
 import { ContractDocumentsTab } from "@/components/contracts/contract-documents-tab";
 import { ContractExtractionPanel } from "@/components/contracts/contract-extraction-panel";
 import type { ContractDocumentRow } from "@/lib/actions/contract-documents";
@@ -346,6 +348,7 @@ export function ContractWorkspace({
       {tab === "header" && (
         <HeaderTab
           contract={contract}
+          canWrite={canWrite}
           sites={sites}
           clients={clients}
           taxRates={financeOptions.tax_rates}
@@ -621,6 +624,7 @@ export function ContractWorkspace({
 
 function HeaderTab({
   contract,
+  canWrite,
   sites,
   clients,
   taxRates,
@@ -633,6 +637,7 @@ function HeaderTab({
   onSaveIssuer,
 }: {
   contract: ContractDetail;
+  canWrite: boolean;
   sites: SiteOpt[];
   clients: { id: string; nom_fr: string; code_client: string | null }[];
   taxRates: ContractFinanceOptions["tax_rates"];
@@ -668,8 +673,21 @@ function HeaderTab({
 
   const autoPreview = laborHt + spareHt;
 
+  const suggestion = suggestActivityRegime({
+    laborDesignations: contract.items.filter((item) => item.item_type === "LABOR").map((item) => item.designation),
+    contractNumber: contract.contract_number,
+    clientName: contract.client_name,
+  });
+
   return (
     <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
+      <ActivityDecisionCard
+        contractId={contract.id}
+        suggestion={suggestion}
+        decision={contract.activity_decision}
+        regime={contract.activity_regime}
+        canWrite={canWrite}
+      />
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Durée (j)" value={String(duration)} />
         <Stat label="Σ Main-d'œuvre" value={money(laborHt)} />

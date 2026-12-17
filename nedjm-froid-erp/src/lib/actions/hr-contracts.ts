@@ -409,6 +409,20 @@ async function saveWorkContract(
         "Aucune fiche de renseignements enregistrée pour cet employé. · لا توجد بطاقة معلومات محفوظة لهذا العامل.",
     };
   }
+  const siteActivity = await supabase
+    .from("ref_sites")
+    .select("activity_code_id")
+    .eq("id", p.site_id)
+    .maybeSingle();
+  if (siteActivity.error) return { ok: false, error: siteActivity.error.message };
+  const lockedActivity = siteActivity.data?.activity_code_id;
+  if (!lockedActivity) {
+    return {
+      ok: false,
+      error:
+        "Cette affectation n'a pas de classification. Validez-la sur le contrat client. · هذه الورشة بلا تصنيف. صادق عليه في عقد العميل.",
+    };
+  }
   let closePlan: { id: string; end_date: string }[] = [];
   const requestedClose = (explicitClose ?? []).map((item) => ({ id: item.id, end_date: item.end_date }));
   if (p.affectation_principale || requestedClose.length) {
@@ -462,7 +476,7 @@ async function saveWorkContract(
   const payload = {
     employee_id: p.employee_id,
     site_id: p.site_id,
-    activity_code_id: p.activity_code_id,
+    activity_code_id: lockedActivity,
     contract_type_code: p.contract_type_code,
     work_regime_code: p.work_regime_code,
     cnas_regime_code: p.cnas_regime_code,

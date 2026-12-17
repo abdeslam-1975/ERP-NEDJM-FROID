@@ -35,7 +35,9 @@ const saveArgs = () => h.fake!.rpcs.find((r) => r.fn === "hr_contract_save")?.ar
 const fiche = { data: { fiche_done_at: "2026-01-01T00:00:00Z" }, error: null };
 
 function queryResult(q: { table: string }, otherwise: { data: unknown; error: null }) {
-  return q.table === "hr_employees" ? fiche : otherwise;
+  if (q.table === "hr_employees") return fiche;
+  if (q.table === "ref_sites") return { data: { activity_code_id: base.activity_code_id }, error: null };
+  return otherwise;
 }
 
 beforeEach(() => {
@@ -86,6 +88,13 @@ describe("upsertHrContract — dated assignments", () => {
     const r = await upsertHrContract({ ...base, contract_type_code: "CDD", start_date: "2026-09-15" });
     expect(r.ok).toBe(true);
     expect(saveArgs().p_payload).toMatchObject({ start_date: "2026-09-15" });
+  });
+
+  it("locks the activity to the workshop classification", async () => {
+    const posted = "99999999-9999-4999-8999-999999999999";
+    const r = await upsertHrContract({ ...base, activity_code_id: posted, contract_type_code: "CDD" });
+    expect(r.ok).toBe(true);
+    expect(saveArgs().p_payload).toMatchObject({ activity_code_id: base.activity_code_id });
   });
 
   it("never sends the site on update: it changes only through dated assignments", async () => {
@@ -167,6 +176,7 @@ describe("renewHrContract", () => {
     h.fake = createSupabaseFake({
       onQuery: (q) => {
         if (q.table === "hr_employees") return { data: { fiche_done_at: "2026-01-01" }, error: null };
+        if (q.table === "ref_sites") return { data: { activity_code_id: base.activity_code_id }, error: null };
         if (q.table === "hr_contracts") return { data: [source], error: null };
         if (q.table === "hr_salary_assignments" && q.op === "select") {
           return { data: [{ rubrique_id: AGENCY, amount: 1000, unit: "month", period_scope: "WORK" }], error: null };

@@ -2,6 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  activityDecisionOf,
+  isActivityRegime,
+  suggestActivityRegime,
+  type ActivityDecision,
+  type ActivityRegime,
+} from "@/lib/contracts/activity-regime";
+import {
   elGassiDefaultAttributes,
   normalizeContractAttributes,
   type ContractAttributes,
@@ -18,6 +25,7 @@ import {
 } from "@/lib/auth/require-roles";
 import { createClient } from "@/lib/supabase/server";
 import {
+  activityDecisionSchema,
   attributesReplaceSchema,
   canvaImportSchema,
   consumptionPostSchema,
@@ -233,6 +241,9 @@ export type ContractListRow = {
   attributes: ContractAttributes;
   labor_count: number;
   spare_count: number;
+  /** Regime locked after the user validates or edits the suggestion. */
+  activity_regime: ActivityRegime | null;
+  activity_decision: ActivityDecision;
 };
 
 export type ContractDetail = ContractListRow & { items: ContractItem[] };
@@ -280,8 +291,23 @@ export type ContractFinanceOptions = {
 function revalidateContract(id?: string) {
   revalidatePath("/referentiels/contrats");
   revalidatePath("/commercial/contrats");
+  revalidatePath("/rh/documents/contrats");
+  revalidatePath("/rh/paie");
   if (id) revalidatePath(`/referentiels/contrats/${id}`);
 }
+
+function activityFields(row: { activity_regime?: unknown; activity_decision?: unknown }) {
+  return {
+    activity_regime: isActivityRegime(row.activity_regime) ? row.activity_regime : null,
+    activity_decision: activityDecisionOf(row.activity_decision),
+  };
+}
+
+const CONTRACT_LIST_COLUMNS = `
+      id, contract_number, client_id, client_name, site_id, start_date, end_date, ods_date,
+      total_amount_ht, caution_rate, caution_amount, status, attributes,
+      activity_regime, activity_decision,
+      site:ref_sites ( name_fr )`;
 
 async function recalculateFinancials(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -337,10 +363,7 @@ export async function listContracts(): Promise<ActionResult<ContractListRow[]>> 
   const { data, error } = await supabase
     .from("ref_contracts")
     .select(
-      `
-      id, contract_number, client_id, client_name, site_id, start_date, end_date, ods_date,
-      total_amount_ht, caution_rate, caution_amount, status, attributes,
-      site:ref_sites ( name_fr ),
+      `${CONTRACT_LIST_COLUMNS},
       items:contract_items ( id, item_type )
     `,
     )
@@ -370,6 +393,7 @@ export async function listContracts(): Promise<ActionResult<ContractListRow[]>> 
         attributes: normalizeContractAttributes(c.attributes),
         labor_count: items.filter((i) => i.item_type === "LABOR").length,
         spare_count: items.filter((i) => i.item_type === "SPARE_PART").length,
+        ...activityFields(c),
       };
     }),
   };
@@ -385,10 +409,7 @@ export async function getContract(
   const { data, error } = await supabase
     .from("ref_contracts")
     .select(
-      `
-      id, contract_number, client_id, client_name, site_id, start_date, end_date, ods_date,
-      total_amount_ht, caution_rate, caution_amount, status, attributes,
-      site:ref_sites ( name_fr ),
+      `${CONTRACT_LIST_COLUMNS},
       items:contract_items (
         id, item_type, item_code, designation, unit,
         quantity, unit_price_ht, total_price_ht, sort_order,
@@ -483,9 +504,74 @@ export async function getContract(
       attributes: normalizeContractAttributes(data.attributes),
       labor_count: items.filter((i) => i.item_type === "LABOR").length,
       spare_count: items.filter((i) => i.item_type === "SPARE_PART").length,
+      ...activityFields(data),
       items,
     },
   };
+}
+
+/** Confirms, rejects or replaces the classification suggested from the client contract. */
+export async function decideContractActivity(
+  input: unknown,
+): Promise<ActionResult<{ regime: ActivityRegime | null; decision: ActivityDecision }>> {
+  const gate = await requireContractWrite();
+  if (!gate.ok) return gate;
+
+  const parsed = activityDecisionSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Données invalides" };
+  }
+  const supabase = await createClient();
+  const { data: contract, error: contractError } = await supabase
+    .from("ref_contracts")
+    .select("id, contract_number, client_name")
+    .eq("id", parsed.data.contract_id)
+    .maybeSingle();
+  if (contractError) return { ok: false, error: contractError.message };
+  if (!contract) return { ok: false, error: "Contrat introuvable." };
+
+  if (parsed.data.action === "reject") {
+    const { error } = await supabase
+      .from("ref_contracts")
+      .update({
+        activity_regime: null,
+        activity_decision: "REJECTED",
+        activity_decided_at: new Date().toISOString(),
+      })
+      .eq("id", contract.id);
+    if (error) return { ok: false, error: error.message };
+    revalidateContract(contract.id);
+    return { ok: true, data: { regime: null, decision: "REJECTED" } };
+  }
+
+  const { data: labor, error: laborError } = await supabase
+    .from("contract_items")
+    .select("designation")
+    .eq("contract_id", contract.id)
+    .eq("item_type", "LABOR");
+  if (laborError) return { ok: false, error: laborError.message };
+
+  const suggestion = suggestActivityRegime({
+    laborDesignations: (labor ?? []).map((line) => String(line.designation ?? "")),
+    contractNumber: contract.contract_number,
+    clientName: contract.client_name,
+  });
+  const regime = parsed.data.action === "validate" ? suggestion.regime : parsed.data.regime;
+  if (!regime) {
+    return {
+      ok: false,
+      error:
+        "Le contrat ne permet pas de trancher. Choisissez أشغال (BTP) ou صيانة (MAINT.). · العقد لا يكفي للحسم. اختر أشغال أو صيانة.",
+    };
+  }
+
+  const { error } = await supabase.rpc("apply_site_activity_from_contract", {
+    p_contract_id: contract.id,
+    p_regime: regime,
+  });
+  if (error) return { ok: false, error: error.message };
+  revalidateContract(contract.id);
+  return { ok: true, data: { regime, decision: "VALIDATED" } };
 }
 
 export async function upsertContract(
