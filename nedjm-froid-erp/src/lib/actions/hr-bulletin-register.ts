@@ -13,7 +13,9 @@ import { normalizeRunStatus } from "@/lib/hr/payroll-run-status";
 import { loadPayrollBulletinContext } from "@/lib/actions/hr-bulletin";
 import { renderBulletinHtml, slipToBulletin } from "@/components/rh/bulletin-print";
 import { bulletinRatesFromVars } from "@/lib/hr/bulletin-settings";
-import { requestOrigin } from "@/lib/pdf/print-archive";
+import { htmlToPdf } from "@/lib/pdf/html-to-pdf";
+import { hrPdfOptions, requestOrigin } from "@/lib/pdf/print-archive";
+import { payslipPdfFilename } from "@/lib/hr/payslip-pdf";
 import { attendancePostes } from "@/lib/hr/attendance-order";
 import { comparePayslipRegister, sheetRankFromAttrs } from "@/lib/hr/payslip-register-order";
 
@@ -116,6 +118,61 @@ export async function getPayslipBulletinHtml(input: {
   const settings = context.bulletin;
   const model = slipToBulletin(slip, settings, bulletinRatesFromVars(slip.legal_vars, settings), irg.ok ? irg.data : null);
   return { ok: true, data: { html: renderBulletinHtml(context.template, [model], origin) } };
+}
+
+const payslipPdfSchema = z.object({
+  slip_ids: z.array(z.string().uuid()).min(1).max(40),
+  year: z.number().int().min(2000).max(2100),
+  month: z.number().int().min(1).max(12),
+});
+
+/** The same bulletin HTML as « Imprimer », as a PDF file the user can download or share. */
+export async function getPayslipsBulletinPdf(
+  input: unknown,
+): Promise<ActionResult<{ filename: string; base64: string }>> {
+  const parsed = payslipPdfSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Bulletin invalide." };
+  const { year, month } = parsed.data;
+  const slipIds = [...new Set(parsed.data.slip_ids)];
+  const [slips, irg, context, origin] = await Promise.all([
+    listPayrollSlips({ year, month }),
+    loadPayrollIrgScales({ year, month }),
+    loadPayrollBulletinContext(),
+    requestOrigin(),
+  ]);
+  if (!slips.ok) return slips;
+  const byId = new Map(slips.data.map((slip) => [slip.id, slip]));
+  const selected = slipIds.flatMap((id) => {
+    const slip = byId.get(id);
+    return slip ? [slip] : [];
+  });
+  if (selected.length !== slipIds.length) return { ok: false, error: "Bulletin introuvable." };
+  const settings = context.bulletin;
+  const models = selected.map((slip) =>
+    slipToBulletin(slip, settings, bulletinRatesFromVars(slip.legal_vars, settings), irg.ok ? irg.data : null),
+  );
+  const html = renderBulletinHtml(context.template, models, origin);
+  const supabase = await createClient();
+  let pdf: Buffer;
+  try {
+    pdf = await htmlToPdf(html, hrPdfOptions(supabase, origin));
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Génération du PDF impossible." };
+  }
+  const first = selected[0];
+  return {
+    ok: true,
+    data: {
+      filename: payslipPdfFilename({
+        matricule: first.matricule,
+        employeeName: first.employee_name,
+        year,
+        month,
+        count: selected.length,
+      }),
+      base64: pdf.toString("base64"),
+    },
+  };
 }
 
 export type BulletinEmployee = { id: string; matricule: string; name: string };
