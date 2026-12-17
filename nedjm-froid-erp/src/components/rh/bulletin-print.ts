@@ -11,6 +11,7 @@ import {
   PAYSLIP_CNAS_SECTION,
   PAYSLIP_IRG_SECTION,
   class5Withheld,
+  mergeSameWorkAndCrpLines,
   roundMoney,
   sortForPayslip,
 } from "@/lib/hr/payroll-calc";
@@ -172,7 +173,7 @@ export function buildBulletinLines(input: {
     settings.irg_code,
     settings.intemp_code,
   ]);
-  const rows: BulletinLine[] = input.lines
+  const rows: BulletinLine[] = mergeSameWorkAndCrpLines(input.lines, daysInMonth(input.periodYear, input.periodMonth))
     .filter((line) => {
       if (!settings.hide_zero_lines) return true;
       if (keepCodes.has(mapBaseCode(line.code, settings))) return true;

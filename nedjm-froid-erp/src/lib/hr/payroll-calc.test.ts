@@ -16,6 +16,7 @@ import {
   type PayrollAdvance,
   buildPayrollLines,
   computeLineAmount,
+  mergeSameWorkAndCrpLines,
   contractCoversPeriod,
   coveredDaysInPeriod,
   exceptionAppliesToPeriod,
@@ -145,6 +146,69 @@ describe("payroll calc", () => {
     expect(
       computeLineAmount({ unit: "month_days", unitAmount: 3000, quantity: 15, baseMonthly: 0, nature: "prime", category: "5", calendarDays: 30 }),
     ).toBe(-1500);
+  });
+
+  it("writes the same work and récupération rubrique as one payslip line", () => {
+    const ctr = { employee_id: null, site_id: null, contract_id: "c1", is_active: true } as const;
+    const salissure: PayrollRubrique = {
+      ...hygiene,
+      id: "r-303b",
+      code: "303",
+      label_fr: "Salissure",
+      label_ar: "مستلزمات النظافة",
+      unit: "month_days",
+    };
+    const lines = buildPayrollLines({
+      employeeId: "e1",
+      siteId: "s1",
+      contractId: "c1",
+      baseMonthly: 0,
+      daysPaid: 30,
+      daysWorked: 21,
+      daysCrp: 9,
+      monthFraction: 1,
+      year: 2026,
+      month: 11,
+      rubriques: [salissure, panier],
+      assignments: [
+        { ...ctr, rubrique_id: "r-303b", amount: 2463.85, unit: "month_days" },
+        { ...ctr, rubrique_id: "r-303b", amount: 2463.85, unit: "month_days", period_scope: "CRP" },
+        { ...ctr, rubrique_id: "r-302", amount: 100, unit: "day" },
+        { ...ctr, rubrique_id: "r-302", amount: 100, unit: "day", period_scope: "CRP" },
+      ],
+      exceptions: [],
+    });
+    expect(lines.filter((l) => l.code === "303")).toEqual([
+      expect.objectContaining({
+        label_fr: "Salissure",
+        label_ar: "مستلزمات النظافة",
+        quantity: 30,
+        unit_amount: 2463.85,
+        amount: 2463.85,
+      }),
+    ]);
+    expect(lines.find((l) => l.code === "302")).toMatchObject({
+      quantity: 30,
+      amount: 3000,
+      label_fr: panier.label_fr,
+    });
+    expect(lines.some((l) => l.label_fr.includes("récupération"))).toBe(false);
+  });
+
+  it("prints a stored February salissure pair as one line and leaves a different recovery rubrique", () => {
+    const merged = mergeSameWorkAndCrpLines(
+      [
+        { code: "302", label_fr: "Salissure", unit: "month_days", unit_amount: 935.05, category: "2", nature: "indemnite", quantity: 19, amount: 634.5 },
+        { code: "302", label_fr: "Salissure (récupération)", unit: "month_days", unit_amount: 935.05, category: "2", nature: "indemnite", quantity: 9, amount: 300.55 },
+        { code: "921", label_fr: "Retenue garantie reprise", unit: "month_days", unit_amount: 65000, category: "5", nature: "retenue", quantity: 19, amount: -44107.14 },
+        { code: "922", label_fr: "Remboursement retenue (récupération)", unit: "month_days", unit_amount: 65000, category: "5", nature: "indemnite", quantity: 9, amount: 20892.86 },
+      ],
+      28,
+    );
+    expect(merged.filter((l) => l.code === "302")).toEqual([
+      expect.objectContaining({ label_fr: "Salissure", quantity: 28, amount: 935.05 }),
+    ]);
+    expect(merged.map((l) => l.code)).toEqual(["302", "921", "922"]);
   });
 
   it("pays CRP rubriques on récupération days only and keeps them out of the work rubriques", () => {

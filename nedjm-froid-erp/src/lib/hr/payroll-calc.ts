@@ -591,6 +591,102 @@ export function resolvePermanentAssignment(
   return null;
 }
 
+type MergeablePayslipLine = {
+  rubrique_id?: string | null;
+  code: string;
+  label_fr: string;
+  unit: string;
+  unit_amount: number;
+  category?: string;
+  nature: string;
+  quantity: number;
+  amount: number;
+};
+
+function asNature(value: string): SalaryNature {
+  if (value === "retenue" || value === "prime" || value === "rappel" || value === "remboursement") return value;
+  return "indemnite";
+}
+
+function sliceKey(line: MergeablePayslipLine) {
+  const sign = line.amount < 0 ? "-" : "+";
+  return `${line.rubrique_id ?? ""}|${line.code}|${line.unit}|${line.unit_amount}|${line.category ?? ""}|${line.nature}|${sign}`;
+}
+
+function isCrpPayslipLine(line: MergeablePayslipLine) {
+  return line.label_fr.includes(CRP_LABEL_FR);
+}
+
+/**
+ * The same rubrique, unit and amount on work days and récupération days is one entitlement.
+ * The payslip shows it once, and the amount is rounded once for the days it covers.
+ * Already stored slips are merged the same way when the bulletin is printed.
+ */
+export function mergeSameWorkAndCrpLines<T extends MergeablePayslipLine>(lines: T[], calendarDays: number): T[] {
+  const crpAt = new Map<string, number>();
+  lines.forEach((line, index) => {
+    if (isCrpPayslipLine(line)) crpAt.set(sliceKey(line), index);
+  });
+  const consumed = new Set<number>();
+  const merged: T[] = [];
+  lines.forEach((line, index) => {
+    if (consumed.has(index)) return;
+    const match = isCrpPayslipLine(line) ? undefined : crpAt.get(sliceKey(line));
+    if (match == null) {
+      merged.push(line);
+      return;
+    }
+    consumed.add(match);
+    const quantity = roundMoney(line.quantity + lines[match].quantity);
+    const unit = line.unit === "hour" ? null : line.unit;
+    const amount =
+      unit === "day" || unit === "presence_day" || unit === "month_days"
+        ? computeLineAmount({
+            unit,
+            unitAmount: line.unit_amount,
+            quantity,
+            baseMonthly: 0,
+            nature: asNature(line.nature),
+            category: isSalaryCategory(line.category) ? line.category : undefined,
+            calendarDays,
+          })
+        : roundMoney(line.amount + lines[match].amount);
+    merged.push({ ...line, quantity, amount });
+  });
+  return merged;
+}
+
+/**
+ * Work days and récupération days of one monthly amount are rounded apart, so 0.005 + 0.005
+ * becomes two centimes. The slices must add up to the monthly amount for the days they cover.
+ */
+export function settleSplitMonthDays(lines: PayrollLine[], calendarDays: number): PayrollLine[] {
+  const cal = calendarDays > 0 ? calendarDays : 30;
+  const groups = new Map<string, number[]>();
+  lines.forEach((line, index) => {
+    if (line.unit !== "month_days" || !(line.unit_amount > 0)) return;
+    const key = `${line.rubrique_id ?? line.code}|${line.unit_amount}`;
+    const list = groups.get(key) ?? [];
+    list.push(index);
+    groups.set(key, list);
+  });
+  const next = lines.slice();
+  for (const indexes of groups.values()) {
+    if (indexes.length < 2) continue;
+    const qty = indexes.reduce((sum, i) => sum + next[i].quantity, 0);
+    const capped = Math.min(Math.max(qty, 0), cal);
+    const expectedAbs = roundMoney((Math.abs(next[indexes[0]].unit_amount) * capped) / cal);
+    const negative = next[indexes[0]].amount < 0;
+    const expected = negative ? -expectedAbs : expectedAbs;
+    const actual = roundMoney(indexes.reduce((sum, i) => sum + next[i].amount, 0));
+    const drift = roundMoney(actual - expected);
+    if (drift === 0) continue;
+    const last = indexes[indexes.length - 1];
+    next[last] = { ...next[last], amount: roundMoney(next[last].amount - drift) };
+  }
+  return next;
+}
+
 function toLine(
   rubrique: PayrollRubrique,
   source: LineSource,
@@ -775,7 +871,9 @@ export function buildPayrollLines(input: {
     sort += 10;
   }
 
-  return sortBySalaryClass(lines).map((line, index) => ({
+  return sortBySalaryClass(
+    settleSplitMonthDays(mergeSameWorkAndCrpLines(lines, calendarDays), calendarDays),
+  ).map((line, index) => ({
     ...line,
     sort_order: (index + 1) * 10,
   }));

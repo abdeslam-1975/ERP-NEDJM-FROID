@@ -46,6 +46,7 @@ import { DEFAULT_CNAS_REGIME } from "@/lib/hr/compliance";
 import { unverifiedRules } from "@/lib/hr/legal-vars-as-of";
 import { SlipTraceDialog } from "@/components/rh/slip-trace-dialog";
 import { printHtml } from "@/components/rh/print-frame";
+import { deliverPdfFile, fetchPayslipPdfFile, PDF_SHARE_FALLBACK } from "@/components/rh/payslip-pdf-client";
 import {
   bulletinRatesFromVars,
   DEFAULT_BULLETIN_SETTINGS,
@@ -98,10 +99,14 @@ function lineForCode(lines: PayrollSlipLineRow[] | undefined, code: string) {
 function BulletinPreview({
   template,
   models,
+  pending,
+  onPdf,
   onClose,
 }: {
   template: string;
   models: BulletinModel[];
+  pending: boolean;
+  onPdf: (mode: "download" | "share") => void;
   onClose: () => void;
 }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -127,8 +132,24 @@ function BulletinPreview({
             {bi("Bulletin de Paie", "كشف الأجر")}
           </h3>
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => printBulletins(template, models)}>
-              {bi("Imprimer / PDF", "طباعة / PDF")}
+            <Button variant="secondary" disabled={pending} onClick={() => printBulletins(template, models)}>
+              {bi("Imprimer", "طباعة")}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={pending}
+              title="Télécharger le PDF · تحميل PDF"
+              onClick={() => onPdf("download")}
+            >
+              {bi("PDF", "PDF")}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={pending}
+              title="Partager le PDF · مشاركة PDF"
+              onClick={() => onPdf("share")}
+            >
+              {bi("Partager", "مشاركة")}
             </Button>
             <Button variant="ghost" onClick={onClose}>
               {bi("Fermer", "إغلاق")}
@@ -208,7 +229,7 @@ export function PayrollManager({
   }
   const [error, setError] = useState<string | null>(loadError ?? null);
   const [info, setInfo] = useState<string | null>(null);
-  const [preview, setPreview] = useState<BulletinModel[] | null>(null);
+  const [preview, setPreview] = useState<{ models: BulletinModel[]; slips: PayrollSlipRow[] } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
   const pathname = usePathname();
@@ -407,7 +428,7 @@ export function PayrollManager({
     start(async () => {
       try {
         const full = await withDetails(rows);
-        setPreview(full.map(toBulletin));
+        setPreview({ models: full.map(toBulletin), slips: full });
       } catch (e) {
         setError(e instanceof Error ? e.message : "Bulletin indisponible.");
       }
@@ -426,10 +447,33 @@ export function PayrollManager({
     });
   }
 
+  function savePdf(rows: PayrollSlipRow[], mode: "download" | "share") {
+    const slip = rows[0];
+    if (!slip) return;
+    setError(null);
+    setInfo(null);
+    start(async () => {
+      const r = await fetchPayslipPdfFile({
+        slip_ids: rows.map((row) => row.id),
+        year: slip.period_year,
+        month: slip.period_month,
+      });
+      if (!r.ok) return setError(r.error);
+      const delivered = await deliverPdfFile(r.data.file, mode);
+      if (mode === "share" && delivered === "downloaded") setInfo(PDF_SHARE_FALLBACK);
+    });
+  }
+
   return (
     <div className="space-y-5">
       {preview ? (
-        <BulletinPreview template={bulletinTemplate} models={preview} onClose={() => setPreview(null)} />
+        <BulletinPreview
+          template={bulletinTemplate}
+          models={preview.models}
+          pending={pending}
+          onPdf={(mode) => savePdf(preview.slips, mode)}
+          onClose={() => setPreview(null)}
+        />
       ) : null}
       <RhPageHeader
         title="Paie"
@@ -836,9 +880,27 @@ export function PayrollManager({
               </Button>
             </ToolbarSlot>
             <ToolbarSlot id="print">
-              <Button variant="secondary" disabled={pending} onClick={() => printRows(pageSlips)}>
-                {bi("Imprimer les bulletins", "طباعة الكشوف")}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" disabled={pending} onClick={() => printRows(pageSlips)}>
+                  {bi("Imprimer les bulletins", "طباعة الكشوف")}
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={pending}
+                  title="Télécharger les bulletins de cette page en PDF · تحميل كشوف هذه الصفحة PDF"
+                  onClick={() => savePdf(pageSlips, "download")}
+                >
+                  {bi("PDF", "PDF")}
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={pending}
+                  title="Partager les bulletins de cette page en PDF · مشاركة كشوف هذه الصفحة PDF"
+                  onClick={() => savePdf(pageSlips, "share")}
+                >
+                  {bi("Partager", "مشاركة")}
+                </Button>
+              </div>
             </ToolbarSlot>
           </>
         ) : null}
@@ -1073,11 +1135,24 @@ export function PayrollManager({
                       <Button variant="secondary" onClick={() => openBulletin([s])}>
                         {bi("Bulletin de Paie", "كشف الأجر")}
                       </Button>
+                      <Button variant="ghost" disabled={pending} onClick={() => printRows([s])}>
+                        {bi("Imprimer", "طباعة")}
+                      </Button>
                       <Button
                         variant="ghost"
-                        onClick={() => printRows([s])}
+                        disabled={pending}
+                        title="Télécharger ce bulletin en PDF · تحميل هذا الكشف PDF"
+                        onClick={() => savePdf([s], "download")}
                       >
-                        {bi("Imprimer", "طباعة")}
+                        {bi("PDF", "PDF")}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        disabled={pending}
+                        title="Partager ce bulletin en PDF · مشاركة هذا الكشف PDF"
+                        onClick={() => savePdf([s], "share")}
+                      >
+                        {bi("Partager", "مشاركة")}
                       </Button>
                       {s.status_code !== "DRAFT" && archives[s.employee_id] ? (
                         <Button

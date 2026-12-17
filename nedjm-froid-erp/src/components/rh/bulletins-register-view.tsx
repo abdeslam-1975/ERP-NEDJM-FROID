@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, FileText, Plus, Printer, RefreshCw, Trash2 } from "lucide-react";
+import { Eye, FileDown, FileText, Plus, Printer, RefreshCw, Share2, Trash2 } from "lucide-react";
 import {
   decideEmployeeBulletin,
   deleteDraftPayslip,
@@ -15,6 +15,7 @@ import {
 import { runStatusLabel } from "@/lib/hr/payroll-run-status";
 import { bulletinArchiveKey } from "@/lib/hr/bulletin-archive-key";
 import { printHtml } from "@/components/rh/print-frame";
+import { deliverPdfFile, fetchPayslipPdfFile, PDF_SHARE_FALLBACK } from "@/components/rh/payslip-pdf-client";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { RhAlert, RhChip, RhField, RhModal, RhPageHeader, bi, rhInput } from "@/components/rh/rh-ui";
@@ -62,13 +63,21 @@ export function BulletinsRegisterView({
   const [query, setQuery] = useState("");
   const [period, setPeriod] = useState("");
   const [error, setError] = useState<string | null>(loadError ?? null);
-  const [viewing, setViewing] = useState<{ title: string; subtitle: string; html: string } | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<{
+    title: string;
+    subtitle: string;
+    html: string;
+    slipId: string;
+    year: number;
+    month: number;
+  } | null>(null);
   const [creating, setCreating] = useState<boolean | BulletinDialogInitial>(false);
   const [pending, start] = useTransition();
 
   /** A draft payslip computed before the latest changes opens the recalculation instead of the stale copy. */
-  function view(row: PayslipRegisterRow, then: (html: string) => void, force = false) {
-    if (row.status_code !== "DRAFT") return withHtml(row, then);
+  function view(row: PayslipRegisterRow, then: (html: string, slipId: string) => void, force = false) {
+    if (row.status_code !== "DRAFT") return withHtml(row, (html) => then(html, row.id));
     setError(null);
     start(async () => {
       const purpose = row.review_only ? "review" : "payment";
@@ -91,7 +100,7 @@ export function BulletinsRegisterView({
         return;
       }
       const html = await getPayslipBulletinHtml({ slip_id: r.data.slip_id, year: row.period_year, month: row.period_month });
-      if (html.ok) then(html.data.html);
+      if (html.ok) then(html.data.html, r.data.slip_id);
       else setError(html.error);
     });
   }
@@ -117,6 +126,28 @@ export function BulletinsRegisterView({
     });
   }
 
+  function openSlip(row: PayslipRegisterRow, html: string, slipId = row.id) {
+    setViewing({
+      title: `Bulletin de paie ${periodLabel(row.period_year, row.period_month)}`,
+      subtitle: `${row.matricule} · ${row.employee_name}`,
+      html,
+      slipId,
+      year: row.period_year,
+      month: row.period_month,
+    });
+  }
+
+  function savePdf(slip: { slipId: string; year: number; month: number }, mode: "download" | "share") {
+    setError(null);
+    setNote(null);
+    start(async () => {
+      const r = await fetchPayslipPdfFile({ slip_ids: [slip.slipId], year: slip.year, month: slip.month });
+      if (!r.ok) return setError(r.error);
+      const delivered = await deliverPdfFile(r.data.file, mode);
+      if (mode === "share" && delivered === "downloaded") setNote(PDF_SHARE_FALLBACK);
+    });
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden">
       <RhPageHeader
@@ -129,6 +160,7 @@ export function BulletinsRegisterView({
         }
       />
       {error ? <RhAlert tone="danger">{error}</RhAlert> : null}
+      {note && !error ? <RhAlert tone="warning">{note}</RhAlert> : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <input
@@ -211,43 +243,38 @@ export function BulletinsRegisterView({
                     </td>
                     <td className="px-3.5 py-3">
                       <div className="rh-row-actions flex flex-nowrap items-center justify-center gap-1">
-                        <Button
-                          variant="secondary"
-                          disabled={pending}
-                          onClick={() =>
-                            view(r, (html) =>
-                              setViewing({
-                                title: `Bulletin de paie ${periodLabel(r.period_year, r.period_month)}`,
-                                subtitle: `${r.matricule} · ${r.employee_name}`,
-                                html,
-                              }),
-                            )
-                          }
-                        >
+                        <Button variant="secondary" disabled={pending} onClick={() => view(r, (html, slipId) => openSlip(r, html, slipId))}>
                           <Eye aria-hidden />
                           Afficher
                         </Button>
-                        <Button variant="ghost" disabled={pending} onClick={() => view(r, printHtml)}>
+                        <Button variant="ghost" disabled={pending} onClick={() => view(r, (html) => printHtml(html))}>
                           <Printer aria-hidden />
                           Imprimer
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          disabled={pending}
+                          title="Télécharger ce bulletin en PDF · تحميل هذا الكشف PDF"
+                          onClick={() => savePdf({ slipId: r.id, year: r.period_year, month: r.period_month }, "download")}
+                        >
+                          <FileDown aria-hidden />
+                          PDF
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          disabled={pending}
+                          title="Partager ce bulletin en PDF · مشاركة هذا الكشف PDF"
+                          onClick={() => savePdf({ slipId: r.id, year: r.period_year, month: r.period_month }, "share")}
+                        >
+                          <Share2 aria-hidden />
+                          Partager
                         </Button>
                         {r.status_code === "DRAFT" ? (
                           <Button
                             variant="ghost"
                             disabled={pending}
                             title="Recalculer ce bulletin brouillon avec les règles et données actuelles"
-                            onClick={() =>
-                              view(
-                                r,
-                                (html) =>
-                                  setViewing({
-                                    title: `Bulletin de paie ${periodLabel(r.period_year, r.period_month)}`,
-                                    subtitle: `${r.matricule} · ${r.employee_name}`,
-                                    html,
-                                  }),
-                                true,
-                              )
-                            }
+                            onClick={() => view(r, (html, slipId) => openSlip(r, html, slipId), true)}
                           >
                             <RefreshCw aria-hidden />
                             Recalculer
@@ -304,6 +331,24 @@ export function BulletinsRegisterView({
                 <Printer aria-hidden />
                 Imprimer
               </Button>
+              <Button
+                variant="secondary"
+                disabled={pending}
+                title="Télécharger ce bulletin en PDF · تحميل هذا الكشف PDF"
+                onClick={() => savePdf(viewing, "download")}
+              >
+                <FileDown aria-hidden />
+                PDF
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={pending}
+                title="Partager ce bulletin en PDF · مشاركة هذا الكشف PDF"
+                onClick={() => savePdf(viewing, "share")}
+              >
+                <Share2 aria-hidden />
+                Partager
+              </Button>
             </>
           }
         >
@@ -332,6 +377,9 @@ export function BulletinsRegisterView({
                 title: `Bulletin de paie ${periodLabel(slip.year, slip.month)}`,
                 subtitle: `${slip.employee.matricule} · ${slip.employee.name}`,
                 html: r.data.html,
+                slipId: slip.slip_id,
+                year: slip.year,
+                month: slip.month,
               });
             });
           }}

@@ -42,6 +42,29 @@ describe("bulletin GAS layout helpers", () => {
     expect(model.values.fonction).not.toBe("TECHNICIEN SUPERIEUR HVAC");
   });
 
+  it("shows one bulletin row when work and recovery share the rubrique", () => {
+    const rows = buildBulletinLines({
+      lines: [
+        { code: "302", label_fr: "Salissure", nature: "indemnite", unit: "month_days", category: "2", quantity: 19, unit_amount: 935.05, amount: 634.5 },
+        { code: "302", label_fr: "Salissure (récupération)", nature: "indemnite", unit: "month_days", category: "2", quantity: 9, unit_amount: 935.05, amount: 300.55 },
+        { code: "922", label_fr: "Remboursement retenue (récupération)", nature: "indemnite", unit: "month_days", category: "5", quantity: 9, unit_amount: 65000, amount: 20892.86 },
+      ],
+      daysPaid: 19,
+      periodYear: 2026,
+      periodMonth: 2,
+      grossCotisable: 935.05,
+      employeeSs: 0,
+      irgBase: 0,
+      irgAmount: 0,
+      ssRatePct: 9,
+      settings: DEFAULT_BULLETIN_SETTINGS,
+    });
+    const salissure = rows.filter((row) => row.code === "302");
+    expect(salissure).toHaveLength(1);
+    expect(salissure[0]).toMatchObject({ label: "SALISSURE", nbr: 28, gain: 935.05 });
+    expect(rows.some((row) => row.code === "922")).toBe(true);
+  });
+
   it("puts SS and IRG from the modèle, not hardcoded codes", () => {
     const rows = buildBulletinLines({
       lines: [
