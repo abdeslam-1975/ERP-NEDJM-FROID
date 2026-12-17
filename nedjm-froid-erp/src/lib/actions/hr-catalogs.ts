@@ -64,6 +64,8 @@ function revalidateHr() {
   revalidatePath("/rh/paie");
   revalidatePath("/parametres/rh");
   revalidatePath("/parametres/rh/listes");
+  revalidatePath("/parametres/rh/rubriques");
+  revalidatePath("/rh/paie/exceptions");
 }
 
 export async function listCatalogKinds(): Promise<ActionResult<CatalogKind[]>> {
@@ -130,6 +132,18 @@ export async function upsertCatalogItem(
     if (!workspace?.isSuperAdmin) return { ok: false, error: "Réservé au super administrateur." };
   }
   const supabase = await createClient();
+  if (p.kind === "salary_tax_class") {
+    if (!["1", "2", "3", "4", "5"].includes(p.code)) {
+      return { ok: false, error: "Les classes fiscales sont 1 à 5. Seul le libellé se modifie." };
+    }
+    if (p.id) {
+      const current = await supabase.from("hr_catalogs").select("code, kind").eq("id", p.id).maybeSingle();
+      if (current.error) return { ok: false, error: current.error.message };
+      if (!current.data || current.data.kind !== "salary_tax_class" || current.data.code !== p.code) {
+        return { ok: false, error: "Le code de la classe ne se modifie pas. Changez le libellé français et arabe." };
+      }
+    }
+  }
   const payload = {
     kind: p.kind,
     code: p.code,
@@ -139,7 +153,7 @@ export async function upsertCatalogItem(
     color_bg: p.color_bg,
     color_fg: p.color_fg,
     sort_order: p.sort_order,
-    is_active: p.is_active,
+    is_active: p.kind === "salary_tax_class" ? true : p.is_active,
   };
   const q = p.id
     ? supabase.from("hr_catalogs").update(payload).eq("id", p.id)
@@ -211,6 +225,9 @@ export async function reorderJobTitles(ids: string[]): Promise<ActionResult> {
 
 async function guardEmployeeStatus(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
   const row = await supabase.from("hr_catalogs").select("kind").eq("id", id).maybeSingle();
+  if (row.data?.kind === "salary_tax_class") {
+    return "Une classe fiscale ne s'archive pas. Modifiez son libellé.";
+  }
   if (row.data?.kind !== "employee_status") return null;
   const workspace = await getWorkspaceProfile();
   if (!workspace?.isSuperAdmin) return "Réservé au super administrateur.";
