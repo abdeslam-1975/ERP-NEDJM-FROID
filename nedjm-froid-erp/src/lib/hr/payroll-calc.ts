@@ -591,26 +591,44 @@ export function resolvePermanentAssignment(
   return null;
 }
 
-function sliceKey(line: PayrollLine) {
-  const sign = line.amount < 0 ? "-" : "+";
-  return `${line.rubrique_id ?? ""}|${line.code}|${line.unit}|${line.unit_amount}|${line.category}|${line.nature}|${sign}`;
+type MergeablePayslipLine = {
+  rubrique_id?: string | null;
+  code: string;
+  label_fr: string;
+  unit: string;
+  unit_amount: number;
+  category?: string;
+  nature: string;
+  quantity: number;
+  amount: number;
+};
+
+function asNature(value: string): SalaryNature {
+  if (value === "retenue" || value === "prime" || value === "rappel" || value === "remboursement") return value;
+  return "indemnite";
 }
 
-function isCrpPayslipLine(line: PayrollLine) {
+function sliceKey(line: MergeablePayslipLine) {
+  const sign = line.amount < 0 ? "-" : "+";
+  return `${line.rubrique_id ?? ""}|${line.code}|${line.unit}|${line.unit_amount}|${line.category ?? ""}|${line.nature}|${sign}`;
+}
+
+function isCrpPayslipLine(line: MergeablePayslipLine) {
   return line.label_fr.includes(CRP_LABEL_FR);
 }
 
 /**
  * The same rubrique, unit and amount on work days and récupération days is one entitlement.
  * The payslip shows it once, and the amount is rounded once for the days it covers.
+ * Already stored slips are merged the same way when the bulletin is printed.
  */
-export function mergeSameWorkAndCrpLines(lines: PayrollLine[], calendarDays: number): PayrollLine[] {
+export function mergeSameWorkAndCrpLines<T extends MergeablePayslipLine>(lines: T[], calendarDays: number): T[] {
   const crpAt = new Map<string, number>();
   lines.forEach((line, index) => {
     if (isCrpPayslipLine(line)) crpAt.set(sliceKey(line), index);
   });
   const consumed = new Set<number>();
-  const merged: PayrollLine[] = [];
+  const merged: T[] = [];
   lines.forEach((line, index) => {
     if (consumed.has(index)) return;
     const match = isCrpPayslipLine(line) ? undefined : crpAt.get(sliceKey(line));
@@ -628,8 +646,8 @@ export function mergeSameWorkAndCrpLines(lines: PayrollLine[], calendarDays: num
             unitAmount: line.unit_amount,
             quantity,
             baseMonthly: 0,
-            nature: line.nature,
-            category: line.category,
+            nature: asNature(line.nature),
+            category: isSalaryCategory(line.category) ? line.category : undefined,
             calendarDays,
           })
         : roundMoney(line.amount + lines[match].amount);
