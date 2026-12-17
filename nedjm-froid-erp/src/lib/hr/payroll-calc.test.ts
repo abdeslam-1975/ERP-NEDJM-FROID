@@ -16,7 +16,9 @@ import {
   type PayrollAdvance,
   buildPayrollLines,
   computeLineAmount,
+  CRP_LABEL_FR,
   mergeSameWorkAndCrpLines,
+  payslipCatalogLabel,
   contractCoversPeriod,
   coveredDaysInPeriod,
   exceptionAppliesToPeriod,
@@ -815,6 +817,21 @@ describe("slipReviewOnly", () => {
     expect(slipReviewOnly({ purpose: null, existing: null, contractRoles: ["review"] })).toBe(true);
     expect(slipReviewOnly({ purpose: null, existing: null, contractRoles: ["payable"] })).toBe(false);
     expect(slipReviewOnly({ purpose: null, existing: null, contractRoles: ["payable", "review"] })).toBe(false);
+  });
+});
+
+describe("payslipCatalogLabel", () => {
+  it("uses the current rubrique name and keeps the recovery mark", () => {
+    expect(payslipCatalogLabel("RETENUE GARANTIE REPRISE", "FRAIS DE MISSION DIFFERES", CRP_LABEL_FR)).toBe(
+      "FRAIS DE MISSION DIFFERES",
+    );
+    expect(payslipCatalogLabel(`REMBOURSEMENT RETENUE${CRP_LABEL_FR}`, "RAPPEL FRAIS DE MISSION", CRP_LABEL_FR)).toBe(
+      `RAPPEL FRAIS DE MISSION${CRP_LABEL_FR}`,
+    );
+    expect(payslipCatalogLabel(`RAPPEL FRAIS DE MISSION${CRP_LABEL_FR}`, `RAPPEL FRAIS DE MISSION${CRP_LABEL_FR}`, CRP_LABEL_FR)).toBe(
+      `RAPPEL FRAIS DE MISSION${CRP_LABEL_FR}`,
+    );
+    expect(payslipCatalogLabel("Prime de panier", "", CRP_LABEL_FR)).toBe("Prime de panier");
   });
 });
 

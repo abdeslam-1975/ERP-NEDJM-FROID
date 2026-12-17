@@ -718,6 +718,17 @@ export const CRP_LABEL_FR = " (récupération)";
 export const CRP_LABEL_AR = " (عطلة تعويضية)";
 
 /**
+ * A payslip line keeps the name stored when it was calculated. Printing uses the
+ * current rubrique name, and a recovery line keeps its recovery mark.
+ */
+export function payslipCatalogLabel(stored: string, catalog: string | null | undefined, mark: string) {
+  const name = (catalog ?? "").trim();
+  if (!name) return stored;
+  if (!stored.includes(mark)) return name;
+  return name.includes(mark) ? name : `${name}${mark}`;
+}
+
+/**
  * CRP rubrique line: per-day units pay each récupération day; monthly amounts and
  * percentages are spread over the days of the month.
  */

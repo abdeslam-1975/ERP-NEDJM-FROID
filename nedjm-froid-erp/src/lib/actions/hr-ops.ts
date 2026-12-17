@@ -38,6 +38,9 @@ import {
   type PayrollAdvance,
   type PayrollAssignment,
   type PayrollException,
+  CRP_LABEL_AR,
+  CRP_LABEL_FR,
+  payslipCatalogLabel,
   type PayrollLine,
   type PayrollRubrique,
   type PayslipPurpose,
@@ -1500,6 +1503,27 @@ async function pointedDaysByCode(
   return out;
 }
 
+type RubriqueNames = Map<string, { fr: string; ar: string }>;
+
+/** Current rubrique names, so a bulletin printed after a rename shows the name in the catalog. */
+async function loadRubriqueNames(supabase: Supabase): Promise<ActionResult<RubriqueNames>> {
+  const { data, error } = await supabase.from("hr_salary_rubriques").select("code, label_fr, label_ar");
+  if (error) return { ok: false, error: error.message };
+  const names: RubriqueNames = new Map();
+  for (const row of data ?? []) names.set(row.code, { fr: row.label_fr, ar: row.label_ar });
+  return { ok: true, data: names };
+}
+
+function withCatalogLabel<T extends { code: string; label_fr: string; label_ar: string }>(line: T, names: RubriqueNames): T {
+  const rub = names.get(line.code);
+  if (!rub) return line;
+  return {
+    ...line,
+    label_fr: payslipCatalogLabel(line.label_fr, rub.fr, CRP_LABEL_FR),
+    label_ar: payslipCatalogLabel(line.label_ar, rub.ar, CRP_LABEL_AR),
+  };
+}
+
 export async function listPayrollSlips(input: {
   year: number;
   month: number;
@@ -1527,6 +1551,8 @@ export async function listPayrollSlips(input: {
   const includeLines = input.includeLines !== false;
   const slipIds = (data ?? []).map((row) => row.id);
   const linesBySlip = new Map<string, PayrollSlipLineRow[]>();
+  const names = includeLines ? await loadRubriqueNames(supabase) : { ok: true as const, data: new Map() };
+  if (!names.ok) return names;
   if (includeLines && slipIds.length) {
     const linesQuery = await supabase
       .from("hr_payroll_slip_lines")
@@ -1538,22 +1564,27 @@ export async function listPayrollSlips(input: {
     if (linesQuery.error) return { ok: false, error: linesQuery.error.message };
     for (const line of linesQuery.data ?? []) {
       const list = linesBySlip.get(line.slip_id) ?? [];
-      list.push({
-        id: line.id,
-        slip_id: line.slip_id,
-        source_code: line.source_code,
-        code: line.code,
-        label_ar: line.label_ar,
-        label_fr: line.label_fr,
-        category: line.category,
-        nature: line.nature,
-        unit: line.unit,
-        cotisable: Boolean(line.cotisable),
-        taxable: Boolean(line.taxable),
-        quantity: num(line.quantity),
-        unit_amount: num(line.unit_amount),
-        amount: num(line.amount),
-      });
+      list.push(
+        withCatalogLabel(
+          {
+            id: line.id,
+            slip_id: line.slip_id,
+            source_code: line.source_code,
+            code: line.code,
+            label_ar: line.label_ar,
+            label_fr: line.label_fr,
+            category: line.category,
+            nature: line.nature,
+            unit: line.unit,
+            cotisable: Boolean(line.cotisable),
+            taxable: Boolean(line.taxable),
+            quantity: num(line.quantity),
+            unit_amount: num(line.unit_amount),
+            amount: num(line.amount),
+          },
+          names.data,
+        ),
+      );
       linesBySlip.set(line.slip_id, list);
     }
   }
@@ -1753,7 +1784,7 @@ export async function loadPayrollSlipDetails(
   }
   const empIds = [...new Set((data ?? []).map((row) => row.employee_id))];
   const contractIds = [...new Set((data ?? []).map((row) => row.hr_contract_id).filter(Boolean))] as string[];
-  const [linesQuery, civil, contacts, bank, quals, contracts] = await Promise.all([
+  const [linesQuery, names, civil, contacts, bank, quals, contracts] = await Promise.all([
     supabase
       .from("hr_payroll_slip_lines")
       .select(
@@ -1761,6 +1792,7 @@ export async function loadPayrollSlipDetails(
       )
       .in("slip_id", unique)
       .order("sort_order"),
+    loadRubriqueNames(supabase),
     supabase.from("hr_employee_civil").select("employee_id, marital_code").in("employee_id", empIds),
     supabase.from("hr_employee_contacts").select("employee_id, address_fr, commune").in("employee_id", empIds),
     supabase
@@ -1773,6 +1805,7 @@ export async function loadPayrollSlipDetails(
       : Promise.resolve({ data: [] as Array<{ id: string; poste_fr: string | null; qualification_code: string | null }>, error: null }),
   ]);
   if (linesQuery.error) return { ok: false, error: linesQuery.error.message };
+  if (!names.ok) return names;
   if (civil.error) return { ok: false, error: civil.error.message };
   if (contacts.error) return { ok: false, error: contacts.error.message };
   if (bank.error) return { ok: false, error: bank.error.message };
@@ -1781,22 +1814,27 @@ export async function loadPayrollSlipDetails(
   const linesBySlip = new Map<string, PayrollSlipLineRow[]>();
   for (const line of linesQuery.data ?? []) {
     const list = linesBySlip.get(line.slip_id) ?? [];
-    list.push({
-      id: line.id,
-      slip_id: line.slip_id,
-      source_code: line.source_code,
-      code: line.code,
-      label_ar: line.label_ar,
-      label_fr: line.label_fr,
-      category: line.category,
-      nature: line.nature,
-      unit: line.unit,
-      cotisable: Boolean(line.cotisable),
-      taxable: Boolean(line.taxable),
-      quantity: num(line.quantity),
-      unit_amount: num(line.unit_amount),
-      amount: num(line.amount),
-    });
+    list.push(
+      withCatalogLabel(
+        {
+          id: line.id,
+          slip_id: line.slip_id,
+          source_code: line.source_code,
+          code: line.code,
+          label_ar: line.label_ar,
+          label_fr: line.label_fr,
+          category: line.category,
+          nature: line.nature,
+          unit: line.unit,
+          cotisable: Boolean(line.cotisable),
+          taxable: Boolean(line.taxable),
+          quantity: num(line.quantity),
+          unit_amount: num(line.unit_amount),
+          amount: num(line.amount),
+        },
+        names.data,
+      ),
+    );
     linesBySlip.set(line.slip_id, list);
   }
   const civilMap = new Map((civil.data ?? []).map((r) => [r.employee_id, r]));

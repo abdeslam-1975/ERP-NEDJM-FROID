@@ -613,12 +613,41 @@ export function bulletinDocData(models: BulletinModel[], origin = "") {
   };
 }
 
+const ZERO_CACOBATPH_COLUMNS = [
+  { amount: "cacobatph", rate: "rates.caco_pct" },
+  { amount: "intemperies_employee", rate: "rates.intemp_sal_pct" },
+  { amount: "intemperies_employer", rate: "rates.intemp_pat_pct" },
+] as const;
+
+function withAmountIf(attrs: string, expr: string) {
+  return ` data-if="${expr}"${attrs.replace(/\s*data-if="[^"]*"/gi, "")}`;
+}
+
+/**
+ * Congés payés and the two intempéries columns are the CACOBATPH block.
+ * A zero amount drops the column, even when the legal rate is still filled in.
+ */
+export function hideZeroCacobatphColumns(template: string) {
+  let html = template;
+  for (const col of ZERO_CACOBATPH_COLUMNS) {
+    html = html.replace(/<th\b([^>]*)>([\s\S]*?)<\/th>/gi, (full, attrs: string, inner: string) => {
+      if (!inner.includes(`data-field="${col.rate}"`)) return full;
+      return `<th${withAmountIf(attrs, col.amount)}>${inner}</th>`;
+    });
+    html = html.replace(/<td\b([^>]*)>/gi, (full, attrs: string) => {
+      if (!attrs.includes(`data-field="${col.amount}"`)) return full;
+      return `<td${withAmountIf(attrs, col.amount)}>`;
+    });
+  }
+  return html;
+}
+
 /** Prints bulletins with a document template (the approved one, or a draft being edited). */
 const REVIEW_BANNER =
   '<div style="margin:8px 16px;padding:6px 10px;border:2px solid #9a3412;color:#9a3412;font:700 13px Arial,sans-serif;text-align:center;">للمراجعة فقط — غير قابل للصرف · Revue uniquement, ce mois n\'est pas payé</div>';
 
 export function renderBulletinHtml(template: string, models: BulletinModel[], origin = "") {
-  const html = renderTemplate(template, bulletinDocData(models, origin));
+  const html = renderTemplate(hideZeroCacobatphColumns(template), bulletinDocData(models, origin));
   if (!models.length || !models.every((m) => m.review_only)) return html;
   return html.replace(/<body([^>]*)>/i, `<body$1>${REVIEW_BANNER}`);
 }

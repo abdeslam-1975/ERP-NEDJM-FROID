@@ -85,6 +85,32 @@ describe("official payslip template (modèle fiche de paie)", () => {
     }
   });
 
+  it("hides a CACOBATPH column whose amount is zero even when the rate is filled", () => {
+    const textOf = (cacobatph: number, intemperies: number) => {
+      const model = slipToBulletin(
+        { ...slip, cacobatph, intemperies_employee: intemperies, intemperies_employer: intemperies },
+        DEFAULT_BULLETIN_SETTINGS,
+        rates,
+      );
+      return new DOMParser().parseFromString(renderBulletinHtml(tpl, [model], ""), "text/html").body.textContent ?? "";
+    };
+    const zero = textOf(0, 0);
+    expect(zero).not.toContain("Congés P");
+    expect(zero).not.toContain("Intemp. Sal");
+    expect(zero).not.toContain("Intemp. Pat");
+    expect(zero).toContain("Cotis. 9%");
+    expect(zero).toContain("Base IRG");
+    const leaveOnly = textOf(100, 0);
+    expect(leaveOnly).toContain("Congés P 12.21%");
+    expect(leaveOnly).not.toContain("Intemp. Sal");
+    expect(leaveOnly).not.toContain("Intemp. Pat");
+    const stored = new DOMParser()
+      .parseFromString(renderBulletinHtml(tpl.replaceAll("data-bare", 'data-bare=""'), [slipToBulletin({ ...slip, cacobatph: 0, intemperies_employee: 0, intemperies_employer: 0 }, DEFAULT_BULLETIN_SETTINGS, rates)], ""), "text/html")
+      .body.textContent ?? "";
+    expect(stored).not.toContain("Congés P");
+    expect(stored).toContain("Œuvres Soc 0.5%");
+  });
+
   it("prints on the company letterhead and leaves no template directive", () => {
     expect(printed).not.toMatch(/data-(field|each|if|format|bare|attr-)/);
     expect(printed).toContain('src="/hr-letterhead.png"');
