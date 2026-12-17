@@ -47,6 +47,7 @@ import {
 } from "@/lib/actions/hr-contract-print";
 import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { confirmAnotherCopy } from "@/lib/hr/document-notice";
+import { isActivityRegime, posteWithActivity, type ActivityRegime } from "@/lib/contracts/activity-regime";
 import { contractTypeAllowsFixedIrg } from "@/lib/hr/compliance";
 import { contractPrintDefaults, type ContractPrintSource } from "@/lib/hr/work-contract";
 import { contractTypeDefaults } from "@/lib/hr/hr-lists";
@@ -257,6 +258,18 @@ type SiteOpt = {
   activity_code_id?: string | null;
 };
 type ActivityOpt = { id: string; code: string; label_fr: string };
+
+function regimeOf(activityId: string, activities: readonly ActivityOpt[]): ActivityRegime | null {
+  const code = activities.find((activity) => activity.id === activityId)?.code;
+  return isActivityRegime(code) ? code : null;
+}
+
+function activityCaption(activityId: string, activities: readonly ActivityOpt[]) {
+  const regime = regimeOf(activityId, activities);
+  if (regime === "MAINTENANCE") return "MAINTENANCE · صيانة · MAINT.";
+  if (regime === "BTPH") return "BTPH · أشغال · BTP";
+  return activities.find((activity) => activity.id === activityId)?.label_fr ?? "";
+}
 
 const col = dataColumns<HrContractRow>();
 
@@ -696,7 +709,8 @@ export function ContractsManager({
         contract_number: row.contract_number ?? "",
         employee_id: row.employee_id,
         site_id: row.site_id,
-        activity_code_id: row.activity_code_id,
+        activity_code_id:
+          sites.find((site) => site.id === row.site_id)?.activity_code_id || row.activity_code_id,
         contract_type_code: row.contract_type_code ?? "",
         work_regime_code: row.work_regime_code ?? "",
         cnas_regime_code: row.cnas_regime_code ?? "",
@@ -748,8 +762,8 @@ export function ContractsManager({
     if (!form.activity_code_id) {
       setError(
         bi(
-          "Activité vide. Choisissez-la, ou renseignez-la sur la fiche chantier.",
-          "حقل النشاط فارغ. اختر النشاط، أو راجع بطاقة الورشة في المراجع وعيّن لها نشاطاً.",
+          "Cette affectation n'a pas de classification. Validez-la sur le contrat client.",
+          "هذه الورشة بلا تصنيف. صادق عليه في عقد العميل.",
         ),
       );
       return;
@@ -1026,7 +1040,11 @@ export function ContractsManager({
       header: bi("Poste", "المنصب"),
       sortFn: (a, b, id) =>
         String(a.getValue(id) ?? "").localeCompare(String(b.getValue(id) ?? ""), "fr", { sensitivity: "base" }),
-      cell: ({ row }) => row.original.poste_fr || row.original.poste_ar || "—",
+      cell: ({ row }) =>
+        posteWithActivity(
+          row.original.poste_fr || row.original.poste_ar,
+          regimeOf(row.original.activity_code_id, activities),
+        ) || "—",
     }),
     col.accessor((r) => r.contract_type_code ?? "", {
       id: "type",
@@ -1395,24 +1413,17 @@ export function ContractsManager({
                     <RhField
                       label={bi("Activité", "النشاط")}
                       required
-                      hint={
-                        activities.length === 0
-                          ? "Aucun code d'activité : ajoutez-en dans Référentiels › Codes d'activité."
-                          : undefined
-                      }
+                      hint={bi(
+                        "Reprise de la classification de l'affectation. Elle se confirme sur le contrat client.",
+                        "تصنيف الورشة. يُصادق عليه في عقد العميل ولا يُغيَّر من هنا.",
+                      )}
                     >
-                      <select
+                      <input
                         className={rhInput}
-                        value={form.activity_code_id}
-                        onChange={(e) => setForm({ ...form, activity_code_id: e.target.value })}
-                      >
-                        <option value="">—</option>
-                        {activities.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.code} · {a.label_fr}
-                          </option>
-                        ))}
-                      </select>
+                        value={activityCaption(form.activity_code_id, activities)}
+                        readOnly
+                        disabled
+                      />
                     </RhField>
                     <div className="space-y-3 sm:col-span-2">
                       <RhField
@@ -1684,7 +1695,17 @@ export function ContractsManager({
                         </RhField>
                       </>
                     ) : null}
-                    <RhField label={bi("Intitulé (français)", "المنصب FR")}>
+                    <RhField
+                      label={bi("Intitulé (français)", "المنصب FR")}
+                      hint={
+                        regimeOf(form.activity_code_id, activities)
+                          ? posteWithActivity(form.poste_fr, regimeOf(form.activity_code_id, activities))
+                          : bi(
+                              "L'abréviation s'ajoute à côté du métier.",
+                              "الاختصار يُعرض بجانب المهنة.",
+                            )
+                      }
+                    >
                       <input
                         className={rhInput}
                         value={form.poste_fr}

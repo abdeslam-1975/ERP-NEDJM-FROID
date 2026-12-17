@@ -15,6 +15,17 @@ export const contractStatusSchema = z.enum([
   "ANNULE",
 ]);
 
+export const activityDecisionSchema = z
+  .object({
+    contract_id: z.string().uuid(),
+    action: z.enum(["validate", "reject", "edit"]),
+    regime: z.enum(["BTPH", "MAINTENANCE"]).optional(),
+  })
+  .refine((value) => value.action !== "edit" || value.regime, {
+    message: "Choisissez أشغال (BTP) ou صيانة (MAINT.).",
+    path: ["regime"],
+  });
+
 export const contractUpsertSchema = z
   .object({
     id: z.string().uuid().optional(),

@@ -231,6 +231,7 @@ export type PayrollSlipRow = {
   address_fr: string | null;
   commune: string | null;
   poste_fr: string | null;
+  activity_regime: "BTPH" | "MAINTENANCE" | null;
   site_name: string | null;
   qualification_code: string | null;
   payment_mode_code: string | null;
@@ -1062,6 +1063,13 @@ async function computePayrollSlips(
     await supabase.from("ref_activity_codes").select("id, applies_cacobatph, applies_intemperies"),
     "Codes activité",
   );
+  const siteActivities = must(
+    await supabase.from("ref_sites").select("id, activity_code_id"),
+    "Chantiers",
+  );
+  const activityBySite = new Map(
+    (siteActivities ?? []).map((site) => [site.id as string, (site.activity_code_id as string | null) ?? null]),
+  );
   const cacoSites = new Set(
     activities.filter((a) => a.applies_cacobatph).map((a) => a.id),
   );
@@ -1310,8 +1318,8 @@ async function computePayrollSlips(
       socialProfileCode: ctr.cnas_regime_code || cx.socialProfile.get(ctr.employee_id) || null,
       siteZoneCode: cx.siteZone.get(monthSiteId)?.code ?? DEFAULT_IRG_ZONE,
       activity: {
-        cacobatph: cacoSites.has(ctr.activity_code_id),
-        intemperies: intempSites.has(ctr.activity_code_id),
+        cacobatph: cacoSites.has(activityBySite.get(monthSiteId) || ctr.activity_code_id),
+        intemperies: intempSites.has(activityBySite.get(monthSiteId) || ctr.activity_code_id),
       },
       vars: legalVars,
       zones: cx.zones,
@@ -1595,7 +1603,7 @@ export async function listPayrollSlips(input: {
           .select("id, poste_fr, qualification_code, site_id")
           .in("id", contractIds)
       : { data: [] as Array<{ id: string; poste_fr: string | null; qualification_code: string | null; site_id: string }> },
-    supabase.from("ref_sites").select("id, name_fr"),
+    supabase.from("ref_sites").select("id, name_fr, activity:ref_activity_codes ( regime )"),
   ]);
   // A failed read would print slips without bank account, address or site instead of reporting it.
   for (const res of [civil, contacts, bank, quals, contracts, sites]) {
@@ -1606,7 +1614,13 @@ export async function listPayrollSlips(input: {
   const bankMap = new Map((bank.data ?? []).map((r) => [r.employee_id, r]));
   const qualMap = new Map((quals.data ?? []).map((r) => [r.employee_id, r]));
   const contractMap = new Map((contracts.data ?? []).map((r) => [r.id, r]));
-  const siteMap = new Map((sites.data ?? []).map((r) => [r.id, r.name_fr]));
+  const siteMap = new Map(
+    (sites.data ?? []).map((r) => {
+      const activity = Array.isArray(r.activity) ? r.activity[0] : r.activity;
+      const regime = activity?.regime === "BTPH" || activity?.regime === "MAINTENANCE" ? activity.regime : null;
+      return [r.id, { name: r.name_fr as string, regime }] as const;
+    }),
+  );
 
   const start = `${input.year}-${String(input.month).padStart(2, "0")}-01`;
   const snapshots = new Map(
@@ -1669,7 +1683,8 @@ export async function listPayrollSlips(input: {
         address_fr: ct?.address_fr ?? null,
         commune: ct?.commune ?? null,
         poste_fr: ctr?.poste_fr ?? null,
-        site_name: siteId ? siteMap.get(siteId) ?? null : null,
+        activity_regime: siteId ? siteMap.get(siteId)?.regime ?? null : null,
+        site_name: siteId ? siteMap.get(siteId)?.name ?? null : null,
         qualification_code: ctr?.qualification_code ?? q?.level_code ?? null,
         payment_mode_code: reviewOnly ? null : (bk?.payment_mode_code ?? null),
         account_no: reviewOnly ? null : (bk?.account_no ?? null),

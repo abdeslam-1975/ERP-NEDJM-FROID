@@ -16,6 +16,32 @@ describe("bulletin GAS layout helpers", () => {
     expect(formatDateDot("1991-12-28")).toBe("28.12.1991");
   });
 
+  it("prints the activity abbreviation beside the profession", () => {
+    const model = slipToBulletin(
+      {
+        employee_name: "Saïd Fredj",
+        matricule: "031",
+        poste_fr: "Technicien Supérieur HVAC",
+        activity_regime: "MAINTENANCE",
+        period_year: 2026,
+        period_month: 1,
+        days_worked: 30,
+        days_paid: 30,
+        gross_amount: 21000,
+        employee_ss: 0,
+        employer_ss: 0,
+        cacobatph: 0,
+        irg_amount: 0,
+        net_payable: 21000,
+        lines: [],
+      },
+      DEFAULT_BULLETIN_SETTINGS,
+    );
+    expect(model.values.fonction.endsWith(" MAINT.")).toBe(true);
+    expect(model.values.fonction.length).toBeLessThanOrEqual(30);
+    expect(model.values.fonction).not.toBe("TECHNICIEN SUPERIEUR HVAC");
+  });
+
   it("puts SS and IRG from the modèle, not hardcoded codes", () => {
     const rows = buildBulletinLines({
       lines: [

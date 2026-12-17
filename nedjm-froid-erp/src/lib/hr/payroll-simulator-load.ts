@@ -331,7 +331,11 @@ async function load(
       .lte("work_date", end)
       .order("work_date"),
     supabase.from("ref_activity_codes").select("code, label_fr, applies_cacobatph, applies_intemperies").eq("id", String(ctr.activity_code_id)).maybeSingle(),
-    supabase.from("ref_sites").select("name_fr").eq("id", siteId).maybeSingle(),
+    supabase
+      .from("ref_sites")
+      .select("name_fr, activity:ref_activity_codes ( code, label_fr, applies_cacobatph, applies_intemperies )")
+      .eq("id", siteId)
+      .maybeSingle(),
     supabase
       .from("hr_salary_assignments")
       .select("rubrique_id, employee_id, site_id, contract_id, poste_id, amount, unit, is_active, period_scope")
@@ -396,7 +400,8 @@ async function load(
   const movements = accumulateAttendanceMovements(att, legendList).get(empId) ?? emptyMovements();
   const annualLeave = att.filter((c) => String(c.legend_code).toUpperCase() === ANNUAL_LEAVE_LEGEND).length;
 
-  const act = activity.data;
+  const siteActivity = Array.isArray(site.data?.activity) ? site.data.activity[0] : site.data?.activity;
+  const act = siteActivity ?? activity.data;
   const siteZone = cx.siteZone.get(siteId) ?? { code: DEFAULT_IRG_ZONE, source: "default" as const };
   const socialProfile = cx.socialProfile.get(empId) ?? null;
   const overrides = cx.overridesByContract.get(ctrId) ?? [];
