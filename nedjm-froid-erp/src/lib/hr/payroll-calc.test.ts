@@ -16,7 +16,6 @@ import {
   type PayrollAdvance,
   buildPayrollLines,
   computeLineAmount,
-  settleSplitMonthDays,
   contractCoversPeriod,
   coveredDaysInPeriod,
   exceptionAppliesToPeriod,
@@ -25,7 +24,6 @@ import {
   payrollLegalWarnings,
   quantityForUnit,
   resolvePermanentAssignment,
-  roundMoney,
   summarizeLines,
   type PayrollAssignment,
   type PayrollException,
@@ -149,13 +147,14 @@ describe("payroll calc", () => {
     ).toBe(-1500);
   });
 
-  it("keeps a monthly amount exact when work days and récupération days are rounded apart", () => {
+  it("writes the same work and récupération rubrique as one payslip line", () => {
     const ctr = { employee_id: null, site_id: null, contract_id: "c1", is_active: true } as const;
     const salissure: PayrollRubrique = {
       ...hygiene,
-      id: "r-302b",
-      code: "302",
+      id: "r-303b",
+      code: "303",
       label_fr: "Salissure",
+      label_ar: "مستلزمات النظافة",
       unit: "month_days",
     };
     const lines = buildPayrollLines({
@@ -169,24 +168,30 @@ describe("payroll calc", () => {
       monthFraction: 1,
       year: 2026,
       month: 11,
-      rubriques: [salissure],
+      rubriques: [salissure, panier],
       assignments: [
-        { ...ctr, rubrique_id: "r-302b", amount: 2463.85, unit: "month_days" },
-        { ...ctr, rubrique_id: "r-302b", amount: 2463.85, unit: "month_days", period_scope: "CRP" },
+        { ...ctr, rubrique_id: "r-303b", amount: 2463.85, unit: "month_days" },
+        { ...ctr, rubrique_id: "r-303b", amount: 2463.85, unit: "month_days", period_scope: "CRP" },
+        { ...ctr, rubrique_id: "r-302", amount: 100, unit: "day" },
+        { ...ctr, rubrique_id: "r-302", amount: 100, unit: "day", period_scope: "CRP" },
       ],
       exceptions: [],
     });
-    const parts = lines.filter((l) => l.code === "302");
-    expect(parts).toHaveLength(2);
-    expect(roundMoney(parts.reduce((sum, line) => sum + line.amount, 0))).toBe(2463.85);
-    const swapped = settleSplitMonthDays(
-      [
-        { ...parts[0], quantity: 9, amount: 739.16 },
-        { ...parts[1], quantity: 21, amount: 1724.7 },
-      ],
-      30,
-    );
-    expect(roundMoney(swapped.reduce((sum, line) => sum + line.amount, 0))).toBe(2463.85);
+    expect(lines.filter((l) => l.code === "303")).toEqual([
+      expect.objectContaining({
+        label_fr: "Salissure",
+        label_ar: "مستلزمات النظافة",
+        quantity: 30,
+        unit_amount: 2463.85,
+        amount: 2463.85,
+      }),
+    ]);
+    expect(lines.find((l) => l.code === "302")).toMatchObject({
+      quantity: 30,
+      amount: 3000,
+      label_fr: panier.label_fr,
+    });
+    expect(lines.some((l) => l.label_fr.includes("récupération"))).toBe(false);
   });
 
   it("pays CRP rubriques on récupération days only and keeps them out of the work rubriques", () => {

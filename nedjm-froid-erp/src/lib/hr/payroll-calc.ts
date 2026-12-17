@@ -591,6 +591,53 @@ export function resolvePermanentAssignment(
   return null;
 }
 
+function sliceKey(line: PayrollLine) {
+  const sign = line.amount < 0 ? "-" : "+";
+  return `${line.rubrique_id ?? ""}|${line.code}|${line.unit}|${line.unit_amount}|${line.category}|${line.nature}|${sign}`;
+}
+
+function isCrpPayslipLine(line: PayrollLine) {
+  return line.label_fr.includes(CRP_LABEL_FR);
+}
+
+/**
+ * The same rubrique, unit and amount on work days and récupération days is one entitlement.
+ * The payslip shows it once, and the amount is rounded once for the days it covers.
+ */
+export function mergeSameWorkAndCrpLines(lines: PayrollLine[], calendarDays: number): PayrollLine[] {
+  const crpAt = new Map<string, number>();
+  lines.forEach((line, index) => {
+    if (isCrpPayslipLine(line)) crpAt.set(sliceKey(line), index);
+  });
+  const consumed = new Set<number>();
+  const merged: PayrollLine[] = [];
+  lines.forEach((line, index) => {
+    if (consumed.has(index)) return;
+    const match = isCrpPayslipLine(line) ? undefined : crpAt.get(sliceKey(line));
+    if (match == null) {
+      merged.push(line);
+      return;
+    }
+    consumed.add(match);
+    const quantity = roundMoney(line.quantity + lines[match].quantity);
+    const unit = line.unit === "hour" ? null : line.unit;
+    const amount =
+      unit === "day" || unit === "presence_day" || unit === "month_days"
+        ? computeLineAmount({
+            unit,
+            unitAmount: line.unit_amount,
+            quantity,
+            baseMonthly: 0,
+            nature: line.nature,
+            category: line.category,
+            calendarDays,
+          })
+        : roundMoney(line.amount + lines[match].amount);
+    merged.push({ ...line, quantity, amount });
+  });
+  return merged;
+}
+
 /**
  * Work days and récupération days of one monthly amount are rounded apart, so 0.005 + 0.005
  * becomes two centimes. The slices must add up to the monthly amount for the days they cover.
@@ -806,7 +853,9 @@ export function buildPayrollLines(input: {
     sort += 10;
   }
 
-  return sortBySalaryClass(settleSplitMonthDays(lines, calendarDays)).map((line, index) => ({
+  return sortBySalaryClass(
+    settleSplitMonthDays(mergeSameWorkAndCrpLines(lines, calendarDays), calendarDays),
+  ).map((line, index) => ({
     ...line,
     sort_order: (index + 1) * 10,
   }));
