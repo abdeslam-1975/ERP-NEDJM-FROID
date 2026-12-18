@@ -48,9 +48,10 @@
     table.mv td.n { text-align: right; font-weight: 700; }
     table.leave th, table.leave td, table.cot th, table.cot td, table.treso th, table.treso td { height: 4.4mm; text-align: center; font-size: 7pt; }
     table.leave td, table.cot td, table.treso td { font-weight: 700; }
-    .sec-title, .cot-title { margin: 2mm 0 0; font-size: 7.3pt; font-weight: 700; white-space: nowrap; overflow: hidden; }
-    table.cot { margin-top: 0.7mm; }
+    table.treso, table.leave, table.cot { margin-top: 2mm; }
+    table.g th.caption { font-size: 7.2pt; height: 4.6mm; }
     table.cot th { font-size: 6.4pt; padding: 0.3mm 0.4mm; }
+    table.cot th.caption { font-size: 7.2pt; }
     .pay { display: flex; justify-content: space-between; gap: 3mm; margin-top: 1.8mm; border: 0.6pt solid #000; border-radius: 1.6mm; padding: 1.1mm 2.2mm; font-size: 7.2pt; }
     .pay b { font-weight: 700; }
     .auth { display: grid; grid-template-columns: 14mm 1fr; gap: 2.4mm; align-items: center; margin-top: 1.6mm; border: 0.6pt solid #000; border-radius: 1.6mm; padding: 1.1mm 2mm; }
@@ -198,9 +199,10 @@
       </table>
     </div>
     <div class="block">
-      <div class="sec-title">SUIVI TRÉSORERIE (COMPTES 421 / 425) — le virement ne modifie pas le droit du mois</div>
       <table class="g treso">
-        <thead><tr>
+        <thead>
+          <tr><th class="caption" colspan="4">SUIVI TRÉSORERIE (COMPTES 421 / 425) — le virement ne modifie pas le droit du mois</th></tr>
+          <tr>
           <th>Solde antérieur (421/425)</th>
           <th>Net dû du mois (droit)</th>
           <th>Virement versé ce mois</th>
@@ -215,9 +217,10 @@
       </table>
     </div>
     <div class="block">
-      <div class="sec-title">COMPTEUR CONGÉ ANNUEL — 2,50 j / mois et congé sud 0,83 j / mois (le CRP ne réduit pas ce solde)</div>
       <table class="g leave">
-        <thead><tr>
+        <thead>
+          <tr><th class="caption" colspan="4">COMPTEUR CONGÉ ANNUEL — 2,50 j / mois et congé sud 0,83 j / mois (le CRP ne réduit pas ce solde)</th></tr>
+          <tr>
           <th>Acquis CA (+2,50 j)</th>
           <th>Acquis Congé Sud (+10 j/an)</th>
           <th>Pris ce mois</th>
@@ -231,9 +234,10 @@
         </tr></tbody>
       </table>
     </div>
-    <div class="cot-title">COTISATIONS SOCIALES &amp; IMPÔT (RÉGIME GÉNÉRAL — CNAS / IRG)</div>
     <table class="g cot">
-      <thead><tr>
+      <thead>
+        <tr><th class="caption" colspan="12">COTISATIONS SOCIALES &amp; IMPÔT (RÉGIME GÉNÉRAL — CNAS / IRG)</th></tr>
+        <tr>
         <th>Base cotis.</th>
         <th>Cotis. sal. 9,00%</th>
         <th>CNAS pat. 25,00%</th>

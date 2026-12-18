@@ -107,8 +107,11 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(tables[1]?.querySelector("thead")?.textContent).toContain("RÉCAPITULATIF DES CHARGES");
     expect(tables[0]?.querySelectorAll("tbody tr")).toHaveLength(4);
     expect(tables[1]?.querySelectorAll("tbody tr")).toHaveLength(4);
-    const title = [...doc.querySelectorAll(".cot-title")].map((el) => el.textContent?.trim());
-    expect(title).toEqual(["COTISATIONS SOCIALES & IMPÔT (RÉGIME GÉNÉRAL — CNAS / IRG)"]);
+    expect(doc.querySelector(".sec-title")).toBeNull();
+    expect(doc.querySelector(".cot-title")).toBeNull();
+    expect(doc.querySelector("table.treso thead")?.textContent).toContain("SUIVI TRÉSORERIE (COMPTES 421 / 425)");
+    expect(doc.querySelector("table.leave thead")?.textContent).toContain("COMPTEUR CONGÉ ANNUEL");
+    expect(doc.querySelector("table.cot thead")?.textContent).toContain("COTISATIONS SOCIALES & IMPÔT (RÉGIME GÉNÉRAL — CNAS / IRG)");
   });
 
   it("prints the south leave column and a January balance of 3,33 j", () => {
