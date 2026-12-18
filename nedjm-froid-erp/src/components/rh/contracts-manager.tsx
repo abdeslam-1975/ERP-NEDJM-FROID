@@ -75,6 +75,8 @@ import { CONTRACT_DOC_TYPES, ContractPrintDialog, contractHtml } from "@/compone
 import { ContractViewDialog } from "@/components/rh/contract-view-dialog";
 import { WorkRegimeField } from "@/components/rh/work-regime-field";
 import { ContractRubriquesField } from "@/components/rh/contract-rubriques-field";
+import { ContractTrialBulletin } from "@/components/rh/contract-trial-bulletin";
+import type { TrialRequest } from "@/lib/actions/hr-contract-trial";
 import type { OpenClientContract } from "@/lib/actions/hr-contracts";
 import {
   absenceEquivalentAmount,
@@ -458,6 +460,7 @@ export function ContractsManager({
     setArchives(contractArchives);
   }
   const [showPreview, setShowPreview] = useState(true);
+  const [trialOpen, setTrialOpen] = useState(false);
   const [preview, setPreview] = useState<(ContractPreviewContext & { key: string }) | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   /** Retenue saved on the contract; null until it is known for an existing contract. */
@@ -591,6 +594,7 @@ export function ContractsManager({
     setForm(next);
     setSelectedLines(lines.work);
     setCrpLines(lines.crp);
+    setTrialOpen(false);
     setLegal(emptyLegalChoice());
     setLegalBase(next.id ? null : { choice: emptyLegalChoice(), overrides: { IRG: null, CACOBATPH: null } });
     setRetenueBase(next.id ? null : "");
@@ -748,6 +752,47 @@ export function ContractsManager({
   const showCacobatph = Boolean(complianceOptions.activity_cacobatph[form.activity_code_id]?.conges);
   const selectedEmployee = employees.find((e) => e.id === form.employee_id);
   const selectedSite = sites.find((s) => s.id === form.site_id);
+  const trialRequest = useMemo<TrialRequest>(() => {
+    const pack = (lines: Record<string, SelectedSalaryLine>) =>
+      Object.entries(lines).map(([rubrique_id, line]) => ({
+        rubrique_id,
+        amount: Number(line.amount || 0),
+        unit: line.unit,
+      }));
+    const site = asgRows.flatMap((row) => {
+      if (!row.is_active || row.site_id !== form.site_id || row.contract_id || row.employee_id) return [];
+      if (row.period_scope === "CRP") return [];
+      const rub = rubriques.find((item) => item.id === row.rubrique_id);
+      const unit = row.unit ?? rub?.unit;
+      if (!unit) return [];
+      return [{ rubrique_id: row.rubrique_id, amount: Number(row.amount), unit }];
+    });
+    return {
+      base: Number(form.salaire_base_monthly || 0),
+      siteId: form.site_id,
+      activityId: form.activity_code_id,
+      employeeIrgCategory: selectedEmployee?.irg_category ?? null,
+      cnasRegime: form.cnas_regime_code,
+      irgOption: legal.irg_option,
+      irgZone: legal.irg_zone,
+      irgRate: Number(legal.irg_rate) || 0,
+      cacoOption: legal.caco_option,
+      work: pack(selectedLines),
+      crp: pack(crpLines),
+      site,
+    };
+  }, [
+    asgRows,
+    crpLines,
+    form.activity_code_id,
+    form.cnas_regime_code,
+    form.salaire_base_monthly,
+    form.site_id,
+    legal,
+    rubriques,
+    selectedEmployee?.irg_category,
+    selectedLines,
+  ]);
 
   function submit(thenPrint = false) {
     setError(null);
@@ -1216,7 +1261,10 @@ export function ContractsManager({
               "Remplissez les sections puis enregistrez."
             )
           }
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            setOpen(false);
+            setTrialOpen(false);
+          }}
           footer={
             <>
               <Button
@@ -1234,7 +1282,13 @@ export function ContractsManager({
               ) : (
                 <span className="mr-auto" />
               )}
-              <Button variant="secondary" onClick={() => setOpen(false)}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setOpen(false);
+                  setTrialOpen(false);
+                }}
+              >
                 {bi("Annuler", "إلغاء")}
               </Button>
               <Button
@@ -1305,9 +1359,9 @@ export function ContractsManager({
             </div>
           ) : null}
           <div
-            className={`grid gap-4 p-1 sm:p-2 ${showPreview ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-start" : ""}`}
+            className={`grid gap-4 p-1 sm:p-2 ${showPreview || trialOpen ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-start" : ""}`}
           >
-            <div className={showPreview ? "space-y-4" : "grid gap-4 lg:grid-cols-2 lg:items-start"}>
+            <div className={showPreview || trialOpen ? "space-y-4" : "grid gap-4 lg:grid-cols-2 lg:items-start"}>
               <div className="space-y-4">
                 <FormSection
                   icon={MapPin}
@@ -1890,26 +1944,50 @@ export function ContractsManager({
                   title="Rubriques de salaire"
                   description="Choisissez par classe, puis réglez le mode et la valeur de chaque rubrique."
                 >
-                  <ContractRubriquesField rubriques={rubriques} selected={selectedLines} onChange={setSelectedLines} />
+                  <ContractRubriquesField
+                    rubriques={rubriques}
+                    selected={selectedLines}
+                    onChange={(lines) => {
+                      setSelectedLines(lines);
+                      if (Object.keys(lines).length > 0) setTrialOpen(true);
+                    }}
+                  />
                 </FormSection>
 
                 <FormSection
                   icon={CalendarClock}
                   title="Rubriques de récupération (CRP) · بنود العطلة التعويضية"
-                  description="Payées seulement sur les jours pointés CRP. Le salaire de base reste dû ; les rubriques ci-dessus ne s'appliquent pas à ces jours."
+                  description="Payées seulement sur les jours pointés CRP. Ces jours sortent du salaire de base et des rubriques à la journée ; les rubriques mensuelles fixes restent dues."
                 >
                   <ContractRubriquesField
                     rubriques={rubriques}
                     selected={crpLines}
-                    onChange={setCrpLines}
+                    onChange={(lines) => {
+                      setCrpLines(lines);
+                      if (Object.keys(lines).length > 0) setTrialOpen(true);
+                    }}
                     scope="CRP"
                   />
+                  <Button type="button" variant="outline" className="mt-3" onClick={() => setTrialOpen((open) => !open)}>
+                    <Wallet aria-hidden />
+                    {trialOpen
+                      ? bi("Fermer le bulletin d'essai", "إغلاق الكشف التجريبي")
+                      : bi("Tester les rubriques", "عرض الكشف التجريبي")}
+                  </Button>
                 </FormSection>
               </div>
             </div>
-            {showPreview ? (
-              <aside className="hidden lg:block">
-                <div className="sticky top-0 flex h-[calc(100dvh-11rem)] flex-col overflow-hidden rounded-2xl border border-border/60 bg-surface-muted/70 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+            {showPreview || trialOpen ? (
+              <aside className={trialOpen ? "min-w-0" : "hidden min-w-0 lg:block"}>
+                <div className={trialOpen ? "flex flex-col gap-3 lg:sticky lg:top-0 lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto" : ""}>
+                {trialOpen ? (
+                  <div className="overflow-hidden rounded-2xl border border-border/60 bg-surface-muted/70 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+                    <ContractTrialBulletin request={trialRequest} />
+                  </div>
+                ) : null}
+                {showPreview ? (
+              <div className="hidden lg:block">
+                <div className={`flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-surface-muted/70 shadow-[0_1px_3px_rgba(15,23,42,0.05)] ${trialOpen ? "min-h-[22rem]" : "sticky top-0 h-[calc(100dvh-11rem)]"}`}>
                   <div className="flex items-center justify-between gap-3 border-b border-border/60 bg-surface px-4 py-3">
                     <span className="flex items-center gap-2 font-display text-base font-semibold text-foreground">
                       <FileText className="size-[18px] text-brand" strokeWidth={1.8} aria-hidden />
@@ -1948,6 +2026,9 @@ export function ContractsManager({
                       </p>
                     )}
                   </div>
+                </div>
+              </div>
+                ) : null}
                 </div>
               </aside>
             ) : null}
