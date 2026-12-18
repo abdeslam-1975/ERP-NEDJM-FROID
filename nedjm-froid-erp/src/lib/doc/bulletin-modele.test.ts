@@ -101,10 +101,12 @@ describe("official payslip template (modèle fiche de paie)", () => {
 
   it("keeps the movements and charges tables on the same four rows", () => {
     const doc = new DOMParser().parseFromString(printed, "text/html");
-    const table = doc.querySelector("table.mv");
-    expect(table?.querySelector("thead")?.textContent).toContain("MOUVEMENTS DU MOIS");
-    expect(table?.querySelector("thead")?.textContent).toContain("RÉCAPITULATIF DES CHARGES");
-    expect(table?.querySelectorAll("tbody tr")).toHaveLength(4);
+    const tables = doc.querySelectorAll("table.mv");
+    expect(tables).toHaveLength(2);
+    expect(tables[0]?.querySelector("thead")?.textContent).toContain("MOUVEMENTS DU MOIS");
+    expect(tables[1]?.querySelector("thead")?.textContent).toContain("RÉCAPITULATIF DES CHARGES");
+    expect(tables[0]?.querySelectorAll("tbody tr")).toHaveLength(4);
+    expect(tables[1]?.querySelectorAll("tbody tr")).toHaveLength(4);
     const title = [...doc.querySelectorAll(".cot-title")].map((el) => el.textContent?.trim());
     expect(title).toEqual(["COTISATIONS SOCIALES & IMPÔT (RÉGIME GÉNÉRAL — CNAS / IRG)"]);
   });

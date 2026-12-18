@@ -39,6 +39,8 @@
     table.g tr.net td.b { font-weight: 700; font-size: 8pt; }
     .net-amt { display: inline-block; min-width: 32mm; height: 6.6mm; line-height: 6.6mm; padding: 0 2.2mm; border: 0.93pt solid #000; border-radius: 3.6mm / 2.95mm; font-size: 10.3pt; font-weight: 700; text-align: center; }
     .block { margin-top: 2mm; }
+    .pair { display: grid; grid-template-columns: 1.42fr 1fr; gap: 3.2mm; margin-top: 2mm; align-items: stretch; }
+    .pair table.mv { margin-top: 0; }
     table.mv { margin-top: 2mm; }
     table.mv th, table.mv td { height: 4.5mm; padding: 0.45mm 1mm; }
     table.mv th { font-size: 7pt; }
@@ -149,38 +151,52 @@
         </tr>
       </tbody>
     </table>
-    <table class="g mv">
-      <colgroup>
-        <col style="width:22%"><col style="width:8%"><col style="width:22%"><col style="width:8%">
-        <col style="width:24%"><col style="width:16%">
-      </colgroup>
-      <thead><tr>
-        <th colspan="4">MOUVEMENTS DU MOIS</th>
-        <th colspan="2">RÉCAPITULATIF DES CHARGES</th>
-      </tr></thead>
-      <tbody>
-        <tr>
-          <td class="k">Jours travaillés (site)</td><td class="n">20 j</td>
-          <td class="k">Congés de récupération (CRP)</td><td class="n">2 j</td>
-          <td class="k">Charges salariales (9,00%)</td><td class="r">4 906,93</td>
-        </tr>
-        <tr>
-          <td class="k">Week-end / fériés</td><td class="n">4 j</td>
-          <td class="k">Congé annuel</td><td class="n">3 j</td>
-          <td class="k">Charges patronales (25,50%)</td><td class="r">20 195,61</td>
-        </tr>
-        <tr>
-          <td class="k">Absence autorisée payée</td><td class="n">0 j</td>
-          <td class="k">Congé maladie</td><td class="n">1 j</td>
-          <td class="k">Total des charges</td><td class="r">25 102,54</td>
-        </tr>
-        <tr>
-          <td class="k">Absence non justifiée</td><td class="n">0 j</td>
-          <td class="k">Congé sans solde</td><td class="n"></td>
-          <td class="k">Coût global employeur</td><td class="r">148 553,21</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="pair">
+      <table class="g mv">
+        <colgroup>
+          <col style="width:36%"><col style="width:14%"><col style="width:36%"><col style="width:14%">
+        </colgroup>
+        <thead><tr><th colspan="4">MOUVEMENTS DU MOIS</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="k">Jours travaillés (site)</td><td class="n">20 j</td>
+            <td class="k">Congés de récupération (CRP)</td><td class="n">2 j</td>
+          </tr>
+          <tr>
+            <td class="k">Week-end / fériés</td><td class="n">4 j</td>
+            <td class="k">Congé annuel</td><td class="n">3 j</td>
+          </tr>
+          <tr>
+            <td class="k">Absence autorisée payée</td><td class="n">0 j</td>
+            <td class="k">Congé maladie</td><td class="n">1 j</td>
+          </tr>
+          <tr>
+            <td class="k">Absence non justifiée</td><td class="n">0 j</td>
+            <td class="k">Congé sans solde</td><td class="n"></td>
+          </tr>
+        </tbody>
+      </table>
+      <table class="g mv">
+        <colgroup>
+          <col style="width:62%"><col style="width:38%">
+        </colgroup>
+        <thead><tr><th colspan="2">RÉCAPITULATIF DES CHARGES</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="k">Charges salariales (9,00%)</td><td class="r">4 906,93</td>
+          </tr>
+          <tr>
+            <td class="k">Charges patronales (25,50%)</td><td class="r">20 195,61</td>
+          </tr>
+          <tr>
+            <td class="k">Total des charges</td><td class="r">25 102,54</td>
+          </tr>
+          <tr>
+            <td class="k">Coût global employeur</td><td class="r">148 553,21</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <div class="block">
       <div class="sec-title">SUIVI TRÉSORERIE (COMPTES 421 / 425) — le virement ne modifie pas le droit du mois</div>
       <table class="g treso">
