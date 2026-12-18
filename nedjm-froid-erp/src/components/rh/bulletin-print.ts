@@ -426,10 +426,20 @@ function activityLine(regime: BulletinSlipInput["activity_regime"]) {
   return "";
 }
 
-function regimeLine(regime: BulletinSlipInput["activity_regime"]) {
-  if (regime === "MAINTENANCE") return "Relève — Hors BTP";
-  if (regime === "BTPH") return "BTPH";
-  return "";
+function regimeLine(slip: BulletinSlipInput) {
+  const regime =
+    slip.activity_regime === "MAINTENANCE"
+      ? "Maintenance - Hors BTP"
+      : slip.activity_regime === "BTPH"
+        ? "BTPH"
+        : "";
+  const rc = slip.company_rc?.trim() ? ` (RC ${slip.company_rc.trim()})` : "";
+  const bits = [regime ? `${regime}${rc}` : rc.trim(), slip.cacobatph > 0 ? "" : "Sans CACOBATPH"].filter(Boolean);
+  return bits.join(" | ");
+}
+
+function affectationLine(slip: BulletinSlipInput) {
+  return [(slip.site_name ?? "").trim().toUpperCase(), slip.contract_number?.trim() ?? ""].filter(Boolean).join(" — ");
 }
 
 function observationText(slip: BulletinSlipInput, worked: number, crp: number) {
@@ -641,7 +651,7 @@ export function slipToBulletin(
     fonction: [(slip.poste_fr ?? "").trim().toUpperCase(), slip.activity_regime === "MAINTENANCE" ? "MAINTENANCE" : slip.activity_regime === "BTPH" ? "BTPH" : ""]
       .filter(Boolean)
       .join(" — "),
-    affectation: (slip.site_name ?? "").toUpperCase(),
+    affectation: affectationLine(slip),
     hired_at: formatDateDot(slip.hired_at),
     birth_date: formatDateDot(slip.birth_date),
     marital_code: (slip.marital_code ?? "").toUpperCase(),
@@ -685,7 +695,7 @@ export function slipToBulletin(
     leave_taken: leave.taken,
     leave_balance: leave.balance,
     activity_line: activityLine(slip.activity_regime),
-    regime_line: regimeLine(slip.activity_regime),
+    regime_line: regimeLine(slip),
     observation: observed.observation,
     observation_days: observed.observation_days,
     treasury_previous: "—",

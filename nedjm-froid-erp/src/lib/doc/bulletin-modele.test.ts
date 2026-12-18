@@ -156,6 +156,14 @@ describe("official payslip template (modèle fiche de paie)", () => {
   it("keeps the observation, the treasury follow-up and the document footer", () => {
     expect(printed).toContain("Observation :");
     expect(printed).toContain("Contrat N° —");
+    const assigned = slipToBulletin(
+      { ...slip, site_name: "EL GASSI — MAINT.", contract_number: "I/111/HMD-DEG/2024", company_rc: "30/02-0122652 B 99", activity_regime: "MAINTENANCE", cacobatph: 0, intemperies_employee: 0, intemperies_employer: 0 },
+      DEFAULT_BULLETIN_SETTINGS,
+      rates,
+    );
+    expect(assigned.values.affectation).toBe("EL GASSI — MAINT. — I/111/HMD-DEG/2024");
+    expect(assigned.regime_line).toBe("Maintenance - Hors BTP (RC 30/02-0122652 B 99) | Sans CACOBATPH");
+    expect(renderBulletinHtml(tpl, [assigned], "")).toContain("Maintenance - Hors BTP (RC 30/02-0122652 B 99) | Sans CACOBATPH");
     expect(printed).toContain("SUIVI TRÉSORERIE (COMPTES 421 / 425)");
     expect(printed).toContain("123 450,67 DA");
     expect(model.treasury_previous).toBe("—");
