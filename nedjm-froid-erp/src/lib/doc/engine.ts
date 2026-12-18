@@ -24,10 +24,11 @@ export const DOC_FORMATS = [
   { id: "", label: "Texte" },
   { id: "da", label: "Montant (1.234,56)" },
   { id: "da0", label: "Montant sans ,00" },
-  { id: "dec", label: "Montant sans séparateur (1234,56)" },
+  { id: "dec", label: "Montant (1 234,56)" },
   { id: "rate", label: "Taux (9,00 · 0,375)" },
   { id: "num", label: "Nombre brut" },
   { id: "days", label: "Jours (vide si 0)" },
+  { id: "dayj", label: "Jours (28 j)" },
   { id: "date", label: "Date (jj.mm.aaaa)" },
   { id: "date_slash", label: "Date (jj/mm/aaaa)" },
   { id: "upper", label: "MAJUSCULES" },
@@ -43,6 +44,14 @@ export function formatDa(n: number) {
   const abs = Math.abs(n);
   const [int, dec] = abs.toFixed(2).split(".");
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${sign}${grouped},${dec}`;
+}
+
+/** Payslip amounts: space thousands, comma decimals (2 774,22). */
+export function formatSpacedDecimal(n: number, digits: number) {
+  const sign = n < 0 ? "-" : "";
+  const [int, dec] = Math.abs(n).toFixed(digits).split(".");
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   return `${sign}${grouped},${dec}`;
 }
 
@@ -64,19 +73,37 @@ export function formatValue(value: unknown, format = ""): string {
     }
     case "dec": {
       const n = Number(value);
-      return Number.isFinite(n) ? n.toFixed(2).replace(".", ",") : "";
+      return Number.isFinite(n) ? formatSpacedDecimal(n, 2) : "";
     }
     case "rate": {
       const n = Number(value);
       if (!Number.isFinite(n)) return "";
       const fine = n.toFixed(4).replace(/0+$/, "");
-      return (fine.split(".")[1]?.length > 2 ? fine : n.toFixed(2)).replace(".", ",");
+      const raw = fine.split(".")[1]?.length > 2 ? fine : n.toFixed(2);
+      const [int, dec] = raw.split(".");
+      const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      return dec ? `${grouped},${dec}` : grouped;
+    }
+    case "rate1": {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "";
+      if (!n.toFixed(2).endsWith("0")) return formatValue(n, "rate");
+      const [int, dec] = n.toFixed(1).split(".");
+      return `${int.replace(/\B(?=(\d{3})+(?!\d))/g, " ")},${dec}`;
     }
     case "num":
       return typeof value === "number" && !Number.isFinite(value) ? "" : String(value);
     case "days": {
       const n = Number(value);
       return Number.isFinite(n) && n !== 0 ? formatDa(n).replace(/,00$/, "").replace(/(,\d)0$/, "$1") : "";
+    }
+    case "dayj": {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "";
+      const raw = Number.isInteger(n) ? String(Math.abs(n)) : Math.abs(n).toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+      const [int, dec] = raw.split(".");
+      const body = dec ? `${int},${dec}` : int;
+      return `${n < 0 ? "-" : ""}${body} j`;
     }
     case "date":
     case "date_slash": {

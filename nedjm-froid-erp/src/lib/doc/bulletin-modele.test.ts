@@ -48,41 +48,94 @@ const cellText = (html: string, label: string) => {
 };
 
 describe("official payslip template (modèle fiche de paie)", () => {
-  it("prints in Arial only", () => {
-    expect(tpl.match(/font-family:[^;]+/g)).toEqual(["font-family: Arial, Helvetica, sans-serif"]);
-    expect(tpl).not.toMatch(/Times|Georgia/);
+  it("prints in the v9 serif face", () => {
+    expect(tpl).toContain('font-family: "Times New Roman", "Liberation Serif", Times, serif');
   });
 
   it("fills the identity box, period and payment block", () => {
-    expect(printed).toContain("Employé : <b>BEN ALI</b>");
-    expect(printed).toContain("N° S.S : <b>901234567890</b>");
-    expect(printed).toContain(">01/09/2026<");
-    expect(printed).toContain(">30/09/2026<");
-    expect(cellText(printed, "Clé :")).toBe("67");
-    expect(cellText(printed, "C.C.P\u00a0 N° :")).toBe("0012345678");
+    expect(printed).toContain("Employé :</span> <b>BEN ALI</b>");
+    expect(printed).toContain("N° S.S :</span> <b>901234567890</b>");
+    expect(printed).toContain("01/09/2026");
+    expect(printed).toContain("30/09/2026");
+    expect(printed).toContain("Clé : 67");
+    expect(printed).toContain("C.C.P / Compte N° : 0012345678");
+    expect(printed).toContain("Le : 30/09/2026");
   });
 
   it("splits Nbr, Base and Taux and prints amounts like the model", () => {
     const doc = new DOMParser().parseFromString(printed, "text/html");
     const base = [...doc.querySelectorAll("tr")].find((tr) => tr.textContent?.includes("SALAIRE DE BASE"));
     const cells = [...(base?.querySelectorAll("td") ?? [])].map((td) => td.textContent?.trim());
-    expect(cells).toEqual(["100", "SALAIRE DE BASE", "28", "40000,00", "1333,33 DA/j", "40000,00", ""]);
-    expect(printed).toContain("123450,67 DA");
+    expect(cells).toEqual(["100", "SALAIRE DE BASE", "28 j", "40 000,00", "1 333,33 DA/j", "40 000,00", ""]);
+    expect(printed).toContain("NET À PAYER");
+    expect(printed).toContain("123 450,67");
+    expect(printed).toContain("Cent vingt-trois mille quatre cent cinquante dinars algériens et soixante-sept centimes");
+    expect(printed).toContain("22 j");
+    const releve = slipToBulletin(
+      {
+        ...slip,
+        lines: [
+          ...slip.lines,
+          { code: "310", label_fr: "Frais de releve & transit (A/R)", nature: "indemnite", unit: "month", category: "2", quantity: 1, unit_amount: 1000, amount: 1000 },
+        ],
+      },
+      DEFAULT_BULLETIN_SETTINGS,
+      rates,
+    );
+    const releveHtml = renderBulletinHtml(tpl, [releve], "");
+    expect(releveHtml).toContain("FRAIS DE RELÈVE &amp; TRANSIT (A/R)");
+    expect(releveHtml).toContain("1 rot.");
+    expect(releveHtml).toContain("Par relève");
+    expect(printed).not.toContain("2 774.22");
+    expect(printed).not.toContain("8 241.76");
   });
 
   it("shows each pointage code in the movements block", () => {
-    expect(cellText(printed, "Travaillés")).toBe("20");
-    expect(cellText(printed, 'Congés de Récupération "CRP"')).toBe("2");
-    expect(cellText(printed, "WeekEnd et Fériées du Mois")).toBe("4");
-    expect(cellText(printed, "Congés Annuel")).toBe("3");
-    expect(cellText(printed, "Congés Maladie")).toBe("1");
-    expect(cellText(printed, "Absences non Justifiées")).toBe("");
+    expect(cellText(printed, "Jours travaillés (site)")).toBe("20 j");
+    expect(cellText(printed, "Congés de récup. (CRP)")).toBe("2 j");
+    expect(cellText(printed, "Week-end / fériés")).toBe("4 j");
+    expect(cellText(printed, "Congé annuel")).toBe("3 j");
+    expect(cellText(printed, "Congé maladie")).toBe("1 j");
+    expect(cellText(printed, "Absence non justifiée")).toBe("0 j");
+    expect(cellText(printed, "Congé sans solde")).toBe("0 j");
+  });
+
+  it("keeps the movements and charges tables on the same four rows", () => {
+    const doc = new DOMParser().parseFromString(printed, "text/html");
+    const tables = doc.querySelectorAll("table.mv");
+    expect(tables).toHaveLength(2);
+    expect(tables[0]?.querySelector("thead")?.textContent).toContain("MOUVEMENTS DU MOIS");
+    expect(tables[1]?.querySelector("thead")?.textContent).toContain("RÉCAPITULATIF DES CHARGES");
+    expect(tables[0]?.querySelectorAll("tbody tr")).toHaveLength(4);
+    expect(tables[1]?.querySelectorAll("tbody tr")).toHaveLength(4);
+    expect(doc.querySelector(".sec-title")).toBeNull();
+    expect(doc.querySelector(".cot-title")).toBeNull();
+    expect(doc.querySelector("table.treso thead")?.textContent).toContain("SUIVI TRÉSORERIE & COMPTE COURANT");
+    expect(doc.querySelector("table.leave thead")?.textContent).toContain("COMPTEUR CONGÉ ANNUEL");
+    expect(doc.querySelector("table.cot thead")?.textContent).toContain("COTISATIONS SOCIALES & IMPÔT");
+  });
+
+  it("prints the south leave column and a January balance of 3,33 j", () => {
+    expect(printed).toContain("Acquis Congé Sud (+10 j/an)");
+    expect(printed).toContain("+2,50 j");
+    expect(printed).toContain("+0,83 j");
+    const january = slipToBulletin(
+      { ...slip, period_month: 1, days_by_code: { P: 28, CRP: 3 } },
+      DEFAULT_BULLETIN_SETTINGS,
+      rates,
+    );
+    const html = renderBulletinHtml(tpl, [january], "");
+    expect(html).toContain("3,33 j");
+    expect(january.leave_balance).toBe("3,33 j");
   });
 
   it("keeps the contribution headers of the model", () => {
-    for (const h of ["Cotis. 9%", "Pat. CNAS\u00a0 25.5%", "Œuvres Soc 0.5%", "Congés P 12.21%", "Intemp. Sal 0.375%", "Intemp. Pat 0.375%"]) {
+    for (const h of ["Cotis. sal. 9,0%", "CNAS pat. 25,0%", "FNPOS 0,5%", "Congés P 12,21%", "Intemp. Sal 0,375%", "Intemp. Pat 0,375%"]) {
       expect(new DOMParser().parseFromString(printed, "text/html").body.textContent).toContain(h);
     }
+    const caption = new DOMParser().parseFromString(printed, "text/html").querySelector("table.cot th.caption");
+    expect(caption?.getAttribute("colspan")).toBe("9");
+    expect(model.cot_cols).toBe(9);
   });
 
   it("hides a CACOBATPH column whose amount is zero even when the rate is filled", () => {
@@ -98,22 +151,52 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(zero).not.toContain("Congés P");
     expect(zero).not.toContain("Intemp. Sal");
     expect(zero).not.toContain("Intemp. Pat");
-    expect(zero).toContain("Cotis. 9%");
+    expect(zero).toContain("Cotis. sal. 9,0%");
     expect(zero).toContain("Base IRG");
     const leaveOnly = textOf(100, 0);
-    expect(leaveOnly).toContain("Congés P 12.21%");
+    expect(leaveOnly).toContain("Congés P 12,21%");
     expect(leaveOnly).not.toContain("Intemp. Sal");
     expect(leaveOnly).not.toContain("Intemp. Pat");
     const stored = new DOMParser()
       .parseFromString(renderBulletinHtml(tpl.replaceAll("data-bare", 'data-bare=""'), [slipToBulletin({ ...slip, cacobatph: 0, intemperies_employee: 0, intemperies_employer: 0 }, DEFAULT_BULLETIN_SETTINGS, rates)], ""), "text/html")
       .body.textContent ?? "";
     expect(stored).not.toContain("Congés P");
-    expect(stored).toContain("Œuvres Soc 0.5%");
+      expect(stored).toContain("FNPOS 0,5%");
   });
 
-  it("prints on the company letterhead and leaves no template directive", () => {
+  it("keeps the treasury follow-up and the document footer, without the observation box", () => {
+    expect(printed).not.toContain("Observation :");
+    const assigned = slipToBulletin(
+      { ...slip, site_name: "EL GASSI — MAINT.", contract_number: "I/111/HMD-DEG/2024", company_rc: "30/02-0122652 B 99", activity_regime: "MAINTENANCE", cacobatph: 0, intemperies_employee: 0, intemperies_employer: 0 },
+      DEFAULT_BULLETIN_SETTINGS,
+      rates,
+    );
+    expect(assigned.values.affectation).toBe("EL GASSI — MAINT. I/111/HMD-DEG/2024");
+    expect(assigned.regime_line).toBe("Hors BTP");
+    const assignedHtml = renderBulletinHtml(tpl, [assigned], "");
+    expect(assignedHtml).toContain("Régime :</span> <b>Hors BTP</b>");
+    expect(assignedHtml).not.toContain("Observation :");
+    expect(printed).toContain("SUIVI TRÉSORERIE &amp; COMPTE COURANT");
+    expect(printed).toContain("NET À PAYER");
+    expect(printed).toContain("123 450,67");
+    expect(printed).toContain("ÉLÉMENTS DE RÉMUNÉRATION");
+    expect(model.treasury_previous).toBe("—");
+    expect(model.treasury_transfer).toBe("—");
+    expect(model.treasury_remainder).toBe("—");
+    expect(printed).toContain("BP-2026-09-0042");
+    expect(printed).toContain("data:image/svg+xml");
+    expect(printed).not.toContain("non payable");
+    const percent = [...new DOMParser().parseFromString(printed, "text/html").querySelectorAll("tr")]
+      .find((tr) => tr.textContent?.includes("RET. SÉCURITÉ SOCIALE"));
+    expect(percent?.querySelectorAll("td")[2]?.textContent?.trim()).toBe("—");
+  });
+
+  it("hides the letterhead on pre-printed paper and leaves no template directive", () => {
     expect(printed).not.toMatch(/data-(field|each|if|format|bare|attr-)/);
-    expect(printed).toContain('src="/hr-letterhead.png"');
+    expect(printed).not.toContain("hr-letterhead.png");
+    expect(tpl).toContain("padding: 32mm 12mm 28mm 12.3mm");
+    const headed = slipToBulletin(slip, { ...DEFAULT_BULLETIN_SETTINGS, preprinted_paper: false }, rates);
+    expect(renderBulletinHtml(tpl, [headed], "")).toContain('src="/hr-letterhead.png"');
   });
 
   it("survives an editor round trip without changes", () => {

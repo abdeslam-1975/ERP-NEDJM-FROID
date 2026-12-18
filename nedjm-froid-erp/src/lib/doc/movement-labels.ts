@@ -54,7 +54,7 @@ const RULES: [RegExp, string][] = [
   [/\babsence\b.*\bautoris/, "comptes.AOP"],
   [/\bdece\b/, "comptes.DC"],
   [/\bmaladie\b/, "comptes.CM"],
-  [/\bsans solde\b/, "comptes.CSS"],
+  [/\bsan solde\b/, "comptes.CSS"],
   [/\bannuel/, "comptes.CA"],
   [/\bweek ?end\b|\bferiee?\b/, "comptes.REPOS"],
   [/\btravaille/, "comptes.TRAVAILLES"],

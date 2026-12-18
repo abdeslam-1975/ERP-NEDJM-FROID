@@ -4,8 +4,9 @@ import {
   type BulletinLegalRates,
   type HrBulletinSettings,
 } from "@/lib/hr/bulletin-settings";
-import { bulletinFonction } from "@/lib/contracts/activity-regime";
+import QRCode from "qrcode";
 import { formatDa, renderTemplate } from "@/lib/doc/engine";
+import { frenchAmountWords } from "@/lib/hr/doc-format";
 import { movementCounts } from "@/lib/doc/movement-labels";
 import {
   PAYSLIP_CNAS_SECTION,
@@ -33,9 +34,13 @@ export type BulletinLine = {
   hideTaux?: boolean;
   /** Separate Nbr / Base / Taux columns (null = empty cell): count, amount the rate applies to, unit rate. */
   nbr: number | null;
+  /** Printed Nbr cell: day counts as « 28 j », other quantities without the day unit. */
+  nbr_text: string;
   base: number | null;
   rate: number | null;
   rateSuffix: string;
+  /** Printed Taux cell when the column is a unit label, such as « DA/j site » or « Par relève ». */
+  taux_text: string;
 };
 
 export type BulletinModel = {
@@ -70,6 +75,28 @@ export type BulletinModel = {
   intemperies_employer: number;
   irg_base: number;
   irg_amount: number;
+  /** Bulletin-only annual-leave counter (calendar year). Not the leave-request balance. */
+  leave_ca: string;
+  leave_sud: string;
+  leave_taken: string;
+  leave_balance: string;
+  activity_line: string;
+  regime_line: string;
+  observation: string;
+  observation_days: string;
+  treasury_previous: string;
+  treasury_net: string;
+  treasury_transfer: string;
+  treasury_remainder: string;
+  bulletin_ref: string;
+  qr_src: string;
+  footer_note: string;
+  net_words: string;
+  edited_at: string;
+  sha256: string;
+  cnas_pat_pct: number | null;
+  /** Visible columns of the contributions table, so the title spans the full width. */
+  cot_cols: number;
   payment_mode: string;
   payment_date: string;
   account_no: string;
@@ -141,7 +168,56 @@ function mapBaseCode(code: string, settings: HrBulletinSettings) {
 
 function mapBaseLabel(code: string, label: string, settings: HrBulletinSettings) {
   if (code === "BASE") return settings.base_label;
-  return label.toUpperCase();
+  return bulletinRubricLabel(label);
+}
+
+/** Uppercase payslip label, with the missing accent restored on RELÈVE. */
+export function bulletinRubricLabel(label: string) {
+  return label.toUpperCase().replace(/\bRELEVE\b/g, "RELÈVE");
+}
+
+const DAY_NBR_UNITS = new Set(["day", "presence_day", "month_days"]);
+
+function isDayNbr(line: Pick<BulletinLine, "nbr" | "unit" | "source_code" | "code">, baseCode: string) {
+  if (line.nbr == null) return false;
+  if (line.source_code === "base" || line.code === baseCode) return true;
+  return DAY_NBR_UNITS.has(line.unit);
+}
+
+/** « 28 j » for a day count, « 1 » for a quantity that is not a day. */
+export function formatBulletinNbr(n: number | null, day: boolean) {
+  if (n == null || !Number.isFinite(n)) return "";
+  const sign = n < 0 ? "-" : "";
+  const abs = Math.abs(n);
+  const raw = Number.isInteger(abs) ? String(abs) : abs.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+  const [int, dec] = raw.split(".");
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const body = dec ? `${grouped},${dec}` : grouped;
+  return `${sign}${body}${day ? " j" : ""}`;
+}
+
+function formatLeaveDays(n: number, signed: boolean) {
+  const sign = signed ? (n > 0 ? "+" : n < 0 ? "-" : "") : n < 0 ? "-" : "";
+  const [int, dec] = Math.abs(n).toFixed(2).split(".");
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return `${sign}${grouped},${dec} j`;
+}
+
+/**
+ * Payslip counter only: +2,50 j and +0,83 j for each month from January through the bulletin month,
+ * minus the annual-leave days pointed on this bulletin. January with nothing taken prints 3,33 j.
+ * The leave-request balance (rate × months since hire) is left unchanged.
+ */
+export function bulletinLeaveCounter(month: number, takenThisMonth: number) {
+  const m = Math.min(12, Math.max(1, Math.trunc(month) || 1));
+  const takenCenti = Math.round((Number.isFinite(takenThisMonth) ? takenThisMonth : 0) * 100);
+  const accruedCenti = (250 + 83) * m;
+  return {
+    ca: formatLeaveDays(2.5, true),
+    sud: formatLeaveDays(0.83, true),
+    taken: formatLeaveDays(takenCenti / 100, false),
+    balance: formatLeaveDays((accruedCenti - takenCenti) / 100, false),
+  };
 }
 
 export function buildBulletinLines(input: {
@@ -166,6 +242,7 @@ export function buildBulletinLines(input: {
     base,
     rate: ratePct,
     rateSuffix: settings.unit_percent,
+    taux_text: "",
   });
   const keepCodes = new Set([
     settings.base_code,
@@ -203,7 +280,7 @@ export function buildBulletinLines(input: {
       nombre = line.quantity;
       taux = line.unit_amount;
       tauxSuffix = settings.unit_day;
-      cols = { nbr: nombre, base: null, rate: taux };
+      cols = { nbr: nombre, base: line.unit_amount, rate: null };
     } else if (isBase) {
       nombre = input.daysPaid;
       taux = baseDailyTaux(line.unit_amount, input.periodYear, input.periodMonth);
@@ -228,6 +305,13 @@ export function buildBulletinLines(input: {
       retenue: isRetenue ? (classRetenue ? Math.abs(line.amount) : abs) : null,
       ...cols,
       rateSuffix: cols.rate == null ? "" : tauxSuffix,
+      taux_text:
+        line.unit === "day" || line.unit === "presence_day"
+          ? "DA/j site"
+          : /\bREL[EÈ]VE\b/i.test(line.label_fr)
+            ? "Par relève"
+            : "",
+      nbr_text: "",
     };
     });
 
@@ -251,6 +335,8 @@ export function buildBulletinLines(input: {
       gain: null,
       retenue: input.employeeSs,
       ...rateCols(input.grossCotisable, input.ssRatePct),
+      taux_text: "",
+      nbr_text: "",
     });
   }
   const intempAmount = input.intemperiesEmployee ?? 0;
@@ -269,6 +355,8 @@ export function buildBulletinLines(input: {
       gain: null,
       retenue: intempAmount,
       ...rateCols(input.grossCotisable, input.intemperiesRatePct ?? 0),
+      taux_text: "",
+      nbr_text: "",
     });
   }
   const extraRow = (extra: NonNullable<typeof input.extraEmployee>[number]): BulletinLine => ({
@@ -282,6 +370,8 @@ export function buildBulletinLines(input: {
     gain: null,
     retenue: extra.amount,
     ...rateCols(extra.base, extra.ratePct),
+    taux_text: "",
+    nbr_text: "",
   });
   const extras = (input.extraEmployee ?? []).filter((e) => e.amount > 0);
   for (const extra of extras.filter((e) => e.group !== "irg")) rows.push(extraRow(extra));
@@ -301,12 +391,99 @@ export function buildBulletinLines(input: {
     base: input.irgBase,
     rate: null,
     rateSuffix: "",
+    taux_text: "",
+    nbr_text: "",
   };
   if (irgRow || !hideZero || input.irgAmount > 0) {
     rows.push(irgLine);
   }
   for (const extra of extras.filter((e) => e.group === "irg")) rows.push(extraRow(extra));
-  return sortForPayslip(rows);
+  return sortForPayslip(rows).map((row) => ({
+    ...row,
+    label: row.code === settings.base_code ? row.label : bulletinRubricLabel(row.label),
+    nbr_text: nbrCell(row, settings.base_code),
+    taux_text: row.taux_text || (/\bRELÈVE\b/.test(bulletinRubricLabel(row.label)) ? "Par relève" : ""),
+  }));
+}
+
+function nbrCell(row: BulletinLine, baseCode: string) {
+  if (row.nbr == null) return "—";
+  if (/\bRELÈVE\b/.test(row.label)) return `${formatBulletinNbr(row.nbr, false)} rot.`;
+  return formatBulletinNbr(row.nbr, isDayNbr(row, baseCode));
+}
+
+function moneyDa(n: number) {
+  return `${formatSpaced(n)} DA`;
+}
+
+function formatSpaced(n: number) {
+  const sign = n < 0 ? "-" : "";
+  const [int, dec] = Math.abs(n).toFixed(2).split(".");
+  return `${sign}${int.replace(/\B(?=(\d{3})+(?!\d))/g, " ")},${dec}`;
+}
+
+function dayCountText(n: number) {
+  const raw = Number.isInteger(n) ? String(n) : String(n).replace(".", ",");
+  return `${raw} j`;
+}
+
+function qrDataUrl(text: string) {
+  const qr = QRCode.create(text, { errorCorrectionLevel: "M" });
+  const size = qr.modules.size;
+  let path = "";
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (qr.modules.get(x, y)) path += `M${x} ${y}h1v1h-1z`;
+    }
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><path d="${path}"/></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+function activityLine(regime: BulletinSlipInput["activity_regime"]) {
+  if (regime === "MAINTENANCE") return "Maintenance Industrielle & HVAC — Régime Général (Hors BTP)";
+  if (regime === "BTPH") return "BTPH — CACOBATPH";
+  return "";
+}
+
+function regimeLine(slip: BulletinSlipInput) {
+  if (slip.regime_label?.trim()) return slip.regime_label.trim();
+  if (slip.activity_regime === "MAINTENANCE") return "Hors BTP";
+  if (slip.activity_regime === "BTPH") return "BTPH";
+  return "";
+}
+
+function affectationLine(slip: BulletinSlipInput) {
+  return [(slip.site_name ?? "").trim().toUpperCase(), slip.contract_number?.trim() ?? ""].filter(Boolean).join(" ");
+}
+
+function treasuryAmount(value: number | null | undefined, signed = false) {
+  if (value == null || !Number.isFinite(value)) return "—";
+  const text = moneyDa(value);
+  return signed && value > 0 ? `+${text}` : text;
+}
+
+function paymentModeLabel(code: string) {
+  const raw = code.replace(/_/g, " ").trim();
+  if (!raw) return "";
+  return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+}
+
+function observationText(slip: BulletinSlipInput, worked: number, crp: number) {
+  const regime =
+    slip.activity_regime === "MAINTENANCE"
+      ? "Maintenance — Hors BTP"
+      : slip.activity_regime === "BTPH"
+        ? "BTPH"
+        : "";
+  const rc = slip.company_rc?.trim() ? ` (RC ${slip.company_rc.trim()})` : "";
+  const bits = [regime ? `${regime}${rc}` : rc.trim(), slip.cacobatph > 0 ? "" : "Sans CACOBATPH"].filter(Boolean);
+  const head = bits.length ? bits.join(" | ") : "—";
+  const contract = slip.contract_number?.trim() ? `Contrat N° ${slip.contract_number.trim()}` : "Contrat N° —";
+  return {
+    observation: `Observation : ${head}`,
+    observation_days: `${contract} — ${dayCountText(worked)} travaillés & ${dayCountText(crp)} CRP`,
+  };
 }
 
 export type BulletinSlipInput = {
@@ -315,6 +492,8 @@ export type BulletinSlipInput = {
   /** Workshop regime confirmed on the client contract. Prints beside the profession. */
   activity_regime?: "BTPH" | "MAINTENANCE" | null;
   site_name?: string | null;
+  contract_number?: string | null;
+  company_rc?: string | null;
   hired_at?: string | null;
   birth_date?: string | null;
   marital_code?: string | null;
@@ -354,6 +533,11 @@ export type BulletinSlipInput = {
   irg_base?: number;
   irg_amount: number;
   net_payable: number;
+  treasury_previous_amount?: number | null;
+  treasury_transfer_amount?: number | null;
+  regime_label?: string | null;
+  edited_at?: string | null;
+  sha256?: string | null;
   payment_mode_code?: string | null;
   account_no?: string | null;
   account_key?: string | null;
@@ -486,10 +670,20 @@ export function slipToBulletin(
   const charges = chargesSalariales + chargesPatronales;
   const residence = [slip.address_fr, slip.commune].filter(Boolean).join(" ").trim();
   const reviewOnly = slip.review_only === true;
+  const counts = movementCounts(slip);
+  const leave = bulletinLeaveCounter(slip.period_month, counts.CA ?? 0);
+  const bounds = periodBounds(slip.period_year, slip.period_month);
+  const observed = observationText(slip, counts.TRAVAILLES ?? slip.days_worked, counts.CRP ?? crpDays);
+  const bulletinRef = `BP-${slip.period_year}-${String(slip.period_month).padStart(2, "0")}-${slip.matricule.replace(/\W/g, "")}`;
+  const pat = rates.pat_pct;
+  const fos = rates.fos_pct;
+  const cnasPat = pat != null && fos != null ? Math.round((pat - fos) * 100) / 100 : pat;
   const values: Record<string, string> = {
     employee_name: slip.employee_name.toUpperCase(),
-    fonction: bulletinFonction(slip.poste_fr, slip.activity_regime),
-    affectation: (slip.site_name ?? "").toUpperCase(),
+    fonction: [(slip.poste_fr ?? "").trim().toUpperCase(), slip.activity_regime === "MAINTENANCE" ? "MAINTENANCE" : slip.activity_regime === "BTPH" ? "BTPH" : ""]
+      .filter(Boolean)
+      .join(" — "),
+    affectation: affectationLine(slip),
     hired_at: formatDateDot(slip.hired_at),
     birth_date: formatDateDot(slip.birth_date),
     marital_code: (slip.marital_code ?? "").toUpperCase(),
@@ -503,7 +697,7 @@ export function slipToBulletin(
     values,
     matricule: slip.matricule,
     period_text: `${periodLabel(slip.period_year, slip.period_month, settings.months)}${reviewOnly ? " · للمراجعة فقط" : ""}`,
-    ...periodBounds(slip.period_year, slip.period_month),
+    ...bounds,
     lines,
     total_gain: totalGain,
     total_retenue: totalRetenue,
@@ -528,8 +722,33 @@ export function slipToBulletin(
     intemperies_employer: intempPat,
     irg_base: irgBase,
     irg_amount: slip.irg_amount,
-    payment_mode: reviewOnly ? "Revue uniquement" : (slip.payment_mode_code || settings.default_payment).replace(/_/g, " "),
-    payment_date: "",
+    leave_ca: leave.ca,
+    leave_sud: leave.sud,
+    leave_taken: leave.taken,
+    leave_balance: leave.balance,
+    activity_line: activityLine(slip.activity_regime),
+    regime_line: regimeLine(slip),
+    observation: observed.observation,
+    observation_days: observed.observation_days,
+    treasury_previous: treasuryAmount(slip.treasury_previous_amount),
+    treasury_net: moneyDa(slip.net_payable),
+    treasury_transfer: treasuryAmount(slip.treasury_transfer_amount),
+    treasury_remainder:
+      slip.treasury_previous_amount == null || slip.treasury_transfer_amount == null
+        ? "—"
+        : treasuryAmount(slip.treasury_previous_amount + slip.net_payable - slip.treasury_transfer_amount, true),
+    bulletin_ref: bulletinRef,
+    qr_src: qrDataUrl(bulletinRef),
+    net_words: frenchAmountWords(slip.net_payable),
+    edited_at: slip.edited_at?.trim() || "",
+    sha256: slip.sha256?.trim() || "",
+    footer_note: reviewOnly
+      ? "Revue uniquement — ce mois n'est pas payé."
+      : "Le compte et la clé sont repris du dossier salarié lorsqu'ils sont renseignés. Le QR identifie la référence du bulletin.",
+    cnas_pat_pct: cnasPat ?? null,
+    cot_cols: 6 + (slip.cacobatph ? 1 : 0) + (intempSal ? 1 : 0) + (intempPat ? 1 : 0),
+    payment_mode: reviewOnly ? "Revue uniquement" : paymentModeLabel(slip.payment_mode_code || settings.default_payment),
+    payment_date: `${bounds.period_to.slice(8, 10)}/${bounds.period_to.slice(5, 7)}/${bounds.period_to.slice(0, 4)}`,
     account_no: reviewOnly ? "" : (slip.account_no ?? ""),
     account_key: reviewOnly ? "" : (slip.account_key ?? ""),
     review_only: reviewOnly,
@@ -540,13 +759,21 @@ export function slipToBulletin(
   };
 }
 
+const PRINTED_MOVEMENTS = ["TRAVAILLES", "CRP", "REPOS", "CA", "AOP", "CM", "AN", "CSS"] as const;
+
+function printedMovementCounts(m: BulletinModel) {
+  const counts = movementCounts(m);
+  for (const key of PRINTED_MOVEMENTS) counts[key] = counts[key] ?? 0;
+  return { ...counts, SANS_SOLDE: counts.CSS ?? 0 };
+}
+
 /** Everything a bulletin template can print, one entry per page. */
 export function bulletinDocData(models: BulletinModel[], origin = "") {
   return {
     pages: models.map((m) => {
       const s = m.layout;
       return {
-        letterhead: resolveBulletinLetterhead(s, origin),
+        letterhead: s.preprinted_paper ? "" : resolveBulletinLetterhead(s, origin),
         matricule: m.matricule,
         period_text: m.period_text,
         period_from: m.period_from,
@@ -565,9 +792,11 @@ export function bulletinDocData(models: BulletinModel[], origin = "") {
           gain: l.gain,
           retenue: l.retenue,
           nbr: l.nbr,
+          nbr_text: l.nbr_text,
           base: l.base,
           rate: l.rate,
           rate_suffix: l.rateSuffix,
+          taux_text: l.taux_text,
         })),
         total_gain: m.total_gain,
         total_retenue: m.total_retenue,
@@ -579,7 +808,7 @@ export function bulletinDocData(models: BulletinModel[], origin = "") {
         days_leave: m.days_leave,
         days_absence: m.days_absence,
         jours: m.days_by_code,
-        comptes: movementCounts(m),
+        comptes: printedMovementCounts(m),
         employee_ss: m.employee_ss,
         employer_ss: m.employer_ss,
         fos_amount: m.fos_amount,
@@ -593,6 +822,26 @@ export function bulletinDocData(models: BulletinModel[], origin = "") {
         intemperies_employer: m.intemperies_employer,
         irg_base: m.irg_base,
         irg_amount: m.irg_amount,
+        leave_ca: m.leave_ca,
+        leave_sud: m.leave_sud,
+        leave_taken: m.leave_taken,
+        leave_balance: m.leave_balance,
+        activity_line: m.activity_line,
+        regime_line: m.regime_line,
+        observation: m.observation,
+        observation_days: m.observation_days,
+        treasury_previous: m.treasury_previous,
+        treasury_net: m.treasury_net,
+        treasury_transfer: m.treasury_transfer,
+        treasury_remainder: m.treasury_remainder,
+        bulletin_ref: m.bulletin_ref,
+        qr_src: m.qr_src,
+        footer_note: m.footer_note,
+        net_words: m.net_words,
+        edited_at: m.edited_at,
+        sha256: m.sha256,
+        cnas_pat_pct: m.cnas_pat_pct,
+        cot_cols: m.cot_cols,
         rates: m.rates,
         payment_mode: m.payment_mode,
         payment_date: m.payment_date,

@@ -176,6 +176,17 @@ export function BulletinSettingsManager({
               />
               {bi("Masquer les lignes à 0", "إخفاء السطور الصفرية")}
             </label>
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={form.preprinted_paper}
+                onChange={(e) => set("preprinted_paper", e.target.checked)}
+              />
+              {bi(
+                "Masquer l’en-tête et le pied de page (papier pré-imprimé)",
+                "إخفاء الترويسة والتذييل (ورق مطبوع مسبقاً)",
+              )}
+            </label>
             <RhField label={bi("Unité montant", "وحدة المبلغ")}>
               <input className={rhInput} value={form.unit_da} onChange={(e) => set("unit_da", e.target.value)} />
             </RhField>

@@ -69,7 +69,7 @@ describe("movements block follows its labels", () => {
   });
 
   it("keeps the charges and empties a day label it cannot count", () => {
-    expect(cellAfter(html, "Salariales")).toBe("1000,00");
+    expect(cellAfter(html, "Salariales")).toBe("1 000,00");
     expect(cellAfter(html, 'Congés Récupération "P"')).toBe("");
   });
 

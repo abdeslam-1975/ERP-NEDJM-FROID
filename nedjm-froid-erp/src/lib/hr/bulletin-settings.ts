@@ -27,6 +27,8 @@ export type HrBulletinSettings = {
   pad_bottom_mm: number;
   pad_left_mm: number;
   hide_zero_lines: boolean;
+  /** Hide the letterhead image so the bulletin prints on paper that is already headed. */
+  preprinted_paper: boolean;
   unit_da: string;
   unit_percent: string;
   unit_day: string;
@@ -121,6 +123,7 @@ export const DEFAULT_BULLETIN_SETTINGS: HrBulletinSettings = {
   pad_bottom_mm: 28,
   pad_left_mm: 16,
   hide_zero_lines: true,
+  preprinted_paper: true,
   unit_da: " DA",
   unit_percent: " %",
   unit_day: " DA/j",
@@ -173,7 +176,7 @@ export const DEFAULT_BULLETIN_SETTINGS: HrBulletinSettings = {
   base_code: "100",
   base_label: "SALAIRE DE BASE",
   ss_code: "990",
-  ss_label: "RET.SECURITE SOCIALE",
+  ss_label: "RET. SÉCURITÉ SOCIALE",
   irg_code: "995",
   irg_label: "RET. I.R.G.",
   intemp_code: "991",
@@ -257,6 +260,7 @@ export function parseBulletinLayout(raw: unknown): HrBulletinSettings {
     pad_bottom_mm: asMm(row.pad_bottom_mm, d.pad_bottom_mm),
     pad_left_mm: asMm(row.pad_left_mm, d.pad_left_mm),
     hide_zero_lines: typeof row.hide_zero_lines === "boolean" ? row.hide_zero_lines : d.hide_zero_lines,
+    preprinted_paper: typeof row.preprinted_paper === "boolean" ? row.preprinted_paper : d.preprinted_paper,
     unit_da: typeof row.unit_da === "string" && row.unit_da.trim() ? row.unit_da : d.unit_da,
     unit_percent:
       typeof row.unit_percent === "string" && row.unit_percent.trim() ? row.unit_percent : d.unit_percent,

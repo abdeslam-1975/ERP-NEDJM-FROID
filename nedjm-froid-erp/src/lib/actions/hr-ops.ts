@@ -236,6 +236,8 @@ export type PayrollSlipRow = {
   poste_fr: string | null;
   activity_regime: "BTPH" | "MAINTENANCE" | null;
   site_name: string | null;
+  contract_number: string | null;
+  company_rc: string | null;
   qualification_code: string | null;
   payment_mode_code: string | null;
   account_no: string | null;
@@ -1590,6 +1592,8 @@ export async function listPayrollSlips(input: {
   }
 
   const runMap = new Map((runs ?? []).map((r) => [r.id, r]));
+  const companyProfile = await supabase.from("hr_company_profile").select("rc").eq("id", "default").maybeSingle();
+  const companyRc = typeof companyProfile.data?.rc === "string" ? companyProfile.data.rc : null;
   const daysByCode = await pointedDaysByCode(supabase, data ?? [], runMap, input.year, input.month);
   const changes = await loadPendingInputChanges(supabase, runIds);
   if (!changes.ok) return changes;
@@ -1631,9 +1635,9 @@ export async function listPayrollSlips(input: {
     contractIds.length
       ? supabase
           .from("hr_contracts")
-          .select("id, poste_fr, qualification_code, site_id")
+          .select("id, poste_fr, qualification_code, site_id, contract_number")
           .in("id", contractIds)
-      : { data: [] as Array<{ id: string; poste_fr: string | null; qualification_code: string | null; site_id: string }> },
+      : { data: [] as Array<{ id: string; poste_fr: string | null; qualification_code: string | null; site_id: string; contract_number: string | null }> },
     supabase.from("ref_sites").select("id, name_fr, activity:ref_activity_codes ( regime )"),
   ]);
   // A failed read would print slips without bank account, address or site instead of reporting it.
@@ -1716,6 +1720,8 @@ export async function listPayrollSlips(input: {
         poste_fr: ctr?.poste_fr ?? null,
         activity_regime: siteId ? siteMap.get(siteId)?.regime ?? null : null,
         site_name: siteId ? siteMap.get(siteId)?.name ?? null : null,
+        contract_number: ctr?.contract_number ?? null,
+        company_rc: companyRc,
         qualification_code: ctr?.qualification_code ?? q?.level_code ?? null,
         payment_mode_code: reviewOnly ? null : (bk?.payment_mode_code ?? null),
         account_no: reviewOnly ? null : (bk?.account_no ?? null),
