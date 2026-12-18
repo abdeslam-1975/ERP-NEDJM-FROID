@@ -429,7 +429,7 @@ function activityLine(regime: BulletinSlipInput["activity_regime"]) {
 function regimeLine(slip: BulletinSlipInput) {
   const regime =
     slip.activity_regime === "MAINTENANCE"
-      ? "Maintenance - Hors BTP"
+      ? "Hors BTP"
       : slip.activity_regime === "BTPH"
         ? "BTPH"
         : "";
