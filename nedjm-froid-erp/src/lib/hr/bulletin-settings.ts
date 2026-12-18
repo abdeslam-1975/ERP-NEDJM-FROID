@@ -176,7 +176,7 @@ export const DEFAULT_BULLETIN_SETTINGS: HrBulletinSettings = {
   base_code: "100",
   base_label: "SALAIRE DE BASE",
   ss_code: "990",
-  ss_label: "RET.SECURITE SOCIALE",
+  ss_label: "RET. SÉCURITÉ SOCIALE",
   irg_code: "995",
   irg_label: "RET. I.R.G.",
   intemp_code: "991",

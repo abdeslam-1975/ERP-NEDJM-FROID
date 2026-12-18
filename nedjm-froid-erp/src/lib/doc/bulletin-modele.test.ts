@@ -48,19 +48,18 @@ const cellText = (html: string, label: string) => {
 };
 
 describe("official payslip template (modèle fiche de paie)", () => {
-  it("prints in Arial only", () => {
-    expect(tpl.match(/font-family:[^;]+/g)).toEqual(["font-family: Arial, Helvetica, sans-serif"]);
-    expect(tpl).not.toMatch(/Times|Georgia/);
+  it("prints in the v9 serif face", () => {
+    expect(tpl).toContain('font-family: "Times New Roman", "Liberation Serif", Times, serif');
   });
 
   it("fills the identity box, period and payment block", () => {
-    expect(printed).toContain("Employé : <b>BEN ALI</b>");
-    expect(printed).toContain("N° S.S : <b>901234567890</b>");
-    expect(printed).toContain(">01/09/2026<");
-    expect(printed).toContain(">30/09/2026<");
-    expect(printed).toContain("Clé : <b>67</b>");
-    expect(printed).toContain("C.C.P / Compte N° : <b>0012345678</b>");
-    expect(printed).toContain("Le : <b>30/09/2026</b>");
+    expect(printed).toContain("Employé :</span> <b>BEN ALI</b>");
+    expect(printed).toContain("N° S.S :</span> <b>901234567890</b>");
+    expect(printed).toContain("01/09/2026");
+    expect(printed).toContain("30/09/2026");
+    expect(printed).toContain("Clé : 67");
+    expect(printed).toContain("C.C.P / Compte N° : 0012345678");
+    expect(printed).toContain("Le : 30/09/2026");
   });
 
   it("splits Nbr, Base and Taux and prints amounts like the model", () => {
@@ -68,9 +67,9 @@ describe("official payslip template (modèle fiche de paie)", () => {
     const base = [...doc.querySelectorAll("tr")].find((tr) => tr.textContent?.includes("SALAIRE DE BASE"));
     const cells = [...(base?.querySelectorAll("td") ?? [])].map((td) => td.textContent?.trim());
     expect(cells).toEqual(["100", "SALAIRE DE BASE", "28 j", "40 000,00", "1 333,33 DA/j", "40 000,00", ""]);
-    expect(printed).toContain("Net à Payer");
+    expect(printed).toContain("NET À PAYER");
     expect(printed).toContain("123 450,67");
-    expect(printed).not.toContain("NET À PAYER (DROIT DU MOIS)");
+    expect(printed).toContain("Cent vingt-trois mille quatre cent cinquante dinars algériens et soixante-sept centimes");
     expect(printed).toContain("22 j");
     const releve = slipToBulletin(
       {
@@ -86,17 +85,19 @@ describe("official payslip template (modèle fiche de paie)", () => {
     const releveHtml = renderBulletinHtml(tpl, [releve], "");
     expect(releveHtml).toContain("FRAIS DE RELÈVE &amp; TRANSIT (A/R)");
     expect(releveHtml).toContain("1 rot.");
+    expect(releveHtml).toContain("Par relève");
     expect(printed).not.toContain("2 774.22");
     expect(printed).not.toContain("8 241.76");
   });
 
   it("shows each pointage code in the movements block", () => {
     expect(cellText(printed, "Jours travaillés (site)")).toBe("20 j");
-    expect(cellText(printed, "Congés de récupération (CRP)")).toBe("2 j");
+    expect(cellText(printed, "Congés de récup. (CRP)")).toBe("2 j");
     expect(cellText(printed, "Week-end / fériés")).toBe("4 j");
     expect(cellText(printed, "Congé annuel")).toBe("3 j");
     expect(cellText(printed, "Congé maladie")).toBe("1 j");
     expect(cellText(printed, "Absence non justifiée")).toBe("0 j");
+    expect(cellText(printed, "Congé sans solde")).toBe("0 j");
   });
 
   it("keeps the movements and charges tables on the same four rows", () => {
@@ -109,9 +110,9 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(tables[1]?.querySelectorAll("tbody tr")).toHaveLength(4);
     expect(doc.querySelector(".sec-title")).toBeNull();
     expect(doc.querySelector(".cot-title")).toBeNull();
-    expect(doc.querySelector("table.treso thead")?.textContent).toContain("SUIVI TRÉSORERIE (COMPTES 421 / 425)");
+    expect(doc.querySelector("table.treso thead")?.textContent).toContain("SUIVI TRÉSORERIE & COMPTE COURANT");
     expect(doc.querySelector("table.leave thead")?.textContent).toContain("COMPTEUR CONGÉ ANNUEL");
-    expect(doc.querySelector("table.cot thead")?.textContent).toContain("COTISATIONS SOCIALES & IMPÔT (RÉGIME GÉNÉRAL — CNAS / IRG)");
+    expect(doc.querySelector("table.cot thead")?.textContent).toContain("COTISATIONS SOCIALES & IMPÔT");
   });
 
   it("prints the south leave column and a January balance of 3,33 j", () => {
@@ -129,7 +130,7 @@ describe("official payslip template (modèle fiche de paie)", () => {
   });
 
   it("keeps the contribution headers of the model", () => {
-    for (const h of ["Cotis. sal. 9,00%", "CNAS pat. 25,00%", "FNPOS 0,50%", "Congés P 12,21%", "Intemp. Sal 0,375%", "Intemp. Pat 0,375%"]) {
+    for (const h of ["Cotis. sal. 9,0%", "CNAS pat. 25,0%", "FNPOS 0,5%", "Congés P 12,21%", "Intemp. Sal 0,375%", "Intemp. Pat 0,375%"]) {
       expect(new DOMParser().parseFromString(printed, "text/html").body.textContent).toContain(h);
     }
   });
@@ -147,7 +148,7 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(zero).not.toContain("Congés P");
     expect(zero).not.toContain("Intemp. Sal");
     expect(zero).not.toContain("Intemp. Pat");
-    expect(zero).toContain("Cotis. sal. 9,00%");
+    expect(zero).toContain("Cotis. sal. 9,0%");
     expect(zero).toContain("Base IRG");
     const leaveOnly = textOf(100, 0);
     expect(leaveOnly).toContain("Congés P 12,21%");
@@ -157,7 +158,7 @@ describe("official payslip template (modèle fiche de paie)", () => {
       .parseFromString(renderBulletinHtml(tpl.replaceAll("data-bare", 'data-bare=""'), [slipToBulletin({ ...slip, cacobatph: 0, intemperies_employee: 0, intemperies_employer: 0 }, DEFAULT_BULLETIN_SETTINGS, rates)], ""), "text/html")
       .body.textContent ?? "";
     expect(stored).not.toContain("Congés P");
-    expect(stored).toContain("FNPOS 0,50%");
+      expect(stored).toContain("FNPOS 0,5%");
   });
 
   it("keeps the treasury follow-up and the document footer, without the observation box", () => {
@@ -167,16 +168,15 @@ describe("official payslip template (modèle fiche de paie)", () => {
       DEFAULT_BULLETIN_SETTINGS,
       rates,
     );
-    expect(assigned.values.affectation).toBe("EL GASSI — MAINT. — I/111/HMD-DEG/2024");
-    expect(assigned.regime_line).toBe("Hors BTP (RC 30/02-0122652 B 99) | Sans CACOBATPH");
+    expect(assigned.values.affectation).toBe("EL GASSI — MAINT. I/111/HMD-DEG/2024");
+    expect(assigned.regime_line).toBe("Hors BTP");
     const assignedHtml = renderBulletinHtml(tpl, [assigned], "");
-    expect(assignedHtml).toContain("Hors BTP (RC 30/02-0122652 B 99) | Sans CACOBATPH");
-    expect(assignedHtml).not.toContain("Maintenance - Hors BTP");
+    expect(assignedHtml).toContain("Régime :</span> <b>Hors BTP</b>");
     expect(assignedHtml).not.toContain("Observation :");
-    expect(printed).toContain("SUIVI TRÉSORERIE (COMPTES 421 / 425)");
-    expect(printed).toContain("Net à Payer");
+    expect(printed).toContain("SUIVI TRÉSORERIE &amp; COMPTE COURANT");
+    expect(printed).toContain("NET À PAYER");
     expect(printed).toContain("123 450,67");
-    expect(printed).not.toContain("NET À PAYER (DROIT DU MOIS)");
+    expect(printed).toContain("ÉLÉMENTS DE RÉMUNÉRATION");
     expect(model.treasury_previous).toBe("—");
     expect(model.treasury_transfer).toBe("—");
     expect(model.treasury_remainder).toBe("—");
@@ -184,14 +184,14 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(printed).toContain("data:image/svg+xml");
     expect(printed).not.toContain("non payable");
     const percent = [...new DOMParser().parseFromString(printed, "text/html").querySelectorAll("tr")]
-      .find((tr) => tr.textContent?.includes("RET.SECURITE SOCIALE"));
+      .find((tr) => tr.textContent?.includes("RET. SÉCURITÉ SOCIALE"));
     expect(percent?.querySelectorAll("td")[2]?.textContent?.trim()).toBe("—");
   });
 
   it("hides the letterhead on pre-printed paper and leaves no template directive", () => {
     expect(printed).not.toMatch(/data-(field|each|if|format|bare|attr-)/);
     expect(printed).not.toContain("hr-letterhead.png");
-    expect(tpl).toContain("padding: 36mm 9.8mm 28mm 10mm");
+    expect(tpl).toContain("padding: 32mm 12mm 28mm 12.3mm");
     const headed = slipToBulletin(slip, { ...DEFAULT_BULLETIN_SETTINGS, preprinted_paper: false }, rates);
     expect(renderBulletinHtml(tpl, [headed], "")).toContain('src="/hr-letterhead.png"');
   });

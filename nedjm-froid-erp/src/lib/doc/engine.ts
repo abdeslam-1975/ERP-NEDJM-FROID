@@ -84,6 +84,13 @@ export function formatValue(value: unknown, format = ""): string {
       const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
       return dec ? `${grouped},${dec}` : grouped;
     }
+    case "rate1": {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "";
+      if (!n.toFixed(2).endsWith("0")) return formatValue(n, "rate");
+      const [int, dec] = n.toFixed(1).split(".");
+      return `${int.replace(/\B(?=(\d{3})+(?!\d))/g, " ")},${dec}`;
+    }
     case "num":
       return typeof value === "number" && !Number.isFinite(value) ? "" : String(value);
     case "days": {
