@@ -68,7 +68,9 @@ describe("official payslip template (modèle fiche de paie)", () => {
     const base = [...doc.querySelectorAll("tr")].find((tr) => tr.textContent?.includes("SALAIRE DE BASE"));
     const cells = [...(base?.querySelectorAll("td") ?? [])].map((td) => td.textContent?.trim());
     expect(cells).toEqual(["100", "SALAIRE DE BASE", "28 j", "40 000,00", "1 333,33 DA/j", "40 000,00", ""]);
-    expect(printed).toContain("123 450,67 DA");
+    expect(printed).toContain("Net à Payer");
+    expect(printed).toContain("123 450,67");
+    expect(printed).not.toContain("NET À PAYER (DROIT DU MOIS)");
     expect(printed).toContain("22 j");
     const releve = slipToBulletin(
       {
@@ -167,7 +169,9 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(assignedHtml).not.toContain("Maintenance - Hors BTP");
     expect(assignedHtml).not.toContain("Observation :");
     expect(printed).toContain("SUIVI TRÉSORERIE (COMPTES 421 / 425)");
-    expect(printed).toContain("123 450,67 DA");
+    expect(printed).toContain("Net à Payer");
+    expect(printed).toContain("123 450,67");
+    expect(printed).not.toContain("NET À PAYER (DROIT DU MOIS)");
     expect(model.treasury_previous).toBe("—");
     expect(model.treasury_transfer).toBe("—");
     expect(model.treasury_remainder).toBe("—");
