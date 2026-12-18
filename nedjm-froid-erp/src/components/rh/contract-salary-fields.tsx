@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { SalaryAssignment, SalaryRubrique } from "@/lib/actions/hr-salary";
+import { listCatalogItems } from "@/lib/actions/hr-catalogs";
 import { bi, RhField, rhInput } from "@/components/rh/rh-ui";
 import {
   VALUE_MODES,
@@ -12,20 +14,29 @@ import {
   type ValueMode,
 } from "@/lib/hr/salary-value-mode";
 import { RETENUE_CATEGORY, class5Withheld, sortBySalaryClass } from "@/lib/hr/payroll-calc";
+import {
+  SALARY_CLASSES,
+  classTitle,
+  salaryClassesFromCatalog,
+  type SalaryClassLabel,
+} from "@/lib/hr/salary-class-labels";
 
 export type SelectedSalaryLine = { amount: string; unit: SalaryUnit };
+export { SALARY_CLASSES, classOptionLabel, classTitle, type SalaryClassLabel } from "@/lib/hr/salary-class-labels";
 
-export const SALARY_CLASSES = [
-  { id: "1" as const, fr: "CNAS + IRG", ar: "ضمان + ضريبة" },
-  { id: "2" as const, fr: "CNAS seulement", ar: "ضمان فقط" },
-  { id: "3" as const, fr: "IRG seulement", ar: "ضريبة فقط" },
-  { id: "4" as const, fr: "Ni CNAS ni IRG", ar: "لا ضمان ولا ضريبة" },
-  { id: "5" as const, fr: "Retenues", ar: "الاقتطاعات" },
-];
-
-export function classTitle(id: SalaryRubrique["category"]) {
-  const row = SALARY_CLASSES.find((c) => c.id === id);
-  return row ? `Classe ${id} · ${row.fr} · ${row.ar}` : id;
+/** Names edited in Paramètres → Listes et codes → Classe cotisable / imposable. */
+export function useSalaryClasses(): SalaryClassLabel[] {
+  const [classes, setClasses] = useState(SALARY_CLASSES);
+  useEffect(() => {
+    let cancelled = false;
+    void listCatalogItems("salary_tax_class").then((result) => {
+      if (!cancelled && result.ok) setClasses(salaryClassesFromCatalog(result.data));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return classes;
 }
 
 export function ContractSalaryFields({
@@ -43,6 +54,7 @@ export function ContractSalaryFields({
   onToggle: (rubriqueId: string, line: SelectedSalaryLine, checked: boolean) => void;
   onChange: (rubriqueId: string, line: SelectedSalaryLine) => void;
 }) {
+  const classes = useSalaryClasses();
   const siteAsg = assignments.filter((a) => a.site_id === siteId && a.is_active);
 
   return (
@@ -58,7 +70,7 @@ export function ContractSalaryFields({
           )}
         </p>
       </div>
-      {SALARY_CLASSES.map((cls) => {
+      {classes.map((cls) => {
         const ofClass = sortBySalaryClass(
           rubriques.filter((r) => r.is_active && r.category === cls.id),
         );
@@ -82,7 +94,7 @@ export function ContractSalaryFields({
             className="rounded-md border border-border bg-background p-3"
           >
             <summary className="cursor-pointer text-sm font-semibold">
-              {classTitle(cls.id)}
+              {classTitle(cls.id, classes)}
               <span className="ml-2 text-xs font-normal text-foreground/55">
                 {pickable.length} {bi("au contrat", "في العقد")}
                 {inherited.length
