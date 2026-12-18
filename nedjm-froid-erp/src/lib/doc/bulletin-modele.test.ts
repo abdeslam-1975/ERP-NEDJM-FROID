@@ -58,8 +58,9 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(printed).toContain("N° S.S : <b>901234567890</b>");
     expect(printed).toContain(">01/09/2026<");
     expect(printed).toContain(">30/09/2026<");
-    expect(cellText(printed, "Clé :")).toBe("67");
-    expect(cellText(printed, "C.C.P\u00a0 N° :")).toBe("0012345678");
+    expect(printed).toContain("Clé : <b>67</b>");
+    expect(printed).toContain("C.C.P / Compte N° : <b>0012345678</b>");
+    expect(printed).toContain("Le : <b>30/09/2026</b>");
   });
 
   it("splits Nbr, Base and Taux and prints amounts like the model", () => {
@@ -80,18 +81,20 @@ describe("official payslip template (modèle fiche de paie)", () => {
       DEFAULT_BULLETIN_SETTINGS,
       rates,
     );
-    expect(renderBulletinHtml(tpl, [releve], "")).toContain("FRAIS DE RELÈVE &amp; TRANSIT (A/R)");
+    const releveHtml = renderBulletinHtml(tpl, [releve], "");
+    expect(releveHtml).toContain("FRAIS DE RELÈVE &amp; TRANSIT (A/R)");
+    expect(releveHtml).toContain("1 rot.");
     expect(printed).not.toContain("2 774.22");
     expect(printed).not.toContain("8 241.76");
   });
 
   it("shows each pointage code in the movements block", () => {
-    expect(cellText(printed, "Jours travaillés (site)")).toBe("20");
-    expect(cellText(printed, "Congés de récupération (CRP)")).toBe("2");
-    expect(cellText(printed, "Week-end / fériés")).toBe("4");
-    expect(cellText(printed, "Congé annuel")).toBe("3");
-    expect(cellText(printed, "Congé maladie")).toBe("1");
-    expect(cellText(printed, "Absence non justifiée")).toBe("");
+    expect(cellText(printed, "Jours travaillés (site)")).toBe("20 j");
+    expect(cellText(printed, "Congés de récupération (CRP)")).toBe("2 j");
+    expect(cellText(printed, "Week-end / fériés")).toBe("4 j");
+    expect(cellText(printed, "Congé annuel")).toBe("3 j");
+    expect(cellText(printed, "Congé maladie")).toBe("1 j");
+    expect(cellText(printed, "Absence non justifiée")).toBe("0 j");
   });
 
   it("keeps the movements and charges tables on the same four rows", () => {
@@ -119,7 +122,7 @@ describe("official payslip template (modèle fiche de paie)", () => {
   });
 
   it("keeps the contribution headers of the model", () => {
-    for (const h of ["Cotis. 9%", "Pat. CNAS\u00a0 25.5%", "Œuvres Soc 0.5%", "Congés P 12.21%", "Intemp. Sal 0.375%", "Intemp. Pat 0.375%"]) {
+    for (const h of ["Cotis. sal. 9,00%", "CNAS pat. 25,00%", "FNPOS 0,50%", "Congés P 12,21%", "Intemp. Sal 0,375%", "Intemp. Pat 0,375%"]) {
       expect(new DOMParser().parseFromString(printed, "text/html").body.textContent).toContain(h);
     }
   });
@@ -137,17 +140,33 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(zero).not.toContain("Congés P");
     expect(zero).not.toContain("Intemp. Sal");
     expect(zero).not.toContain("Intemp. Pat");
-    expect(zero).toContain("Cotis. 9%");
+    expect(zero).toContain("Cotis. sal. 9,00%");
     expect(zero).toContain("Base IRG");
     const leaveOnly = textOf(100, 0);
-    expect(leaveOnly).toContain("Congés P 12.21%");
+    expect(leaveOnly).toContain("Congés P 12,21%");
     expect(leaveOnly).not.toContain("Intemp. Sal");
     expect(leaveOnly).not.toContain("Intemp. Pat");
     const stored = new DOMParser()
       .parseFromString(renderBulletinHtml(tpl.replaceAll("data-bare", 'data-bare=""'), [slipToBulletin({ ...slip, cacobatph: 0, intemperies_employee: 0, intemperies_employer: 0 }, DEFAULT_BULLETIN_SETTINGS, rates)], ""), "text/html")
       .body.textContent ?? "";
     expect(stored).not.toContain("Congés P");
-    expect(stored).toContain("Œuvres Soc 0.5%");
+    expect(stored).toContain("FNPOS 0,50%");
+  });
+
+  it("keeps the observation, the treasury follow-up and the document footer", () => {
+    expect(printed).toContain("Observation :");
+    expect(printed).toContain("Contrat N° —");
+    expect(printed).toContain("SUIVI TRÉSORERIE (COMPTES 421 / 425)");
+    expect(printed).toContain("123 450,67 DA");
+    expect(model.treasury_previous).toBe("—");
+    expect(model.treasury_transfer).toBe("—");
+    expect(model.treasury_remainder).toBe("—");
+    expect(printed).toContain("BP-2026-09-0042");
+    expect(printed).toContain("data:image/svg+xml");
+    expect(printed).not.toContain("non payable");
+    const percent = [...new DOMParser().parseFromString(printed, "text/html").querySelectorAll("tr")]
+      .find((tr) => tr.textContent?.includes("RET.SECURITE SOCIALE"));
+    expect(percent?.querySelectorAll("td")[2]?.textContent?.trim()).toBe("—");
   });
 
   it("hides the letterhead on pre-printed paper and leaves no template directive", () => {

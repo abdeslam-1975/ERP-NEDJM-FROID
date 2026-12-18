@@ -52,6 +52,9 @@ describe("formats", () => {
     expect(formatValue(22, "days")).toBe("22");
     expect(formatValue(1.5, "days")).toBe("1,5");
     expect(formatValue(0, "days")).toBe("");
+    expect(formatValue(28, "dayj")).toBe("28 j");
+    expect(formatValue(0, "dayj")).toBe("0 j");
+    expect(formatValue(1.5, "dayj")).toBe("1,5 j");
     expect(formatValue(undefined, "days")).toBe("");
   });
 });

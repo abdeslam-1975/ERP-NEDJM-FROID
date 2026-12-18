@@ -28,6 +28,7 @@ export const DOC_FORMATS = [
   { id: "rate", label: "Taux (9,00 · 0,375)" },
   { id: "num", label: "Nombre brut" },
   { id: "days", label: "Jours (vide si 0)" },
+  { id: "dayj", label: "Jours (28 j)" },
   { id: "date", label: "Date (jj.mm.aaaa)" },
   { id: "date_slash", label: "Date (jj/mm/aaaa)" },
   { id: "upper", label: "MAJUSCULES" },
@@ -88,6 +89,14 @@ export function formatValue(value: unknown, format = ""): string {
     case "days": {
       const n = Number(value);
       return Number.isFinite(n) && n !== 0 ? formatDa(n).replace(/,00$/, "").replace(/(,\d)0$/, "$1") : "";
+    }
+    case "dayj": {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "";
+      const raw = Number.isInteger(n) ? String(Math.abs(n)) : Math.abs(n).toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+      const [int, dec] = raw.split(".");
+      const body = dec ? `${int},${dec}` : int;
+      return `${n < 0 ? "-" : ""}${body} j`;
     }
     case "date":
     case "date_slash": {

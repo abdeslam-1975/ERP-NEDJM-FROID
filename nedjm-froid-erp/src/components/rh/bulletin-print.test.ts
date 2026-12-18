@@ -37,9 +37,7 @@ describe("bulletin GAS layout helpers", () => {
       },
       DEFAULT_BULLETIN_SETTINGS,
     );
-    expect(model.values.fonction.endsWith(" MAINT.")).toBe(true);
-    expect(model.values.fonction.length).toBeLessThanOrEqual(30);
-    expect(model.values.fonction).not.toBe("TECHNICIEN SUPERIEUR HVAC");
+    expect(model.values.fonction).toBe("TECHNICIEN SUPÉRIEUR HVAC — MAINTENANCE");
   });
 
   it("shows one bulletin row when work and recovery share the rubrique", () => {
