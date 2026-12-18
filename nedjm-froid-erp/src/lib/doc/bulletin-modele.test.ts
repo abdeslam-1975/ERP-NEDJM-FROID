@@ -66,17 +66,56 @@ describe("official payslip template (modèle fiche de paie)", () => {
     const doc = new DOMParser().parseFromString(printed, "text/html");
     const base = [...doc.querySelectorAll("tr")].find((tr) => tr.textContent?.includes("SALAIRE DE BASE"));
     const cells = [...(base?.querySelectorAll("td") ?? [])].map((td) => td.textContent?.trim());
-    expect(cells).toEqual(["100", "SALAIRE DE BASE", "28", "40000,00", "1333,33 DA/j", "40000,00", ""]);
-    expect(printed).toContain("123450,67 DA");
+    expect(cells).toEqual(["100", "SALAIRE DE BASE", "28 j", "40 000,00", "1 333,33 DA/j", "40 000,00", ""]);
+    expect(printed).toContain("123 450,67 DA");
+    expect(printed).toContain("22 j");
+    const releve = slipToBulletin(
+      {
+        ...slip,
+        lines: [
+          ...slip.lines,
+          { code: "310", label_fr: "Frais de releve & transit (A/R)", nature: "indemnite", unit: "month", category: "2", quantity: 1, unit_amount: 1000, amount: 1000 },
+        ],
+      },
+      DEFAULT_BULLETIN_SETTINGS,
+      rates,
+    );
+    expect(renderBulletinHtml(tpl, [releve], "")).toContain("FRAIS DE RELÈVE &amp; TRANSIT (A/R)");
+    expect(printed).not.toContain("2 774.22");
+    expect(printed).not.toContain("8 241.76");
   });
 
   it("shows each pointage code in the movements block", () => {
-    expect(cellText(printed, "Travaillés")).toBe("20");
-    expect(cellText(printed, 'Congés de Récupération "CRP"')).toBe("2");
-    expect(cellText(printed, "WeekEnd et Fériées du Mois")).toBe("4");
-    expect(cellText(printed, "Congés Annuel")).toBe("3");
-    expect(cellText(printed, "Congés Maladie")).toBe("1");
-    expect(cellText(printed, "Absences non Justifiées")).toBe("");
+    expect(cellText(printed, "Jours travaillés (site)")).toBe("20");
+    expect(cellText(printed, "Congés de récupération (CRP)")).toBe("2");
+    expect(cellText(printed, "Week-end / fériés")).toBe("4");
+    expect(cellText(printed, "Congé annuel")).toBe("3");
+    expect(cellText(printed, "Congé maladie")).toBe("1");
+    expect(cellText(printed, "Absence non justifiée")).toBe("");
+  });
+
+  it("keeps the movements and charges tables on the same four rows", () => {
+    const doc = new DOMParser().parseFromString(printed, "text/html");
+    const table = doc.querySelector("table.mv");
+    expect(table?.querySelector("thead")?.textContent).toContain("MOUVEMENTS DU MOIS");
+    expect(table?.querySelector("thead")?.textContent).toContain("RÉCAPITULATIF DES CHARGES");
+    expect(table?.querySelectorAll("tbody tr")).toHaveLength(4);
+    const title = [...doc.querySelectorAll(".cot-title")].map((el) => el.textContent?.trim());
+    expect(title).toEqual(["COTISATIONS SOCIALES & IMPÔT (RÉGIME GÉNÉRAL — CNAS / IRG)"]);
+  });
+
+  it("prints the south leave column and a January balance of 3,33 j", () => {
+    expect(printed).toContain("Acquis Congé Sud (+10 j/an)");
+    expect(printed).toContain("+2,50 j");
+    expect(printed).toContain("+0,83 j");
+    const january = slipToBulletin(
+      { ...slip, period_month: 1, days_by_code: { P: 28, CRP: 3 } },
+      DEFAULT_BULLETIN_SETTINGS,
+      rates,
+    );
+    const html = renderBulletinHtml(tpl, [january], "");
+    expect(html).toContain("3,33 j");
+    expect(january.leave_balance).toBe("3,33 j");
   });
 
   it("keeps the contribution headers of the model", () => {
@@ -111,9 +150,12 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(stored).toContain("Œuvres Soc 0.5%");
   });
 
-  it("prints on the company letterhead and leaves no template directive", () => {
+  it("hides the letterhead on pre-printed paper and leaves no template directive", () => {
     expect(printed).not.toMatch(/data-(field|each|if|format|bare|attr-)/);
-    expect(printed).toContain('src="/hr-letterhead.png"');
+    expect(printed).not.toContain("hr-letterhead.png");
+    expect(tpl).toContain("padding: 36mm 9.8mm 28mm 10mm");
+    const headed = slipToBulletin(slip, { ...DEFAULT_BULLETIN_SETTINGS, preprinted_paper: false }, rates);
+    expect(renderBulletinHtml(tpl, [headed], "")).toContain('src="/hr-letterhead.png"');
   });
 
   it("survives an editor round trip without changes", () => {

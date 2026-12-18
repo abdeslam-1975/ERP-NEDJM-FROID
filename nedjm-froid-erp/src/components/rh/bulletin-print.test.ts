@@ -288,7 +288,7 @@ describe("bulletin GAS layout helpers", () => {
               },
             ],
           },
-          DEFAULT_BULLETIN_SETTINGS,
+          { ...DEFAULT_BULLETIN_SETTINGS, preprinted_paper: false },
           { ss_pct: 9, pat_pct: 26, caco_pct: null },
         ),
       ],
@@ -296,6 +296,30 @@ describe("bulletin GAS layout helpers", () => {
     );
     expect(html).toContain('class="letterhead-img"');
     expect(html).toContain("/hr-letterhead.png");
+    const preprinted = buildBulletinHtml(
+      [
+        slipToBulletin(
+          {
+            employee_name: "Test",
+            matricule: "001",
+            period_year: 2026,
+            period_month: 1,
+            days_worked: 20,
+            days_paid: 20,
+            gross_amount: 21000,
+            employee_ss: 1890,
+            employer_ss: 0,
+            cacobatph: 0,
+            irg_amount: 0,
+            net_payable: 19110,
+            lines: [],
+          },
+          DEFAULT_BULLETIN_SETTINGS,
+        ),
+      ],
+      "https://nedjm-froid-erp.vercel.app",
+    );
+    expect(preprinted).not.toContain("/hr-letterhead.png");
     expect(html).toContain("@page { size: A4; margin: 0; }");
   });
 

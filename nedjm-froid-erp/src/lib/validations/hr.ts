@@ -700,6 +700,7 @@ export const hrBulletinSettingsSchema = z.object({
   pad_bottom_mm: z.coerce.number().min(0).max(80).default(28),
   pad_left_mm: z.coerce.number().min(0).max(80).default(16),
   hide_zero_lines: z.boolean().default(true),
+  preprinted_paper: z.boolean().default(true),
   unit_da: z.string().trim().min(1).max(12).default(" DA"),
   unit_percent: z.string().trim().min(1).max(12).default(" %"),
   unit_day: z.string().trim().min(1).max(12).default(" DA/j"),

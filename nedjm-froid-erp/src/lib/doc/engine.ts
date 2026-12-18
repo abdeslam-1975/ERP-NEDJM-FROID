@@ -24,7 +24,7 @@ export const DOC_FORMATS = [
   { id: "", label: "Texte" },
   { id: "da", label: "Montant (1.234,56)" },
   { id: "da0", label: "Montant sans ,00" },
-  { id: "dec", label: "Montant sans séparateur (1234,56)" },
+  { id: "dec", label: "Montant (1 234,56)" },
   { id: "rate", label: "Taux (9,00 · 0,375)" },
   { id: "num", label: "Nombre brut" },
   { id: "days", label: "Jours (vide si 0)" },
@@ -46,6 +46,14 @@ export function formatDa(n: number) {
   return `${sign}${grouped},${dec}`;
 }
 
+/** Payslip amounts: space thousands, comma decimals (2 774,22). */
+export function formatSpacedDecimal(n: number, digits: number) {
+  const sign = n < 0 ? "-" : "";
+  const [int, dec] = Math.abs(n).toFixed(digits).split(".");
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return `${sign}${grouped},${dec}`;
+}
+
 function isoParts(value: unknown) {
   const s = String(value ?? "").slice(0, 10);
   const [y, m, d] = s.split("-");
@@ -64,13 +72,16 @@ export function formatValue(value: unknown, format = ""): string {
     }
     case "dec": {
       const n = Number(value);
-      return Number.isFinite(n) ? n.toFixed(2).replace(".", ",") : "";
+      return Number.isFinite(n) ? formatSpacedDecimal(n, 2) : "";
     }
     case "rate": {
       const n = Number(value);
       if (!Number.isFinite(n)) return "";
       const fine = n.toFixed(4).replace(/0+$/, "");
-      return (fine.split(".")[1]?.length > 2 ? fine : n.toFixed(2)).replace(".", ",");
+      const raw = fine.split(".")[1]?.length > 2 ? fine : n.toFixed(2);
+      const [int, dec] = raw.split(".");
+      const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      return dec ? `${grouped},${dec}` : grouped;
     }
     case "num":
       return typeof value === "number" && !Number.isFinite(value) ? "" : String(value);
