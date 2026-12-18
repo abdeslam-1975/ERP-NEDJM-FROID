@@ -50,7 +50,10 @@
     table.mv tr.total td { font-weight: 700; background: #f1f5f9; }
     table.treso td, table.leave td, table.cot td { text-align: center; font-weight: 700; height: 5.4mm; }
     table.treso th, table.leave th, table.cot th { font-size: 7.1pt; }
-    table.cot { margin-top: 2.4mm; }
+    table.cot { margin-top: 2.4mm; width: 100%; table-layout: fixed; }
+    table.cot th, table.cot td { text-align: center; white-space: normal; overflow: visible; padding: 1.1mm 0.8mm; }
+    table.cot th { height: 6.2mm; line-height: 1.2; }
+    table.cot td { height: 6.4mm; font-size: 8pt; }
     table.treso, table.leave { margin-top: 2.4mm; }
     .pay { display: flex; justify-content: space-between; gap: 3mm; margin-top: 2.6mm; border: 0.6pt solid #cbd5e1; border-radius: 1.2mm; padding: 1.3mm 2.2mm; font-size: 7.6pt; font-weight: 700; }
     .auth { display: grid; grid-template-columns: 16mm 1fr; gap: 2.6mm; align-items: center; margin-top: 2.4mm; border: 0.6pt solid #cbd5e1; border-radius: 1.4mm; padding: 1.6mm 2.2mm; }
@@ -236,7 +239,7 @@
     </table>
     <table class="g cot">
       <thead>
-        <tr><th class="caption" colspan="12">COTISATIONS SOCIALES &amp; IMPÔT</th></tr>
+        <tr><th class="caption" colspan="9">COTISATIONS SOCIALES &amp; IMPÔT</th></tr>
         <tr>
           <th>Base cotis.</th>
           <th>Cotis. sal. 9,0%</th>

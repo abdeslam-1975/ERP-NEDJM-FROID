@@ -133,6 +133,9 @@ describe("official payslip template (modèle fiche de paie)", () => {
     for (const h of ["Cotis. sal. 9,0%", "CNAS pat. 25,0%", "FNPOS 0,5%", "Congés P 12,21%", "Intemp. Sal 0,375%", "Intemp. Pat 0,375%"]) {
       expect(new DOMParser().parseFromString(printed, "text/html").body.textContent).toContain(h);
     }
+    const caption = new DOMParser().parseFromString(printed, "text/html").querySelector("table.cot th.caption");
+    expect(caption?.getAttribute("colspan")).toBe("9");
+    expect(model.cot_cols).toBe(9);
   });
 
   it("hides a CACOBATPH column whose amount is zero even when the rate is filled", () => {

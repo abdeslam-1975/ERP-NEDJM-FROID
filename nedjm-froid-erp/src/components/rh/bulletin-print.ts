@@ -95,6 +95,8 @@ export type BulletinModel = {
   edited_at: string;
   sha256: string;
   cnas_pat_pct: number | null;
+  /** Visible columns of the contributions table, so the title spans the full width. */
+  cot_cols: number;
   payment_mode: string;
   payment_date: string;
   account_no: string;
@@ -744,6 +746,7 @@ export function slipToBulletin(
       ? "Revue uniquement — ce mois n'est pas payé."
       : "Le compte et la clé sont repris du dossier salarié lorsqu'ils sont renseignés. Le QR identifie la référence du bulletin.",
     cnas_pat_pct: cnasPat ?? null,
+    cot_cols: 6 + (slip.cacobatph ? 1 : 0) + (intempSal ? 1 : 0) + (intempPat ? 1 : 0),
     payment_mode: reviewOnly ? "Revue uniquement" : paymentModeLabel(slip.payment_mode_code || settings.default_payment),
     payment_date: `${bounds.period_to.slice(8, 10)}/${bounds.period_to.slice(5, 7)}/${bounds.period_to.slice(0, 4)}`,
     account_no: reviewOnly ? "" : (slip.account_no ?? ""),
@@ -838,6 +841,7 @@ export function bulletinDocData(models: BulletinModel[], origin = "") {
         edited_at: m.edited_at,
         sha256: m.sha256,
         cnas_pat_pct: m.cnas_pat_pct,
+        cot_cols: m.cot_cols,
         rates: m.rates,
         payment_mode: m.payment_mode,
         payment_date: m.payment_date,
