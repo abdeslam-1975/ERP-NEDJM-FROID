@@ -7,6 +7,7 @@ import {
   ImageIcon,
   KeyRound,
   Landmark,
+  LogIn,
   LayoutGrid,
   ListChecks,
   Lock,
@@ -40,6 +41,7 @@ const ICONS: Record<SettingsIcon, LucideIcon> = {
   image: ImageIcon,
   lock: Lock,
   history: History,
+  login: LogIn,
 };
 
 export function SettingsGlyph({ icon, className }: { icon: SettingsIcon; className?: string }) {
