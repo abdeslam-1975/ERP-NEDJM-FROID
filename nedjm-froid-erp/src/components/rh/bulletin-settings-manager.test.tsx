@@ -26,8 +26,9 @@ describe("BulletinSettingsManager model switch", () => {
     );
     const radios = [...container.querySelectorAll('input[name="bulletin_model"]')] as HTMLInputElement[];
     expect(radios).toHaveLength(2);
-    expect(container.textContent).toContain("Nouveau modèle");
-    expect(container.textContent).toContain("Modèle avant le 17 décembre");
+    expect(container.textContent).toContain("Nouveau modèle (VERSION 2)");
+    expect(container.textContent).toContain("Modèle VERSION 1");
+    expect(container.textContent).not.toContain("Modèle avant le 17 décembre");
     expect(radios[0]?.checked).toBe(true);
     act(() => radios[1]?.click());
     expect(radios[1]?.checked).toBe(true);

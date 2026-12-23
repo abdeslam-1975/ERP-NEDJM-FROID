@@ -123,7 +123,7 @@ export function BulletinSettingsManager({
               checked={form.bulletin_model === "nouveau"}
               onChange={() => set("bulletin_model", "nouveau")}
             />
-            {bi("Nouveau modèle", "النموذج الجديد")}
+            {bi("Nouveau modèle (VERSION 2)", "النموذج الجديد (VERSION 2)")}
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -133,7 +133,7 @@ export function BulletinSettingsManager({
               onChange={() => set("bulletin_model", "avant_17_decembre")}
               disabled={!templates?.avant}
             />
-            {bi("Modèle avant le 17 décembre", "نموذج ما قبل 17 ديسمبر")}
+            {bi("Modèle VERSION 1", "نموذج VERSION 1")}
           </label>
         </div>
       </RhPanel>
