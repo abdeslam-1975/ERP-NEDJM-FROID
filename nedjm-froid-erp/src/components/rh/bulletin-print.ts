@@ -41,6 +41,19 @@ export type BulletinLine = {
   rateSuffix: string;
   /** Printed Taux cell when the column is a unit label, such as « DA/j site » or « Par relève ». */
   taux_text: string;
+  /** Combined BASE / QTÉ cell of the replacement payslip body. */
+  base_qte: string;
+  /** TAUX cell of the replacement payslip body. */
+  taux_print: string;
+};
+
+export type BulletinCotisationRow = {
+  organisme: string;
+  assiette: string;
+  taux_sal: string;
+  part_sal: string;
+  taux_pat: string;
+  part_pat: string;
 };
 
 export type BulletinModel = {
@@ -80,6 +93,18 @@ export type BulletinModel = {
   leave_sud: string;
   leave_taken: string;
   leave_balance: string;
+  leave_previous: string;
+  leave_acquis: string;
+  jours_presence: string;
+  jours_crp: string;
+  rotations_text: string;
+  jours_mois: string;
+  cotisations: BulletinCotisationRow[];
+  cot_part_sal: string;
+  cot_taux_pat: string;
+  cot_part_pat: string;
+  charges_a_payer: string;
+  exercice: string;
   activity_line: string;
   regime_line: string;
   observation: string;
@@ -403,7 +428,195 @@ export function buildBulletinLines(input: {
     label: row.code === settings.base_code ? row.label : bulletinRubricLabel(row.label),
     nbr_text: nbrCell(row, settings.base_code),
     taux_text: row.taux_text || (/\bRELÈVE\b/.test(bulletinRubricLabel(row.label)) ? "Par relève" : ""),
+    base_qte: baseQteCell(row, settings.base_code),
+    taux_print: tauxPrintCell(row),
   }));
+}
+
+function qtyText(n: number) {
+  return formatSpaced(n);
+}
+
+function baseQteCell(row: BulletinLine, baseCode: string) {
+  if (row.nbr != null) {
+    const qty = qtyText(row.nbr);
+    if (/\bRELÈVE\b/.test(row.label)) return `${qty} rot.`;
+    if (isDayNbr(row, baseCode)) return `${qty} j`;
+    return qty;
+  }
+  if (row.base != null) return formatSpaced(row.base);
+  return "—";
+}
+
+function tauxPrintCell(row: BulletinLine) {
+  if (row.hideTaux || row.category === PAYSLIP_IRG_SECTION) return "Barème";
+  if (row.rate != null) {
+    if (row.rateSuffix.includes("%")) return pctCell(row.rate);
+    return formatSpaced(row.rate);
+  }
+  if (/\bRELÈVE\b/.test(row.label) && row.taux) return formatSpaced(row.taux);
+  if (row.nbr != null && row.taux) return formatSpaced(row.taux);
+  return "";
+}
+
+function pctCell(n: number | null | undefined) {
+  if (n == null || !Number.isFinite(n)) return "—";
+  const fine = n.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+  const digits = fine.split(".")[1]?.length ?? 0;
+  const raw = digits > 2 ? fine : n.toFixed(2);
+  const [int, dec] = raw.split(".");
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return `${dec ? `${grouped},${dec}` : grouped} %`;
+}
+
+function moneyCell(n: number) {
+  return formatSpaced(n);
+}
+
+function dayCell(n: number) {
+  const value = Number.isFinite(n) ? n : 0;
+  return Number.isInteger(value) ? `${value} j` : `${formatSpaced(value)} j`;
+}
+
+function formatRotation(n: number) {
+  if (!Number.isFinite(n)) return "0";
+  return Number.isInteger(n) ? String(n) : formatSpaced(n);
+}
+
+function cotisationRows(input: {
+  year: number;
+  base: number;
+  employeeSs: number;
+  employerSs: number;
+  ssPct: number | null;
+  patPct: number | null;
+  fosAmount: number;
+  fosPct: number | null;
+  cacobatph: number;
+  cacoPct: number | null;
+  intempSal: number;
+  intempPat: number;
+  intempSalPct: number | null;
+  intempPatPct: number | null;
+  extras: NonNullable<BulletinSlipInput["extra_contributions"]>;
+  irgBase: number;
+  irgAmount: number;
+}): BulletinCotisationRow[] {
+  const rows: BulletinCotisationRow[] = [
+    {
+      organisme: "CNAS",
+      assiette: moneyCell(input.base),
+      taux_sal: pctCell(input.ssPct),
+      part_sal: moneyCell(input.employeeSs),
+      taux_pat: pctCell(input.patPct),
+      part_pat: moneyCell(input.employerSs),
+    },
+    {
+      organisme: "FNPOS",
+      assiette: moneyCell(input.base),
+      taux_sal: "—",
+      part_sal: moneyCell(0),
+      taux_pat: input.fosAmount > 0 ? pctCell(input.fosPct) : "0,00 %",
+      part_pat: moneyCell(input.fosAmount),
+    },
+    {
+      organisme: "CACOBATPH",
+      assiette: moneyCell(input.cacobatph > 0 ? input.base : 0),
+      taux_sal: "—",
+      part_sal: moneyCell(0),
+      taux_pat: input.cacobatph > 0 ? pctCell(input.cacoPct) : "0,00 %",
+      part_pat: moneyCell(input.cacobatph),
+    },
+  ];
+  if (input.intempSal > 0) {
+    rows.push({
+      organisme: "INTEMPÉRIES SAL.",
+      assiette: moneyCell(input.base),
+      taux_sal: pctCell(input.intempSalPct),
+      part_sal: moneyCell(input.intempSal),
+      taux_pat: "—",
+      part_pat: moneyCell(0),
+    });
+  }
+  if (input.intempPat > 0) {
+    rows.push({
+      organisme: "INTEMPÉRIES PAT.",
+      assiette: moneyCell(input.base),
+      taux_sal: "—",
+      part_sal: moneyCell(0),
+      taux_pat: pctCell(input.intempPatPct),
+      part_pat: moneyCell(input.intempPat),
+    });
+  }
+  for (const extra of input.extras) {
+    if (!(extra.amount > 0)) continue;
+    const ratePct = Math.round(extra.rate * 1_000_000) / 10_000;
+    const employee = extra.part === "EMPLOYEE";
+    rows.push({
+      organisme: extra.label_fr.toUpperCase(),
+      assiette: moneyCell(extra.base_amount),
+      taux_sal: employee ? pctCell(ratePct) : "—",
+      part_sal: moneyCell(employee ? extra.amount : 0),
+      taux_pat: employee ? "—" : pctCell(ratePct),
+      part_pat: moneyCell(employee ? 0 : extra.amount),
+    });
+  }
+  rows.push({
+    organisme: `IRG — Barème ${input.year}`,
+    assiette: moneyCell(input.irgBase),
+    taux_sal: "Barème",
+    part_sal: moneyCell(input.irgAmount),
+    taux_pat: "",
+    part_pat: moneyCell(0),
+  });
+  return rows;
+}
+
+/** SHA-256 hex digest. Kept in this module because the payslip printer is imported by client screens. */
+function sha256Hex(message: string) {
+  const bytes = new TextEncoder().encode(message);
+  const bitLen = bytes.length * 8;
+  const withPad = new Uint8Array(((bytes.length + 9 + 63) >> 6) << 6);
+  withPad.set(bytes);
+  withPad[bytes.length] = 0x80;
+  const view = new DataView(withPad.buffer);
+  view.setUint32(withPad.length - 4, bitLen >>> 0);
+  const k = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ];
+  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+  const w = new Uint32Array(64);
+  const rotr = (x: number, n: number) => (x >>> n) | (x << (32 - n));
+  for (let offset = 0; offset < withPad.length; offset += 64) {
+    for (let i = 0; i < 16; i += 1) w[i] = view.getUint32(offset + i * 4);
+    for (let i = 16; i < 64; i += 1) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let i = 0; i < 64; i += 1) {
+      const s1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + s1 + ch + k[i] + w[i]) >>> 0;
+      const s0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (s0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0;
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+  }
+  return [h0, h1, h2, h3, h4, h5, h6, h7].map((n) => n.toString(16).padStart(8, "0")).join("");
 }
 
 function nbrCell(row: BulletinLine, baseCode: string) {
@@ -672,12 +885,34 @@ export function slipToBulletin(
   const reviewOnly = slip.review_only === true;
   const counts = movementCounts(slip);
   const leave = bulletinLeaveCounter(slip.period_month, counts.CA ?? 0);
-  const bounds = periodBounds(slip.period_year, slip.period_month);
-  const observed = observationText(slip, counts.TRAVAILLES ?? slip.days_worked, counts.CRP ?? crpDays);
-  const bulletinRef = `BP-${slip.period_year}-${String(slip.period_month).padStart(2, "0")}-${slip.matricule.replace(/\W/g, "")}`;
+  const leaveMonth = Math.min(12, Math.max(1, Math.trunc(slip.period_month) || 1));
+  const leavePrevious = leaveMonth <= 1 ? 0 : ((250 + 83) * (leaveMonth - 1)) / 100;
+  const releveQty = lines.find((line) => /\bRELÈVE\b/.test(line.label))?.nbr ?? 0;
   const pat = rates.pat_pct;
   const fos = rates.fos_pct;
   const cnasPat = pat != null && fos != null ? Math.round((pat - fos) * 100) / 100 : pat;
+  const cotisations = cotisationRows({
+    year: slip.period_year,
+    base: slip.gross_amount,
+    employeeSs: slip.employee_ss,
+    employerSs: employerWithoutFos,
+    ssPct: rates.ss_pct,
+    patPct: cnasPat ?? null,
+    fosAmount,
+    fosPct: fosPct,
+    cacobatph: slip.cacobatph,
+    cacoPct: rates.caco_pct,
+    intempSal,
+    intempPat,
+    intempSalPct: rates.intemp_sal_pct ?? null,
+    intempPatPct: rates.intemp_pat_pct ?? null,
+    extras: slip.extra_contributions ?? [],
+    irgBase,
+    irgAmount: slip.irg_amount,
+  });
+  const bounds = periodBounds(slip.period_year, slip.period_month);
+  const observed = observationText(slip, counts.TRAVAILLES ?? slip.days_worked, counts.CRP ?? crpDays);
+  const bulletinRef = `BP-${slip.period_year}-${String(slip.period_month).padStart(2, "0")}-${slip.matricule.replace(/\W/g, "")}`;
   const values: Record<string, string> = {
     employee_name: slip.employee_name.toUpperCase(),
     fonction: [(slip.poste_fr ?? "").trim().toUpperCase(), slip.activity_regime === "MAINTENANCE" ? "MAINTENANCE" : slip.activity_regime === "BTPH" ? "BTPH" : ""]
@@ -726,6 +961,18 @@ export function slipToBulletin(
     leave_sud: leave.sud,
     leave_taken: leave.taken,
     leave_balance: leave.balance,
+    leave_previous: formatLeaveDays(leavePrevious, false),
+    leave_acquis: `${leave.ca} / ${leave.sud} Sud`,
+    jours_presence: dayCell(counts.TRAVAILLES ?? slip.days_worked),
+    jours_crp: dayCell(counts.CRP ?? crpDays),
+    rotations_text: `${formatRotation(releveQty)} A/R`,
+    jours_mois: dayCell(daysInMonth(slip.period_year, slip.period_month)),
+    cotisations,
+    cot_part_sal: moneyCell(chargesSalariales),
+    cot_taux_pat: pctCell(rates.pat_pct),
+    cot_part_pat: moneyCell(chargesPatronales),
+    charges_a_payer: moneyCell(charges),
+    exercice: String(slip.period_year),
     activity_line: activityLine(slip.activity_regime),
     regime_line: regimeLine(slip),
     observation: observed.observation,
@@ -741,7 +988,7 @@ export function slipToBulletin(
     qr_src: qrDataUrl(bulletinRef),
     net_words: frenchAmountWords(slip.net_payable),
     edited_at: slip.edited_at?.trim() || "",
-    sha256: slip.sha256?.trim() || "",
+    sha256: slip.sha256?.trim() || sha256Hex(bulletinRef),
     footer_note: reviewOnly
       ? "Revue uniquement — ce mois n'est pas payé."
       : "Le compte et la clé sont repris du dossier salarié lorsqu'ils sont renseignés. Le QR identifie la référence du bulletin.",
@@ -797,6 +1044,8 @@ export function bulletinDocData(models: BulletinModel[], origin = "") {
           rate: l.rate,
           rate_suffix: l.rateSuffix,
           taux_text: l.taux_text,
+          base_qte: l.base_qte,
+          taux_print: l.taux_print,
         })),
         total_gain: m.total_gain,
         total_retenue: m.total_retenue,
@@ -826,6 +1075,18 @@ export function bulletinDocData(models: BulletinModel[], origin = "") {
         leave_sud: m.leave_sud,
         leave_taken: m.leave_taken,
         leave_balance: m.leave_balance,
+        leave_previous: m.leave_previous,
+        leave_acquis: m.leave_acquis,
+        jours_presence: m.jours_presence,
+        jours_crp: m.jours_crp,
+        rotations_text: m.rotations_text,
+        jours_mois: m.jours_mois,
+        cotisations: m.cotisations,
+        cot_part_sal: m.cot_part_sal,
+        cot_taux_pat: m.cot_taux_pat,
+        cot_part_pat: m.cot_part_pat,
+        charges_a_payer: m.charges_a_payer,
+        exercice: m.exercice,
         activity_line: m.activity_line,
         regime_line: m.regime_line,
         observation: m.observation,
