@@ -88,9 +88,7 @@ Un onglet précis peut être ouvert directement par l'URL : `?tab=salary|legal|f
 
 ### A.2.0 Mise en page et droits
 
-- En-tête : titre « Rubriques de salaire » ; texte : « SUPER_ADMIN définit si la rubrique s'applique au contrat, au chantier
-  ou à l'employé, puis gère le dictionnaire et les valeurs (ajout, modification, suppression). » (le paragraphe arabe
-  qui suit dans le code est rendu en `dir=rtl` — **[À VÉRIFIER]** s'il s'affiche : il est écrit en dur, donc probablement oui).
+- En-tête : titre « Rubriques de salaire », sans texte d'explication sous le titre.
 - Bandeau selon le rôle :
   - ni SA ni rôle « valeurs » : « Consultation uniquement. »
   - ADMIN_RH / GERANT (non SA) : « Le dictionnaire reste SUPER_ADMIN. Vous pouvez saisir les montants (contrat / chantier / employé). »
