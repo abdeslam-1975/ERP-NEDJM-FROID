@@ -132,14 +132,15 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 2. Saisissez le « Code » (obligatoire), par exemple « 302 ». 1 à 40 caractères ; il est mis en majuscules.
    - Pour une nouvelle rubrique, le premier chiffre du code propose la classe : 1xx → classe 1, 2xx → classe 2 … 5xx → classe 5. Vérifiez la classe proposée.
 3. Saisissez le « Libellé FR » (obligatoire, 160 caractères au plus) et le « Libellé AR » (obligatoire ; la saisie se fait de droite à gauche).
-4. Choisissez « S'applique à » (obligatoire, « Chantier » par défaut) : « Chantier », « Contrat », « Employé » ou « Poste ». C'est le niveau d'application de la rubrique.
-5. Choisissez la « Nature » (obligatoire, « Indemnité » par défaut) : « Indemnité », « Prime », « Rappel », « Remboursement » ou « Retenue ». En classe 5, la nature devient automatiquement « Retenue ».
-6. Choisissez le mode dans « Mode (نسبة / مبلغ / برام) » (obligatoire, « Journalier *J » par défaut) : « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence » ou « Mensuel ÷ jours du mois ». Voir la fiche 6.4.
-7. Choisissez la « Classe fiscale » (obligatoire) : « 1 · CNAS + IRG », « 2 · CNAS », « 3 · IRG », « 4 · Ni CNAS ni IRG » ou « 5 · Retenues ».
+4. Saisissez éventuellement « Définition & Base légale (FR) » et « التعريف والسند القانوني (AR) » (2 000 caractères au plus chacun ; le texte arabe se saisit de droite à gauche).
+5. Choisissez « S'applique à » (obligatoire, « Chantier » par défaut) : « Chantier », « Contrat », « Employé » ou « Poste ». C'est le niveau d'application de la rubrique.
+6. Choisissez la « Nature » (obligatoire, « Indemnité » par défaut) : « Indemnité », « Prime », « Rappel », « Remboursement » ou « Retenue ». En classe 5, la nature devient automatiquement « Retenue ».
+7. Choisissez le mode dans « Mode (نسبة / مبلغ / برام) » (obligatoire, « Journalier *J » par défaut) : « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence » ou « Mensuel ÷ jours du mois ». Voir la fiche 6.4.
+8. Choisissez la « Classe fiscale » (obligatoire) : « 1 · CNAS + IRG », « 2 · CNAS », « 3 · IRG », « 4 · Ni CNAS ni IRG » ou « 5 · Retenues ».
    - Les cases « Cotisable CNAS (classe) » et « Imposable IRG (classe) » sont grisées : elles se cochent seules selon la classe.
-8. Saisissez éventuellement un « Montant par défaut » (0 si vide). En classe 5, la zone s'appelle « Montant positif (retenu du net) ».
+9. Saisissez éventuellement un « Montant par défaut » (0 si vide). En classe 5, la zone s'appelle « Montant positif (retenu du net) ».
    - Un montant négatif n'est accepté qu'en classe 5.
-9. Cliquez sur « Ajouter une rubrique ».
+10. Cliquez sur « Ajouter une rubrique ».
 
 **Résultat** — Le message « Rubrique enregistrée. » s'affiche et le formulaire se vide. La rubrique apparaît dans le tableau, trié par classe puis par code. Elle est active : elle est proposée dans les contrats et dans la paie.
 
@@ -170,7 +171,7 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 **Étapes**
 
 *Modifier*
-1. Dans le tableau (colonnes « Code », « FR », « AR », « Application », « Unité », « Classe », « Défaut » ; en-tête bleu, titres en blanc), cliquez sur « Modifier » sur la ligne de la rubrique. Elle se charge dans le formulaire.
+1. Dans le tableau (colonnes « Code », « FR », « AR », « Définition & Base légale (FR) », « التعريف والسند القانوني (AR) », « Application », « Unité », « Classe », « Défaut » ; en-tête bleu, titres en blanc), cliquez sur « Modifier » sur la ligne de la rubrique. Elle se charge dans le formulaire.
 2. Corrigez les champs voulus. En modification, la classe n'est plus proposée automatiquement à partir du code : choisissez-la vous-même.
 3. Cliquez sur « Modifier la rubrique ». Message : « Rubrique enregistrée. ».
 4. Pour repartir d'un formulaire vide, cliquez sur « Nouveau ».

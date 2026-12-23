@@ -528,6 +528,8 @@ export const salaryRubriqueSchema = z.object({
     .transform((v) => v.toUpperCase()),
   label_ar: z.string().trim().min(1).max(160),
   label_fr: z.string().trim().min(1).max(160),
+  definition_fr: z.string().trim().max(2000).default(""),
+  definition_ar: z.string().trim().max(2000).default(""),
   nature: z.enum(["indemnite", "prime", "rappel", "remboursement", "retenue"]),
   unit: z.enum(["day", "month", "percent", "presence_day", "month_days"]),
   category: z.enum(SALARY_CATEGORIES),

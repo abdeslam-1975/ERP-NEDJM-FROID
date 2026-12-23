@@ -112,6 +112,8 @@ fiscale (CNAS/IRG), son mode de calcul et le niveau où l'on saisit sa valeur pa
 | « Code » (placeholder « 302 ») | Oui | 1 à 40 caractères, mis en **MAJUSCULES**. Pour une **nouvelle** rubrique, le 1er chiffre propose automatiquement la classe (1xx → classe 1 … 5xx → classe 5). |
 | « Libellé FR » | Oui | 1 à 160 caractères |
 | « Libellé AR » | Oui | 1 à 160 caractères (saisie de droite à gauche) |
+| « Définition & Base légale (FR) » | Non | 2 000 caractères au plus |
+| « التعريف والسند القانوني (AR) » | Non | 2 000 caractères au plus (saisie de droite à gauche) |
 | « S'applique à » | Oui (défaut « Chantier ») | « Chantier », « Contrat », « Employé », « Poste ». C'est le **niveau proposé par défaut** pour les valeurs. |
 | « Nature » | Oui (défaut « Indemnité ») | « Indemnité », « Prime », « Rappel », « Remboursement », « Retenue ». Forcée à « Retenue » si classe 5. |
 | « Mode (نسبة / مبلغ / برام) » | Oui (défaut « Journalier *J ») | « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence », « Mensuel ÷ jours du mois » (voir A.2.5) |
@@ -142,7 +144,7 @@ les contrats et la paie.
 
 ### A.2.2 Modifier, masquer/afficher, supprimer une rubrique
 
-**Tableau du dictionnaire** — colonnes : « Code », « FR », « AR », « Application », « Unité », « Classe », « Défaut »,
+**Tableau du dictionnaire** — colonnes : « Code », « FR », « AR », « Définition & Base légale (FR) », « التعريف والسند القانوني (AR) », « Application », « Unité », « Classe », « Défaut »,
 puis boutons. L'en-tête du tableau est bleu, avec les titres en blanc. Recherche : « Rechercher une rubrique… ». Vide : « Aucune rubrique pour le moment. ». Les rubriques
 masquées sont affichées en grisé.
 

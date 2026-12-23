@@ -21,6 +21,8 @@ export type SalaryRubrique = {
   code: string;
   label_ar: string;
   label_fr: string;
+  definition_fr: string;
+  definition_ar: string;
   nature: "indemnite" | "prime" | "rappel" | "remboursement" | "retenue";
   unit: "day" | "month" | "percent" | "presence_day" | "month_days";
   category: SalaryCategory;
@@ -69,7 +71,7 @@ export async function listSalaryRubriques(): Promise<ActionResult<SalaryRubrique
   const { data, error } = await supabase
     .from("hr_salary_rubriques")
     .select(
-      "id, code, label_ar, label_fr, nature, unit, category, cotisable, taxable, apply_scope, default_amount, sort_order, is_active",
+      "id, code, label_ar, label_fr, definition_fr, definition_ar, nature, unit, category, cotisable, taxable, apply_scope, default_amount, sort_order, is_active",
     )
     .order("sort_order");
   if (error) return { ok: false, error: error.message };
@@ -77,6 +79,8 @@ export async function listSalaryRubriques(): Promise<ActionResult<SalaryRubrique
     ok: true,
     data: (data ?? []).map((row) => ({
       ...row,
+      definition_fr: row.definition_fr ?? "",
+      definition_ar: row.definition_ar ?? "",
       default_amount: Number(row.default_amount),
     })) as SalaryRubrique[],
   };
@@ -119,6 +123,8 @@ export async function upsertSalaryRubrique(
     code: p.code,
     label_ar: p.label_ar,
     label_fr: p.label_fr,
+    definition_fr: p.definition_fr,
+    definition_ar: p.definition_ar,
     nature: p.nature,
     unit: p.unit,
     category: p.category,

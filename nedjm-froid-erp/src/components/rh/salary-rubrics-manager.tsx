@@ -25,6 +25,8 @@ const emptyRubrique = (): Omit<SalaryRubrique, "id"> & { id: string } => ({
   code: "",
   label_fr: "",
   label_ar: "",
+  definition_fr: "",
+  definition_ar: "",
   nature: "indemnite",
   unit: "day",
   category: "1",
@@ -85,6 +87,18 @@ export function SalaryRubricsManager({
     rubriqueCol.accessor("code", { header: "Code", meta: { className: "font-mono text-xs" } }),
     rubriqueCol.accessor("label_fr", { header: "FR" }),
     rubriqueCol.accessor("label_ar", { header: "AR", cell: (i) => <span dir="rtl">{i.getValue()}</span> }),
+    rubriqueCol.accessor("definition_fr", {
+      header: "Définition & Base légale (FR)",
+      cell: (i) => <span className="block max-w-xs whitespace-normal">{i.getValue()}</span>,
+    }),
+    rubriqueCol.accessor("definition_ar", {
+      header: "التعريف والسند القانوني (AR)",
+      cell: (i) => (
+        <span dir="rtl" className="block max-w-xs whitespace-normal">
+          {i.getValue()}
+        </span>
+      ),
+    }),
     rubriqueCol.accessor((row) => scopeLabel(row.apply_scope), { id: "apply_scope", header: bi("Application", "التطبيق") }),
     rubriqueCol.accessor((row) => unitLabel(row.unit), { id: "unit", header: bi("Unité", "الوحدة") }),
     rubriqueCol.accessor("category", { header: bi("Classe", "الصنف") }),
@@ -168,6 +182,8 @@ export function SalaryRubricsManager({
         code: form.code,
         label_ar: form.label_ar,
         label_fr: form.label_fr,
+        definition_fr: form.definition_fr,
+        definition_ar: form.definition_ar,
         nature: form.nature,
         unit: form.unit,
         category: form.category,
@@ -243,6 +259,27 @@ export function SalaryRubricsManager({
                 onChange={(e) => setForm({ ...form, label_ar: e.target.value })}
               />
             </RhField>
+            <div className="sm:col-span-2">
+              <RhField label="Définition & Base légale (FR)">
+                <textarea
+                  className={`${rhInput} h-24 py-2`}
+                  value={form.definition_fr}
+                  maxLength={2000}
+                  onChange={(e) => setForm({ ...form, definition_fr: e.target.value })}
+                />
+              </RhField>
+            </div>
+            <div className="sm:col-span-2">
+              <RhField label="التعريف والسند القانوني (AR)">
+                <textarea
+                  dir="rtl"
+                  className={`${rhInput} h-24 py-2`}
+                  value={form.definition_ar}
+                  maxLength={2000}
+                  onChange={(e) => setForm({ ...form, definition_ar: e.target.value })}
+                />
+              </RhField>
+            </div>
             <RhField label={bi("S'applique à", "يُطبَّق على")}>
               <select
                 className={rhInput}
@@ -346,7 +383,7 @@ export function SalaryRubricsManager({
         columns={rubriqueColumns}
         getRowId={(row) => row.id}
         searchPlaceholder={bi("Rechercher une rubrique…", "بحث")}
-        searchText={(row) => [row.code, row.label_fr, row.label_ar].join(" ")}
+        searchText={(row) => [row.code, row.label_fr, row.label_ar, row.definition_fr, row.definition_ar].join(" ")}
         rowClassName={(row) => (row.is_active ? undefined : "opacity-50")}
         emptyTitle={bi("Aucune rubrique pour le moment.", "لا توجد بنود بعد.")}
       />
