@@ -2,6 +2,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { renderDocument, type DocData } from "@/lib/doc/engine";
 import { DOC_TYPES, isDocType, type DocTypeId } from "@/lib/doc/registry";
 import { COMPANY_PROFILE_KEYS, normalizeCompanyProfile, type HrCompanyProfile } from "@/lib/hr/company-profile";
+import { isBulletinAvant17 } from "@/lib/hr/bulletin-settings";
 import {
   HR_LIST_KINDS,
   LEAVE_KIND_LIST,
@@ -47,13 +48,13 @@ export function missingTemplate(docType: DocTypeId) {
   return `Modèle « ${DOC_TYPES[docType].label} » introuvable : appliquez la migration des modèles de documents.`;
 }
 
-/** Latest approved version of each template. */
+/** Latest approved version of each template. The preserved pre-17-December payslip is not the latest model. */
 export async function loadApprovedTemplates(db: Db, docTypes: readonly DocTypeId[]): Promise<Result<Partial<Record<DocTypeId, string>>>> {
   const types = [...new Set(docTypes)].filter(isDocType);
   if (!types.length) return { ok: true, data: {} };
   const { data, error } = await db
     .from("doc_templates")
-    .select("doc_type, html, version")
+    .select("doc_type, html, version, note")
     .in("doc_type", types)
     .eq("status", "approved")
     .order("version", { ascending: false });
@@ -61,6 +62,7 @@ export async function loadApprovedTemplates(db: Db, docTypes: readonly DocTypeId
   const out: Partial<Record<DocTypeId, string>> = {};
   for (const row of data ?? []) {
     const type = row.doc_type as DocTypeId;
+    if (type === "bulletin_paie" && isBulletinAvant17(row.note as string | null)) continue;
     if (out[type] == null) out[type] = row.html as string;
   }
   const missing = types.find((t) => out[t] == null);

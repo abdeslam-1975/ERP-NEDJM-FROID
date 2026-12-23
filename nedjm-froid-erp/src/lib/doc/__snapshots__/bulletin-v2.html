@@ -19,48 +19,46 @@
     .card { border: 0.6pt solid #cbd5e1; border-radius: 1.6mm; background: #f8fafc; padding: 1.6mm 2.4mm 1.7mm; }
     .card div { display: grid; grid-template-columns: 22mm 1fr; line-height: 1.45; font-size: 7.8pt; }
     .card b { font-weight: 700; }
-    table.g { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 2.6mm; }
-    table.g th, table.g td { border: 0.45pt solid #cbd5e1; padding: 0.7mm 1.1mm; vertical-align: middle; line-height: 1.15; white-space: nowrap; overflow: hidden; }
-    table.g th { background: #f1f5f9; font-size: 7.4pt; font-weight: 700; text-align: center; }
-    table.g td { height: 5.6mm; font-size: 7.7pt; background: #fff; }
+    table.g { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 2.4mm; }
+    table.g th, table.g td { border: 0.45pt solid #cbd5e1; padding: 0.65mm 1mm; vertical-align: middle; line-height: 1.15; }
+    table.g th { background: #f1f5f9; font-size: 7pt; font-weight: 700; text-align: center; white-space: normal; }
+    table.g td { height: 5.3mm; font-size: 7.5pt; background: #fff; white-space: nowrap; overflow: hidden; }
     table.g tbody tr:nth-child(even) td { background: #f8fafc; }
     table.g th.caption { background: #e2e8f0; text-align: left; font-size: 7.1pt; height: 5.2mm; padding-left: 2mm; }
     table.g td.c, table.g th.c { text-align: center; }
     table.g td.r, table.g th.r { text-align: right; }
-    table.g td.intitule { text-align: left; }
+    table.g td.intitule { text-align: left; white-space: normal; }
     table.g td.code { font-weight: 700; text-align: center; }
-    col.c-code { width: 7%; }
-    col.c-nbr { width: 11%; }
-    col.c-base { width: 11%; }
-    col.c-taux { width: 11%; }
-    col.c-gain { width: 11.5%; }
-    col.c-ret { width: 11.5%; }
-    table.g tr.tot td { background: #e2e8f0; font-weight: 700; height: 5.6mm; }
-    .close { display: grid; grid-template-columns: 1fr 42mm; gap: 3mm; margin-top: 2.4mm; align-items: stretch; }
-    .words { border: 0.6pt solid #94a3b8; border-radius: 1.2mm; background: #f8fafc; padding: 1.5mm 2.2mm; font-size: 7.5pt; display: flex; align-items: center; }
+    table.g tr.tot td { background: #e2e8f0; font-weight: 700; height: 5.4mm; }
+    table.g tr.tot td.charge { text-align: left; font-size: 6.7pt; white-space: normal; }
+    col.c-code { width: 8%; }
+    col.c-qte { width: 14%; }
+    col.c-taux { width: 13%; }
+    col.c-gain { width: 14%; }
+    col.c-ret { width: 14%; }
+    .close { display: grid; grid-template-columns: 1fr 52mm; gap: 3mm; margin-top: 2.2mm; align-items: stretch; }
+    .words { border: 0.6pt solid #cbd5e1; background: #f8fafc; padding: 1.4mm 2.2mm; font-size: 7.4pt; display: flex; align-items: center; }
     .words b { font-weight: 700; }
-    .netbox { border: 0.8pt solid #475569; border-radius: 1.4mm; background: #f1f5f9; text-align: center; padding: 1.1mm 1.4mm 1.3mm; }
-    .netbox .lbl { font-size: 6.4pt; font-weight: 700; letter-spacing: 0.3px; }
-    .netbox .amt { font-size: 10.2pt; font-weight: 700; margin-top: 0.4mm; }
-    .pair { display: grid; grid-template-columns: 1.38fr 1fr; gap: 3.4mm; margin-top: 2.6mm; align-items: stretch; }
-    .pair table.g { margin-top: 0; }
-    table.mv td { height: 5mm; font-size: 7.4pt; }
-    table.mv td.k { text-align: left; }
-    table.mv td.n { text-align: right; font-weight: 700; }
-    table.mv tr.total td { font-weight: 700; background: #f1f5f9; }
-    table.treso td, table.leave td, table.cot td { text-align: center; font-weight: 700; height: 5.4mm; }
-    table.treso th, table.leave th, table.cot th { font-size: 7.1pt; }
-    table.cot { margin-top: 2.4mm; width: 100%; table-layout: fixed; }
-    table.cot th, table.cot td { text-align: center; white-space: normal; overflow: visible; padding: 1.1mm 0.8mm; }
-    table.cot th { height: 6.2mm; line-height: 1.2; }
-    table.cot td { height: 6.4mm; font-size: 8pt; }
-    table.treso, table.leave { margin-top: 2.4mm; }
-    .pay { display: flex; justify-content: space-between; gap: 3mm; margin-top: 2.6mm; border: 0.6pt solid #cbd5e1; border-radius: 1.2mm; padding: 1.3mm 2.2mm; font-size: 7.6pt; font-weight: 700; }
-    .auth { display: grid; grid-template-columns: 16mm 1fr; gap: 2.6mm; align-items: center; margin-top: 2.4mm; border: 0.6pt solid #cbd5e1; border-radius: 1.4mm; padding: 1.6mm 2.2mm; }
+    table.net { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    table.net td { border: 0.7pt solid #1e293b; height: 100%; vertical-align: middle; text-align: center; font-weight: 700; background: #f1f5f9; }
+    table.net td.lbl { width: 46%; font-size: 7pt; background: #e2e8f0; }
+    table.net td.amt { font-size: 9.4pt; }
+    table.mv td, table.treso td, table.leave td { text-align: center; font-weight: 700; height: 5.4mm; }
+    table.mv th { white-space: normal; font-size: 6.5pt; line-height: 1.15; }
+    table.cot td { text-align: center; height: 5.2mm; }
+    table.cot td.org { text-align: left; font-weight: 700; padding-left: 1.6mm; }
+    table.cot, table.treso, table.leave, table.mv { margin-top: 2.2mm; }
+    table.pay { width: 100%; margin-top: 2.4mm; border-collapse: collapse; table-layout: fixed; }
+    table.pay td { border: 0.45pt solid #cbd5e1; height: 5.4mm; padding: 0.65mm 1mm; font-size: 7.5pt; vertical-align: middle; }
+    table.pay td.lbl { background: #f1f5f9; font-weight: 700; text-align: center; width: 25%; }
+    table.pay td.val { text-align: center; font-weight: 700; background: #fff; width: 25%; }
+    .auth { display: grid; grid-template-columns: 16mm 1fr 42mm; gap: 2.4mm; align-items: center; margin-top: 2.4mm; border-top: 0.7pt solid #1e293b; padding-top: 1.8mm; }
     .auth img { width: 14.5mm; height: 14.5mm; }
-    .auth p { margin: 0; font-size: 7pt; line-height: 1.35; font-weight: 700; }
+    .auth p { margin: 0; font-size: 6.7pt; line-height: 1.35; }
+    .auth .hash { font-family: "Liberation Mono", "Courier New", monospace; font-size: 6.2pt; word-break: break-all; }
+    .auth .side { text-align: right; font-weight: 700; font-size: 6.8pt; line-height: 1.4; }
     @media print {
-      html, body, .letterhead-img, th, td, .intitule, .k, .card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      html, body, .letterhead-img, th, td, .intitule, .card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
 </head>
@@ -85,66 +83,60 @@
     </div>
     <table class="g">
       <colgroup>
-        <col class="c-code"><col><col class="c-nbr"><col class="c-base"><col class="c-taux"><col class="c-gain"><col class="c-ret">
+        <col class="c-code"><col><col class="c-qte"><col class="c-taux"><col class="c-gain"><col class="c-ret">
       </colgroup>
       <thead>
-        <tr><th class="caption" colspan="7">ÉLÉMENTS DE RÉMUNÉRATION</th></tr>
+        <tr><th class="caption" colspan="6">ÉLÉMENTS DE RÉMUNÉRATION</th></tr>
         <tr>
-          <th>Code</th><th>Intitulé</th><th>Nbr</th><th>Base</th><th>Taux</th><th>Gains (DA)</th><th>Retenue (DA)</th>
+          <th>CODE</th><th>DÉSIGNATION</th><th>BASE / QTÉ</th><th>TAUX</th><th>GAINS (DA)</th><th>RETENUES (DA)</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td class="code">100</td>
           <td class="intitule">SALAIRE DE BASE</td>
-          <td class="c">28 j</td>
-          <td class="r">40 000,00</td>
-          <td class="r">1 333,33 DA/j</td>
+          <td class="c">28,00 j</td>
+          <td class="c">1 333,33</td>
           <td class="r">40 000,00</td>
           <td class="r"></td>
         </tr><tr>
           <td class="code">990</td>
           <td class="intitule">RET. SÉCURITÉ SOCIALE</td>
-          <td class="c">—</td>
-          <td class="r">52 340,50</td>
-          <td class="r">9,00 %</td>
+          <td class="c">52 340,50</td>
+          <td class="c">9,00 %</td>
           <td class="r"></td>
           <td class="r">4 710,65</td>
         </tr><tr>
           <td class="code">991</td>
           <td class="intitule">RET. INTEMPERIES</td>
-          <td class="c">—</td>
-          <td class="r">52 340,50</td>
-          <td class="r">0,375 %</td>
+          <td class="c">52 340,50</td>
+          <td class="c">0,375 %</td>
           <td class="r"></td>
           <td class="r">196,28</td>
         </tr><tr>
           <td class="code">302</td>
           <td class="intitule">PANIER</td>
-          <td class="c">22 j</td>
-          <td class="r">400,00</td>
-          <td class="r">DA/j site</td>
+          <td class="c">22,00 j</td>
+          <td class="c">400,00</td>
           <td class="r">8 800,00</td>
           <td class="r"></td>
         </tr><tr>
           <td class="code">995</td>
           <td class="intitule">RET. I.R.G.</td>
-          <td class="c">—</td>
-          <td class="r">47 629,85</td>
-          <td class="r"></td>
+          <td class="c">47 629,85</td>
+          <td class="c">Barème</td>
           <td class="r"></td>
           <td class="r">4 210,00</td>
         </tr><tr>
           <td class="code">405</td>
           <td class="intitule">AVANCE</td>
-          <td class="c">1</td>
-          <td class="r">3 000,00</td>
-          <td class="r"></td>
+          <td class="c">1,00</td>
+          <td class="c">3 000,00</td>
           <td class="r"></td>
           <td class="r">3 000,00</td>
         </tr>
         <tr class="tot">
-          <td colspan="5" class="r">TOTAUX</td>
+          <td colspan="4" class="r">TOTAUX</td>
           <td class="r">48 800,00</td>
           <td class="r">12 116,93</td>
         </tr>
@@ -152,65 +144,105 @@
     </table>
     <div class="close">
       <div class="words">Arrêté le présent bulletin à la somme de : <b>Cent vingt-trois mille quatre cent cinquante dinars algériens et soixante-sept centimes</b>.</div>
-      <div class="netbox">
-        <div class="lbl">NET À PAYER</div>
-        <div class="amt">123 450,67 DA</div>
-      </div>
-    </div>
-    <div class="pair">
-      <table class="g mv">
-        <colgroup>
-          <col style="width:36%"><col style="width:14%"><col style="width:36%"><col style="width:14%">
-        </colgroup>
-        <thead><tr><th class="caption" colspan="4">MOUVEMENTS DU MOIS</th></tr></thead>
-        <tbody>
-          <tr>
-            <td class="k">Jours travaillés (site)</td><td class="n">20 j</td>
-            <td class="k">Congés de récup. (CRP)</td><td class="n">2 j</td>
-          </tr>
-          <tr>
-            <td class="k">Week-end / fériés</td><td class="n">4 j</td>
-            <td class="k">Congé annuel</td><td class="n">3 j</td>
-          </tr>
-          <tr>
-            <td class="k">Absence autorisée payée</td><td class="n">0 j</td>
-            <td class="k">Congé maladie</td><td class="n">1 j</td>
-          </tr>
-          <tr>
-            <td class="k">Absence non justifiée</td><td class="n">0 j</td>
-            <td class="k">Congé sans solde</td><td class="n">0 j</td>
-          </tr>
-        </tbody>
-      </table>
-      <table class="g mv">
-        <colgroup>
-          <col style="width:68%"><col style="width:32%">
-        </colgroup>
-        <thead><tr><th class="caption" colspan="2">RÉCAPITULATIF DES CHARGES</th></tr></thead>
-        <tbody>
-          <tr>
-            <td class="k">Charges salariales (9,0%)</td><td class="n">4 906,93</td>
-          </tr>
-          <tr>
-            <td class="k">Charges patronales (25,5%)</td><td class="n">20 195,61</td>
-          </tr>
-          <tr>
-            <td class="k">Total des charges</td><td class="n">25 102,54</td>
-          </tr>
-          <tr class="total">
-            <td class="k">Coût global employeur</td><td class="n">148 553,21</td>
-          </tr>
-        </tbody>
+      <table class="net">
+        <tr>
+          <td class="lbl">NET À PAYER</td>
+          <td class="amt">123 450,67 DA</td>
+        </tr>
       </table>
     </div>
+    <table class="g mv">
+      <thead>
+        <tr><th class="caption" colspan="7">MOUVEMENTS DU MOIS</th></tr>
+        <tr>
+          <th>JOURS PRÉSENCE SITE</th><th>JOURS CRP</th><th>ROTATIONS (A/R)</th><th>JOURS DU MOIS</th><th>WeekEnd et Fériés du Mois</th><th>Congés Annuel</th><th>Congés Maladie</th>
+        </tr>
+      </thead>
+      <tbody><tr>
+        <td>20 j</td><td>2 j</td><td>0 A/R</td><td>30 j</td><td>4 j</td><td>3 j</td><td>1 j</td>
+      </tr></tbody>
+    </table>
+    <table class="g cot">
+      <colgroup>
+        <col style="width:22%"><col style="width:15.6%"><col style="width:15.6%"><col style="width:15.6%"><col style="width:15.6%"><col style="width:15.6%">
+      </colgroup>
+      <thead>
+        <tr><th class="caption" colspan="6">COTISATIONS SOCIALES &amp; IMPÔT</th></tr>
+        <tr>
+          <th>ORGANISME</th>
+          <th>ASSIETTE (DA)</th>
+          <th>TAUX SAL.</th>
+          <th>PART SAL. (DA)</th>
+          <th>TAUX PAT.</th>
+          <th>PART PAT. (DA)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="org">CNAS</td>
+          <td>52 340,50</td>
+          <td>9,00 %</td>
+          <td>4 710,65</td>
+          <td>25,00 %</td>
+          <td>13 346,83</td>
+        </tr><tr>
+          <td class="org">FNPOS</td>
+          <td>52 340,50</td>
+          <td>—</td>
+          <td>0,00</td>
+          <td>0,50 %</td>
+          <td>261,70</td>
+        </tr><tr>
+          <td class="org">CACOBATPH</td>
+          <td>52 340,50</td>
+          <td>—</td>
+          <td>0,00</td>
+          <td>12,21 %</td>
+          <td>6 390,80</td>
+        </tr><tr>
+          <td class="org">INTEMPÉRIES SAL.</td>
+          <td>52 340,50</td>
+          <td>0,375 %</td>
+          <td>196,28</td>
+          <td>—</td>
+          <td>0,00</td>
+        </tr><tr>
+          <td class="org">INTEMPÉRIES PAT.</td>
+          <td>52 340,50</td>
+          <td>—</td>
+          <td>0,00</td>
+          <td>0,375 %</td>
+          <td>196,28</td>
+        </tr><tr>
+          <td class="org">IRG — Barème 2026</td>
+          <td>47 629,85</td>
+          <td>Barème</td>
+          <td>4 210,00</td>
+          <td></td>
+          <td>0,00</td>
+        </tr>
+        <tr class="tot">
+          <td class="org">TOTAL</td>
+          <td>—</td>
+          <td></td>
+          <td>4 906,93</td>
+          <td>25,50 %</td>
+          <td>20 195,61</td>
+        </tr>
+        <tr class="tot">
+          <td class="charge" colspan="5">TOTAL DES CHARGES À PAYER (HORS NET : PART SAL. + PART PAT.)</td>
+          <td>25 102,54</td>
+        </tr>
+      </tbody>
+    </table>
     <table class="g treso">
       <thead>
         <tr><th class="caption" colspan="4">SUIVI TRÉSORERIE &amp; COMPTE COURANT</th></tr>
         <tr>
-          <th>Solde antérieur</th>
-          <th>Net dû du mois</th>
-          <th>Virement versé</th>
-          <th>Reste dû salarié (421)</th>
+          <th>SOLDE ANTÉRIEUR</th>
+          <th>NET DU MOIS</th>
+          <th>VIREMENT BANCAIRE</th>
+          <th>SOLDE 421</th>
         </tr>
       </thead>
       <tbody><tr>
@@ -224,58 +256,46 @@
       <thead>
         <tr><th class="caption" colspan="4">COMPTEUR CONGÉ ANNUEL</th></tr>
         <tr>
-          <th>Acquis CA ce mois</th>
-          <th>Acquis Congé Sud (+10 j/an)</th>
-          <th>Pris ce mois</th>
-          <th>Solde CA cumulé</th>
+          <th>SOLDE ANTÉRIEUR</th>
+          <th>ACQUIS MOIS</th>
+          <th>PRIS</th>
+          <th>SOLDE FIN DE MOIS</th>
         </tr>
       </thead>
       <tbody><tr>
-        <td>+2,50 j</td>
-        <td>+0,83 j</td>
+        <td>26,64 j</td>
+        <td>+2,50 j / +0,83 j Sud</td>
         <td>3,00 j</td>
         <td>26,97 j</td>
       </tr></tbody>
     </table>
-    <table class="g cot">
-      <thead>
-        <tr><th class="caption" colspan="9">COTISATIONS SOCIALES &amp; IMPÔT</th></tr>
+    <table class="pay">
+      <tbody>
         <tr>
-          <th>Base cotis.</th>
-          <th>Cotis. sal. 9,0%</th>
-          <th>CNAS pat. 25,0%</th>
-          <th>FNPOS 0,5%</th>
-          <th>Congés P 12,21%</th>
-          <th>Intemp. Sal 0,375%</th>
-          <th>Intemp. Pat 0,375%</th>
-          <th>Base IRG</th>
-          <th>IRG</th>
+          <td class="lbl">Paiement :</td>
+          <td class="val">Virement</td>
+          <td class="lbl">Le :</td>
+          <td class="val">30/09/2026</td>
         </tr>
-      </thead>
-      <tbody><tr>
-        <td>52 340,50</td>
-        <td>4 710,65</td>
-        <td>13 346,83</td>
-        <td>261,70</td>
-        <td>6 390,80</td>
-        <td>196,28</td>
-        <td>196,28</td>
-        <td>47 629,85</td>
-        <td>4 210,00</td>
-      </tr></tbody>
+        <tr>
+          <td class="lbl">C.C.P N° :</td>
+          <td class="val">0012345678</td>
+          <td class="lbl">Clé :</td>
+          <td class="val">67</td>
+        </tr>
+      </tbody>
     </table>
-    <div class="pay">
-      <span>Mode de paiement : Virement</span>
-      <span>C.C.P / Compte N° : 0012345678</span>
-      <span>Clé : 67</span>
-      <span>Le : 30/09/2026</span>
-    </div>
     <div class="auth">
       <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2021%2021%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20d%3D%22M0%200h1v1h-1zM1%200h1v1h-1zM2%200h1v1h-1zM3%200h1v1h-1zM4%200h1v1h-1zM5%200h1v1h-1zM6%200h1v1h-1zM8%200h1v1h-1zM9%200h1v1h-1zM11%200h1v1h-1zM14%200h1v1h-1zM15%200h1v1h-1zM16%200h1v1h-1zM17%200h1v1h-1zM18%200h1v1h-1zM19%200h1v1h-1zM20%200h1v1h-1zM0%201h1v1h-1zM6%201h1v1h-1zM9%201h1v1h-1zM12%201h1v1h-1zM14%201h1v1h-1zM20%201h1v1h-1zM0%202h1v1h-1zM2%202h1v1h-1zM3%202h1v1h-1zM4%202h1v1h-1zM6%202h1v1h-1zM8%202h1v1h-1zM9%202h1v1h-1zM10%202h1v1h-1zM14%202h1v1h-1zM16%202h1v1h-1zM17%202h1v1h-1zM18%202h1v1h-1zM20%202h1v1h-1zM0%203h1v1h-1zM2%203h1v1h-1zM3%203h1v1h-1zM4%203h1v1h-1zM6%203h1v1h-1zM9%203h1v1h-1zM10%203h1v1h-1zM12%203h1v1h-1zM14%203h1v1h-1zM16%203h1v1h-1zM17%203h1v1h-1zM18%203h1v1h-1zM20%203h1v1h-1zM0%204h1v1h-1zM2%204h1v1h-1zM3%204h1v1h-1zM4%204h1v1h-1zM6%204h1v1h-1zM9%204h1v1h-1zM10%204h1v1h-1zM11%204h1v1h-1zM12%204h1v1h-1zM14%204h1v1h-1zM16%204h1v1h-1zM17%204h1v1h-1zM18%204h1v1h-1zM20%204h1v1h-1zM0%205h1v1h-1zM6%205h1v1h-1zM9%205h1v1h-1zM10%205h1v1h-1zM11%205h1v1h-1zM14%205h1v1h-1zM20%205h1v1h-1zM0%206h1v1h-1zM1%206h1v1h-1zM2%206h1v1h-1zM3%206h1v1h-1zM4%206h1v1h-1zM5%206h1v1h-1zM6%206h1v1h-1zM8%206h1v1h-1zM10%206h1v1h-1zM12%206h1v1h-1zM14%206h1v1h-1zM15%206h1v1h-1zM16%206h1v1h-1zM17%206h1v1h-1zM18%206h1v1h-1zM19%206h1v1h-1zM20%206h1v1h-1zM8%207h1v1h-1zM9%207h1v1h-1zM11%207h1v1h-1zM12%207h1v1h-1zM0%208h1v1h-1zM2%208h1v1h-1zM5%208h1v1h-1zM6%208h1v1h-1zM10%208h1v1h-1zM13%208h1v1h-1zM14%208h1v1h-1zM18%208h1v1h-1zM20%208h1v1h-1zM5%209h1v1h-1zM9%209h1v1h-1zM10%209h1v1h-1zM11%209h1v1h-1zM12%209h1v1h-1zM13%209h1v1h-1zM14%209h1v1h-1zM15%209h1v1h-1zM17%209h1v1h-1zM20%209h1v1h-1zM0%2010h1v1h-1zM1%2010h1v1h-1zM2%2010h1v1h-1zM3%2010h1v1h-1zM5%2010h1v1h-1zM6%2010h1v1h-1zM8%2010h1v1h-1zM9%2010h1v1h-1zM10%2010h1v1h-1zM12%2010h1v1h-1zM13%2010h1v1h-1zM14%2010h1v1h-1zM16%2010h1v1h-1zM17%2010h1v1h-1zM20%2010h1v1h-1zM0%2011h1v1h-1zM2%2011h1v1h-1zM4%2011h1v1h-1zM5%2011h1v1h-1zM9%2011h1v1h-1zM10%2011h1v1h-1zM11%2011h1v1h-1zM12%2011h1v1h-1zM18%2011h1v1h-1zM20%2011h1v1h-1zM1%2012h1v1h-1zM4%2012h1v1h-1zM5%2012h1v1h-1zM6%2012h1v1h-1zM7%2012h1v1h-1zM10%2012h1v1h-1zM12%2012h1v1h-1zM15%2012h1v1h-1zM18%2012h1v1h-1zM20%2012h1v1h-1zM9%2013h1v1h-1zM10%2013h1v1h-1zM12%2013h1v1h-1zM14%2013h1v1h-1zM18%2013h1v1h-1zM20%2013h1v1h-1zM0%2014h1v1h-1zM1%2014h1v1h-1zM2%2014h1v1h-1zM3%2014h1v1h-1zM4%2014h1v1h-1zM5%2014h1v1h-1zM6%2014h1v1h-1zM11%2014h1v1h-1zM14%2014h1v1h-1zM16%2014h1v1h-1zM18%2014h1v1h-1zM0%2015h1v1h-1zM6%2015h1v1h-1zM8%2015h1v1h-1zM11%2015h1v1h-1zM12%2015h1v1h-1zM14%2015h1v1h-1zM16%2015h1v1h-1zM17%2015h1v1h-1zM18%2015h1v1h-1zM19%2015h1v1h-1zM20%2015h1v1h-1zM0%2016h1v1h-1zM2%2016h1v1h-1zM3%2016h1v1h-1zM4%2016h1v1h-1zM6%2016h1v1h-1zM9%2016h1v1h-1zM14%2016h1v1h-1zM17%2016h1v1h-1zM0%2017h1v1h-1zM2%2017h1v1h-1zM3%2017h1v1h-1zM4%2017h1v1h-1zM6%2017h1v1h-1zM9%2017h1v1h-1zM10%2017h1v1h-1zM11%2017h1v1h-1zM12%2017h1v1h-1zM13%2017h1v1h-1zM14%2017h1v1h-1zM16%2017h1v1h-1zM18%2017h1v1h-1zM20%2017h1v1h-1zM0%2018h1v1h-1zM2%2018h1v1h-1zM3%2018h1v1h-1zM4%2018h1v1h-1zM6%2018h1v1h-1zM8%2018h1v1h-1zM9%2018h1v1h-1zM13%2018h1v1h-1zM16%2018h1v1h-1zM18%2018h1v1h-1zM19%2018h1v1h-1zM20%2018h1v1h-1zM0%2019h1v1h-1zM6%2019h1v1h-1zM10%2019h1v1h-1zM12%2019h1v1h-1zM14%2019h1v1h-1zM15%2019h1v1h-1zM18%2019h1v1h-1zM20%2019h1v1h-1zM0%2020h1v1h-1zM1%2020h1v1h-1zM2%2020h1v1h-1zM3%2020h1v1h-1zM4%2020h1v1h-1zM5%2020h1v1h-1zM6%2020h1v1h-1zM8%2020h1v1h-1zM12%2020h1v1h-1zM13%2020h1v1h-1zM15%2020h1v1h-1zM16%2020h1v1h-1zM18%2020h1v1h-1zM19%2020h1v1h-1zM20%2020h1v1h-1z%22%2F%3E%3C%2Fsvg%3E" alt="">
       <div>
-        <p>Authentification électronique — Document généré par le système ERP</p>
-        <p>Réf. : BP-2026-09-0042 &nbsp;|&nbsp; Par : Service RH / Paie</p>
-        
+        <p>Empreinte de vérification (SHA-256) :</p>
+        <p class="hash">3a0c7f7091f99d1c3e347417d19892ff3cdef68a1bbac9b007d5ad660a5b63a1</p>
+        <p>Document généré par système ERP — À conserver sans limitation de durée.</p>
+      </div>
+      <div class="side">
+        <p>RÉF. ERP : BP-2026-09-0042</p>
+        <p>MATRICULE : 0042</p>
+        <p>EXERCICE 2026</p>
       </div>
     </div>
   </div></div></body>

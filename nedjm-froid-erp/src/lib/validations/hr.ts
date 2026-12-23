@@ -691,6 +691,7 @@ const bulletinIdentityLineSchema = z.object({
 });
 
 export const hrBulletinSettingsSchema = z.object({
+  bulletin_model: z.enum(["nouveau", "avant_17_decembre"]).default("nouveau"),
   title: z.string().trim().min(1).max(80),
   matricule_label: z.string().trim().min(1).max(40),
   period_label: z.string().trim().min(1).max(40),

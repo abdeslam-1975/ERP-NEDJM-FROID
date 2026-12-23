@@ -15,6 +15,7 @@ export default async function BulletinSettingsPage() {
         <BulletinSettingsManager
           initial={bulletin.bulletin}
           template={bulletin.template}
+          templates={bulletin.templates}
           ficheLetterheadUrl={(fiche.ok ? fiche.data.letterhead_url : null) ?? ""}
           legalRates={bulletin.legalRates}
         />
