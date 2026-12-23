@@ -501,20 +501,7 @@ export function SalaryRubricsManager({
 
   return (
     <div className="space-y-5">
-      <RhPageHeader
-        title={bi("Rubriques de salaire", "بنود الأجر")}
-        description={
-          <>
-            SUPER_ADMIN définit si la rubrique s&apos;applique au contrat, au chantier ou à
-            l&apos;employé, puis gère le dictionnaire et les valeurs (ajout, modification,
-            suppression).
-            <span className="mt-1 block" dir="rtl">
-              يحدد المشرف إن كان البند يُطبَّق على العقد أو الورشة أو العامل، ثم يضبط القاموس والقيم
-              إضافةً وتعديلاً وحذفاً.
-            </span>
-          </>
-        }
-      />
+      <RhPageHeader title={bi("Rubriques de salaire", "بنود الأجر")} />
       {!canEdit && !canValues ? (
         <RhAlert tone="warning">{bi("Consultation uniquement.", "العرض فقط.")}</RhAlert>
       ) : !canEdit ? (
