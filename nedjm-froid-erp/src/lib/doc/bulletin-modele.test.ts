@@ -88,24 +88,25 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(printed).not.toContain("8 241.76");
   });
 
-  it("prints only the movement columns that have a day count", () => {
+  it("always prints the four movement columns and adds the others only when they have days", () => {
     const doc = new DOMParser().parseFromString(printed, "text/html");
     const table = doc.querySelector("table.mv");
     expect(table?.querySelector("thead")?.textContent).toContain("MOUVEMENTS DU MOIS");
-    expect(table?.querySelector("th.caption")?.getAttribute("colspan")).toBe("5");
+    expect(table?.querySelector("th.caption")?.getAttribute("colspan")).toBe("7");
     const heads = [...(table?.querySelectorAll("thead tr:last-child th") ?? [])].map((th) => th.textContent?.trim());
     const cells = [...(table?.querySelectorAll("tbody td") ?? [])].map((td) => td.textContent?.trim());
     expect(heads).toEqual([
-      "Travaillés",
-      'Congés de Récupération "CRP"',
+      "JOURS PRÉSENCE SITE",
+      "JOURS CRP",
+      "ROTATIONS (A/R)",
+      "JOURS DU MOIS",
       "WeekEnd et Fériés du Mois",
       "Congés Annuel",
       "Congés Maladie",
     ]);
-    expect(cells).toEqual(["20 j", "2 j", "4 j", "3 j", "1 j"]);
+    expect(cells).toEqual(["20 j", "2 j", "0 A/R", "30 j", "4 j", "3 j", "1 j"]);
     expect(printed).not.toContain("Congé Sans Solde");
     expect(printed).not.toContain("Absences pour Décé");
-    expect(printed).not.toContain("JOURS DU MOIS");
     const january = slipToBulletin(
       { ...slip, period_month: 1, days_worked: 28, days_by_code: { P: 28, CRP: 3 } },
       DEFAULT_BULLETIN_SETTINGS,
@@ -113,10 +114,20 @@ describe("official payslip template (modèle fiche de paie)", () => {
     );
     const januaryTable = new DOMParser().parseFromString(renderBulletinHtml(tpl, [january], ""), "text/html").querySelector("table.mv");
     expect([...(januaryTable?.querySelectorAll("thead tr:last-child th") ?? [])].map((th) => th.textContent?.trim())).toEqual([
-      "Travaillés",
-      'Congés de Récupération "CRP"',
+      "JOURS PRÉSENCE SITE",
+      "JOURS CRP",
+      "ROTATIONS (A/R)",
+      "JOURS DU MOIS",
     ]);
-    expect([...(januaryTable?.querySelectorAll("tbody td") ?? [])].map((td) => td.textContent?.trim())).toEqual(["28 j", "3 j"]);
+    expect([...(januaryTable?.querySelectorAll("tbody td") ?? [])].map((td) => td.textContent?.trim())).toEqual(["28 j", "3 j", "0 A/R", "31 j"]);
+    const zeroCrp = slipToBulletin(
+      { ...slip, days_by_code: { P: 22 } },
+      DEFAULT_BULLETIN_SETTINGS,
+      rates,
+    );
+    const zeroTable = new DOMParser().parseFromString(renderBulletinHtml(tpl, [zeroCrp], ""), "text/html").querySelector("table.mv");
+    expect([...(zeroTable?.querySelectorAll("thead tr:last-child th") ?? [])].map((th) => th.textContent?.trim())).toContain("JOURS CRP");
+    expect([...(zeroTable?.querySelectorAll("tbody td") ?? [])].map((td) => td.textContent?.trim())[1]).toBe("0 j");
     expect(printed).not.toContain("RÉCAPITULATIF DES CHARGES");
   });
 

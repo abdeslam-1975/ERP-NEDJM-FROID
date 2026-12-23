@@ -102,8 +102,8 @@ export type BulletinModel = {
   jours_crp: string;
   rotations_text: string;
   jours_mois: string;
-  /** Movement columns printed only when the month has a positive day count. */
-  mouvements: { label: string; days: number }[];
+  /** Four fixed movement columns, then the other movement types that have days. */
+  mouvements: { label: string; value: string }[];
   mv_cols: number;
   cotisations: BulletinCotisationRow[];
   cot_part_sal: string;
@@ -934,6 +934,12 @@ export function slipToBulletin(
     matricule: slip.matricule,
     account_no: reviewOnly ? "" : (slip.account_no ?? ""),
   };
+  const mouvements = movementColumns(counts, {
+    presence: dayCell(counts.TRAVAILLES ?? slip.days_worked),
+    crp: dayCell(counts.CRP ?? crpDays),
+    rotations: `${formatRotation(releveQty)} A/R`,
+    month: dayCell(daysInMonth(slip.period_year, slip.period_month)),
+  });
   return {
     values,
     matricule: slip.matricule,
@@ -973,8 +979,8 @@ export function slipToBulletin(
     jours_crp: dayCell(counts.CRP ?? crpDays),
     rotations_text: `${formatRotation(releveQty)} A/R`,
     jours_mois: dayCell(daysInMonth(slip.period_year, slip.period_month)),
-    mouvements: movementColumns(counts),
-    mv_cols: Math.max(1, movementColumns(counts).length),
+    mouvements,
+    mv_cols: mouvements.length,
     cotisations,
     cot_part_sal: moneyCell(chargesSalariales),
     cot_taux_pat: pctCell(rates.pat_pct),
@@ -1015,8 +1021,6 @@ export function slipToBulletin(
 }
 
 const MOVEMENT_COLUMNS = [
-  { label: "Travaillés", key: "TRAVAILLES" },
-  { label: 'Congés de Récupération "CRP"', key: "CRP" },
   { label: "WeekEnd et Fériés du Mois", key: "REPOS" },
   { label: "Congés Annuel", key: "CA" },
   { label: "Absense autorisée payée", key: "AOP" },
@@ -1027,10 +1031,21 @@ const MOVEMENT_COLUMNS = [
   { label: "Absences pour Décé", key: "DC" },
 ] as const;
 
-function movementColumns(counts: Record<string, number>) {
-  return MOVEMENT_COLUMNS
+function movementColumns(
+  counts: Record<string, number>,
+  fixed: { presence: string; crp: string; rotations: string; month: string },
+) {
+  const always = [
+    { label: "JOURS PRÉSENCE SITE", value: fixed.presence },
+    { label: "JOURS CRP", value: fixed.crp },
+    { label: "ROTATIONS (A/R)", value: fixed.rotations },
+    { label: "JOURS DU MOIS", value: fixed.month },
+  ];
+  const extra = MOVEMENT_COLUMNS
     .map((col) => ({ label: col.label, days: counts[col.key] ?? 0 }))
-    .filter((col) => col.days > 0);
+    .filter((col) => col.days > 0)
+    .map((col) => ({ label: col.label, value: dayCell(col.days) }));
+  return [...always, ...extra];
 }
 
 const PRINTED_MOVEMENTS = ["TRAVAILLES", "CRP", "REPOS", "CA", "AOP", "CM", "AN", "CSS"] as const;
