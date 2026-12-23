@@ -84,10 +84,7 @@ export function SalaryRubricsManager({
   const sorted = useMemo(() => sortBySalaryClass(rows), [rows]);
 
   const rubriqueColumns = [
-    rubriqueCol.accessor("category", {
-      header: bi("Classe", "الصنف"),
-      meta: { className: "salary-rubric-classe", headerClassName: "salary-rubric-classe" },
-    }),
+    rubriqueCol.accessor("category", { header: bi("Classe", "الصنف") }),
     rubriqueCol.accessor("code", { header: "Code", meta: { className: "font-mono text-xs" } }),
     rubriqueCol.accessor("label_fr", { header: "FR" }),
     rubriqueCol.accessor("label_ar", { header: "AR", cell: (i) => <span dir="rtl">{i.getValue()}</span> }),
