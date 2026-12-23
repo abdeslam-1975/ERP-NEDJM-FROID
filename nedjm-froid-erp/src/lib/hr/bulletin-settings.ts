@@ -12,12 +12,27 @@ export type BulletinLegalRates = {
 
 export const BULLETIN_SETTINGS_ID = "00000000-0000-0000-0000-000000000002";
 
+/** Printed payslip. `nouveau` is the adopted model; `avant_17_decembre` is the model approved before 17 December. */
+export const BULLETIN_MODELS = ["nouveau", "avant_17_decembre"] as const;
+export type BulletinModelId = (typeof BULLETIN_MODELS)[number];
+
+/** Stable note of the preserved pre-17-December template. It is not the latest printed model. */
+export const BULLETIN_AVANT_17_NOTE = "نموذج كشف الأجر المعتمد قبل 17 ديسمبر 2026";
+
+/** Marker kept in that template so zero CACOBATPH columns still print, as they did before 17 December. */
+export const BULLETIN_AVANT_17_MARKER = "bulletin-model:avant-17-decembre";
+
+export function isBulletinAvant17(note: string | null | undefined) {
+  return note === BULLETIN_AVANT_17_NOTE;
+}
+
 export type BulletinIdentityLine = {
   label: string;
   field: string;
 };
 
 export type HrBulletinSettings = {
+  bulletin_model: BulletinModelId;
   title: string;
   matricule_label: string;
   period_label: string;
@@ -114,6 +129,7 @@ export const BULLETIN_VALUE_FIELDS = [
 ];
 
 export const DEFAULT_BULLETIN_SETTINGS: HrBulletinSettings = {
+  bulletin_model: "nouveau",
   title: "BULLETIN DE PAIE",
   matricule_label: "Matricule :",
   period_label: "Période :",
@@ -251,6 +267,7 @@ export function parseBulletinLayout(raw: unknown): HrBulletinSettings {
     return typeof v === "string" ? v.trim() : d[key];
   };
   return {
+    bulletin_model: row.bulletin_model === "avant_17_decembre" ? "avant_17_decembre" : "nouveau",
     title: text("title"),
     matricule_label: text("matricule_label"),
     period_label: text("period_label"),

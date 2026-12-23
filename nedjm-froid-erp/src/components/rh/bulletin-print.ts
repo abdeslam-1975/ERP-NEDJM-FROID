@@ -1,4 +1,5 @@
 import {
+  BULLETIN_AVANT_17_MARKER,
   DEFAULT_BULLETIN_SETTINGS,
   resolveBulletinLetterhead,
   type BulletinLegalRates,
@@ -1201,7 +1202,10 @@ const REVIEW_BANNER =
   '<div style="margin:8px 16px;padding:6px 10px;border:2px solid #9a3412;color:#9a3412;font:700 13px Arial,sans-serif;text-align:center;">للمراجعة فقط — غير قابل للصرف · Revue uniquement, ce mois n\'est pas payé</div>';
 
 export function renderBulletinHtml(template: string, models: BulletinModel[], origin = "") {
-  const html = renderTemplate(hideZeroCacobatphColumns(template), bulletinDocData(models, origin));
+  const source = template.includes(BULLETIN_AVANT_17_MARKER)
+    ? template
+    : hideZeroCacobatphColumns(template);
+  const html = renderTemplate(source, bulletinDocData(models, origin));
   if (!models.length || !models.every((m) => m.review_only)) return html;
   return html.replace(/<body([^>]*)>/i, `<body$1>${REVIEW_BANNER}`);
 }

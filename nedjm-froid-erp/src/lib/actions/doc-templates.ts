@@ -6,6 +6,7 @@ import { sanitizeTemplate } from "@/lib/doc/engine";
 import { loadApprovedTemplates, loadPrintKit, type PrintKit } from "@/lib/doc/print-kit";
 import { isCustomDocType } from "@/lib/doc/custom-docs";
 import { isDocType, type DocTypeId } from "@/lib/doc/registry";
+import { isBulletinAvant17 } from "@/lib/hr/bulletin-settings";
 
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -62,12 +63,13 @@ export type DocTemplateSummary = { version: number | null; approved_at: string |
 /** Approved version and pending draft of every template, for the documents settings cards. */
 export async function listDocTemplateSummaries(): Promise<ActionResult<Record<string, DocTemplateSummary>>> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("doc_templates").select("doc_type, status, version, approved_at");
+  const { data, error } = await supabase.from("doc_templates").select("doc_type, status, version, approved_at, note");
   if (error) return { ok: false, error: error.message };
   const out: Record<string, DocTemplateSummary> = {};
-  for (const row of (data ?? []) as { doc_type: string; status: string; version: number | null; approved_at: string | null }[]) {
+  for (const row of (data ?? []) as { doc_type: string; status: string; version: number | null; approved_at: string | null; note: string | null }[]) {
     const s = (out[row.doc_type] ??= { version: null, approved_at: null, has_draft: false });
     if (row.status === "draft") s.has_draft = true;
+    else if (row.doc_type === "bulletin_paie" && isBulletinAvant17(row.note)) continue;
     else if ((row.version ?? 0) > (s.version ?? 0)) {
       s.version = row.version;
       s.approved_at = row.approved_at;
@@ -90,7 +92,7 @@ export async function getDocTemplateState(docType: string): Promise<ActionResult
   ]);
   if (rows.error) return { ok: false, error: rows.error.message };
   const list = (rows.data ?? []) as DocTemplateRow[];
-  const history = list.filter((r) => r.status === "approved");
+  const history = list.filter((r) => r.status === "approved" && !(docType === "bulletin_paie" && isBulletinAvant17(r.note)));
   return {
     ok: true,
     data: {

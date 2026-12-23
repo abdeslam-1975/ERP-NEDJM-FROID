@@ -72,11 +72,13 @@ function printHtml(html: string) {
 export function BulletinSettingsManager({
   initial,
   template,
+  templates,
   ficheLetterheadUrl = "",
   legalRates = { ss_pct: null, pat_pct: null, caco_pct: null, intemp_sal_pct: null, intemp_pat_pct: null },
 }: {
   initial: HrBulletinSettings;
   template: string;
+  templates?: { nouveau: string; avant: string };
   ficheLetterheadUrl?: string;
   legalRates?: BulletinLegalRates;
 }) {
@@ -104,6 +106,37 @@ export function BulletinSettingsManager({
       />
       {error ? <RhAlert tone="danger">{error}</RhAlert> : null}
       {info && !error ? <RhAlert tone="success">{info}</RhAlert> : null}
+
+      <RhPanel>
+        <RhSectionTitle>{bi("Modèle imprimé", "النموذج المطبوع")}</RhSectionTitle>
+        <p className="mb-3 text-sm text-foreground/60">
+          {bi(
+            "Le bulletin imprimé suit le modèle choisi. Enregistrez pour l’appliquer à la paie.",
+            "الكشف المطبوع يتبع النموذج المختار. احفظ لتطبيقه على الأجور.",
+          )}
+        </p>
+        <div className="grid gap-2">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="bulletin_model"
+              checked={form.bulletin_model === "nouveau"}
+              onChange={() => set("bulletin_model", "nouveau")}
+            />
+            {bi("Nouveau modèle", "النموذج الجديد")}
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="bulletin_model"
+              checked={form.bulletin_model === "avant_17_decembre"}
+              onChange={() => set("bulletin_model", "avant_17_decembre")}
+              disabled={!templates?.avant}
+            />
+            {bi("Modèle avant le 17 décembre", "نموذج ما قبل 17 ديسمبر")}
+          </label>
+        </div>
+      </RhPanel>
 
       <RhPanel className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -328,7 +361,7 @@ export function BulletinSettingsManager({
           onClick={() =>
             printHtml(
               renderBulletinHtml(
-                template,
+                form.bulletin_model === "avant_17_decembre" ? (templates?.avant || template) : (templates?.nouveau || template),
                 [
                 slipToBulletin(
                   {

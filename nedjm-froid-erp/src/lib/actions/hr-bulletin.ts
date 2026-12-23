@@ -7,11 +7,13 @@ import { getHrFicheSettings } from "@/lib/actions/hr-fiche";
 import { legalVarsAsOf } from "@/lib/hr/legal-vars-as-of";
 import { getApprovedDocTemplate } from "@/lib/actions/doc-templates";
 import {
+  BULLETIN_AVANT_17_NOTE,
   BULLETIN_SETTINGS_ID,
   bulletinRatesFromVars,
   DEFAULT_BULLETIN_SETTINGS,
   parseBulletinLayout,
   type BulletinLegalRates,
+  type BulletinModelId,
   type HrBulletinSettings,
 } from "@/lib/hr/bulletin-settings";
 
@@ -72,20 +74,61 @@ export async function getBulletinLegalRates(
   return { ok: true, data: bulletinRatesFromVars(vars, layout) };
 }
 
+async function loadBulletinAvant17(): Promise<ActionResult<string>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("doc_templates")
+    .select("html")
+    .eq("doc_type", "bulletin_paie")
+    .eq("status", "approved")
+    .eq("note", BULLETIN_AVANT_17_NOTE)
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) return { ok: false, error: error.message };
+  if (!data?.html) return { ok: false, error: "Modèle de bulletin antérieur au 17 décembre introuvable." };
+  return { ok: true, data: data.html as string };
+}
+
+async function loadBulletinTemplates() {
+  const [nouveau, avant] = await Promise.all([
+    getApprovedDocTemplate("bulletin_paie"),
+    loadBulletinAvant17(),
+  ]);
+  return {
+    nouveau: nouveau.ok ? nouveau.data : "",
+    avant: avant.ok ? avant.data : "",
+    nouveauError: nouveau.ok ? undefined : nouveau.error,
+    avantError: avant.ok ? undefined : avant.error,
+  };
+}
+
+function selectedBulletinTemplate(
+  model: BulletinModelId,
+  templates: { nouveau: string; avant: string; nouveauError?: string; avantError?: string },
+) {
+  if (model === "avant_17_decembre") {
+    return { html: templates.avant, error: templates.avantError };
+  }
+  return { html: templates.nouveau, error: templates.nouveauError };
+}
+
 export async function loadPayrollBulletinContext() {
-  const [bulletin, fiche, template] = await Promise.all([
+  const [bulletin, fiche, templates] = await Promise.all([
     getHrBulletinSettings(),
     getHrFicheSettings(),
-    getApprovedDocTemplate("bulletin_paie"),
+    loadBulletinTemplates(),
   ]);
   const layout = bulletin.ok ? { ...bulletin.data } : { ...DEFAULT_BULLETIN_SETTINGS };
   if (!layout.letterhead_url && fiche.ok && fiche.data.letterhead_url) {
     layout.letterhead_url = fiche.data.letterhead_url;
   }
+  const selected = selectedBulletinTemplate(layout.bulletin_model, templates);
   const rates = await getBulletinLegalRates(layout);
   return {
     bulletin: layout,
-    template: template.ok ? template.data : "",
+    template: selected.html,
+    templates: { nouveau: templates.nouveau, avant: templates.avant },
     legalRates: rates.ok
       ? rates.data
       : {
@@ -99,7 +142,7 @@ export async function loadPayrollBulletinContext() {
       (!bulletin.ok && bulletin.error) ||
       (!fiche.ok && fiche.error) ||
       (!rates.ok && rates.error) ||
-      (!template.ok && template.error) ||
+      selected.error ||
       undefined,
   };
 }
