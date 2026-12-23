@@ -88,18 +88,36 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(printed).not.toContain("8 241.76");
   });
 
-  it("prints the four movement cells of the replacement body", () => {
+  it("prints only the movement columns that have a day count", () => {
     const doc = new DOMParser().parseFromString(printed, "text/html");
     const table = doc.querySelector("table.mv");
     expect(table?.querySelector("thead")?.textContent).toContain("MOUVEMENTS DU MOIS");
-    expect(table?.querySelector("thead")?.textContent).toContain("JOURS PRÉSENCE SITE");
-    expect(table?.querySelector("thead")?.textContent).toContain("JOURS CRP");
-    expect(table?.querySelector("thead")?.textContent).toContain("ROTATIONS (A/R)");
-    expect(table?.querySelector("thead")?.textContent).toContain("JOURS DU MOIS");
+    expect(table?.querySelector("th.caption")?.getAttribute("colspan")).toBe("5");
+    const heads = [...(table?.querySelectorAll("thead tr:last-child th") ?? [])].map((th) => th.textContent?.trim());
     const cells = [...(table?.querySelectorAll("tbody td") ?? [])].map((td) => td.textContent?.trim());
-    expect(cells).toEqual(["20 j", "2 j", "0 A/R", "30 j"]);
+    expect(heads).toEqual([
+      "Travaillés",
+      'Congés de Récupération "CRP"',
+      "WeekEnd et Fériés du Mois",
+      "Congés Annuel",
+      "Congés Maladie",
+    ]);
+    expect(cells).toEqual(["20 j", "2 j", "4 j", "3 j", "1 j"]);
+    expect(printed).not.toContain("Congé Sans Solde");
+    expect(printed).not.toContain("Absences pour Décé");
+    expect(printed).not.toContain("JOURS DU MOIS");
+    const january = slipToBulletin(
+      { ...slip, period_month: 1, days_worked: 28, days_by_code: { P: 28, CRP: 3 } },
+      DEFAULT_BULLETIN_SETTINGS,
+      rates,
+    );
+    const januaryTable = new DOMParser().parseFromString(renderBulletinHtml(tpl, [january], ""), "text/html").querySelector("table.mv");
+    expect([...(januaryTable?.querySelectorAll("thead tr:last-child th") ?? [])].map((th) => th.textContent?.trim())).toEqual([
+      "Travaillés",
+      'Congés de Récupération "CRP"',
+    ]);
+    expect([...(januaryTable?.querySelectorAll("tbody td") ?? [])].map((td) => td.textContent?.trim())).toEqual(["28 j", "3 j"]);
     expect(printed).not.toContain("RÉCAPITULATIF DES CHARGES");
-    expect(printed).not.toContain("Week-end / fériés");
   });
 
   it("keeps the replacement section order and the letterhead colors", () => {

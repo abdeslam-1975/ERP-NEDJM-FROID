@@ -102,6 +102,9 @@ export type BulletinModel = {
   jours_crp: string;
   rotations_text: string;
   jours_mois: string;
+  /** Movement columns printed only when the month has a positive day count. */
+  mouvements: { label: string; days: number }[];
+  mv_cols: number;
   cotisations: BulletinCotisationRow[];
   cot_part_sal: string;
   cot_taux_pat: string;
@@ -970,6 +973,8 @@ export function slipToBulletin(
     jours_crp: dayCell(counts.CRP ?? crpDays),
     rotations_text: `${formatRotation(releveQty)} A/R`,
     jours_mois: dayCell(daysInMonth(slip.period_year, slip.period_month)),
+    mouvements: movementColumns(counts),
+    mv_cols: Math.max(1, movementColumns(counts).length),
     cotisations,
     cot_part_sal: moneyCell(chargesSalariales),
     cot_taux_pat: pctCell(rates.pat_pct),
@@ -1007,6 +1012,25 @@ export function slipToBulletin(
     compliance: slip.compliance ? { ...slip.compliance.labels } : null,
     irg: irgData({ ...slip, irg_base: irgBase }, irgScales),
   };
+}
+
+const MOVEMENT_COLUMNS = [
+  { label: "Travaillés", key: "TRAVAILLES" },
+  { label: 'Congés de Récupération "CRP"', key: "CRP" },
+  { label: "WeekEnd et Fériés du Mois", key: "REPOS" },
+  { label: "Congés Annuel", key: "CA" },
+  { label: "Absense autorisée payée", key: "AOP" },
+  { label: "Congés Maladie", key: "CM" },
+  { label: "Absense justifiée", key: "AJ" },
+  { label: "Congé Sans Solde", key: "CSS" },
+  { label: "Absence non Justifiées", key: "AN" },
+  { label: "Absences pour Décé", key: "DC" },
+] as const;
+
+function movementColumns(counts: Record<string, number>) {
+  return MOVEMENT_COLUMNS
+    .map((col) => ({ label: col.label, days: counts[col.key] ?? 0 }))
+    .filter((col) => col.days > 0);
 }
 
 const PRINTED_MOVEMENTS = ["TRAVAILLES", "CRP", "REPOS", "CA", "AOP", "CM", "AN", "CSS"] as const;
@@ -1084,6 +1108,8 @@ export function bulletinDocData(models: BulletinModel[], origin = "") {
         jours_crp: m.jours_crp,
         rotations_text: m.rotations_text,
         jours_mois: m.jours_mois,
+        mouvements: m.mouvements,
+        mv_cols: m.mv_cols,
         cotisations: m.cotisations,
         cot_part_sal: m.cot_part_sal,
         cot_taux_pat: m.cot_taux_pat,
