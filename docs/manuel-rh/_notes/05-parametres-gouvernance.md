@@ -89,7 +89,7 @@ Un onglet précis peut être ouvert directement par l'URL : `?tab=salary|legal|f
 ### A.2.0 Mise en page et droits
 
 - En-tête : titre « Rubriques de salaire », sans texte d'explication sous le titre.
-- Bandeau : hors SUPER_ADMIN, « Consultation uniquement. »
+- Hors SUPER_ADMIN, aucun bandeau : le tableau seul est affiché.
 - Le formulaire d'ajout / modification (panneau du haut) n'apparaît que pour le SUPER_ADMIN.
 - Pas de sous-onglets : le dictionnaire est affiché directement.
 - Droits (contrôlés côté serveur) :

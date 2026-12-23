@@ -149,7 +149,7 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 - « Contrôle des rubriques réservé à SUPER_ADMIN. » ou « Enregistrement refusé (droits). » : votre compte n'a pas le rôle SUPER_ADMIN.
 - Un code déjà utilisé est refusé : choisissez un autre code, ou modifiez la rubrique existante (fiche 6.3).
 - L'ordre d'affichage d'une rubrique créée à la main n'est pas réglable dans ce formulaire.
-- Si vous n'êtes pas SUPER_ADMIN, l'écran affiche « Consultation uniquement. » : le formulaire d'ajout n'apparaît pas, et vous pouvez seulement consulter le tableau.
+- Si vous n'êtes pas SUPER_ADMIN, le formulaire d'ajout n'apparaît pas : vous consultez seulement le tableau.
 
 **Voir aussi** — 6.3 Modifier, masquer ou supprimer une rubrique · 6.4 Choisir le mode de calcul et la classe
 

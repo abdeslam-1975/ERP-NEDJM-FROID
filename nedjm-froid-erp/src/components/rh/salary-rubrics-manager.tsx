@@ -206,9 +206,6 @@ export function SalaryRubricsManager({
   return (
     <div className="space-y-5">
       <RhPageHeader title={bi("Rubriques de salaire", "بنود الأجر")} />
-      {!canEdit ? (
-        <RhAlert tone="warning">{bi("Consultation uniquement.", "العرض فقط.")}</RhAlert>
-      ) : null}
       {error ? <RhAlert tone="danger">{error}</RhAlert> : null}
       {info && !error ? <RhAlert tone="success">{info}</RhAlert> : null}
 
