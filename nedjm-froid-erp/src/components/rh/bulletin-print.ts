@@ -47,6 +47,9 @@ export type BulletinLine = {
   taux_print: string;
 };
 
+/** Payslip line before the combined BASE / QTÉ and TAUX cells are filled. */
+type BulletinLineDraft = Omit<BulletinLine, "base_qte" | "taux_print">;
+
 export type BulletinCotisationRow = {
   organisme: string;
   assiette: string;
@@ -275,7 +278,7 @@ export function buildBulletinLines(input: {
     settings.irg_code,
     settings.intemp_code,
   ]);
-  const rows: BulletinLine[] = mergeSameWorkAndCrpLines(input.lines, daysInMonth(input.periodYear, input.periodMonth))
+  const rows: BulletinLineDraft[] = mergeSameWorkAndCrpLines(input.lines, daysInMonth(input.periodYear, input.periodMonth))
     .filter((line) => {
       if (!settings.hide_zero_lines) return true;
       if (keepCodes.has(mapBaseCode(line.code, settings))) return true;
@@ -384,7 +387,7 @@ export function buildBulletinLines(input: {
       nbr_text: "",
     });
   }
-  const extraRow = (extra: NonNullable<typeof input.extraEmployee>[number]): BulletinLine => ({
+  const extraRow = (extra: NonNullable<typeof input.extraEmployee>[number]): BulletinLineDraft => ({
     code: extra.code,
     label: extra.label.toUpperCase(),
     category: extra.group === "irg" ? PAYSLIP_IRG_SECTION : PAYSLIP_CNAS_SECTION,
@@ -401,7 +404,7 @@ export function buildBulletinLines(input: {
   const extras = (input.extraEmployee ?? []).filter((e) => e.amount > 0);
   for (const extra of extras.filter((e) => e.group !== "irg")) rows.push(extraRow(extra));
   const irgRow = statutory(settings.irg_code);
-  const irgLine: BulletinLine = {
+  const irgLine: BulletinLineDraft = {
     code: settings.irg_code,
     label: settings.irg_label,
     category: PAYSLIP_IRG_SECTION,
@@ -437,7 +440,7 @@ function qtyText(n: number) {
   return formatSpaced(n);
 }
 
-function baseQteCell(row: BulletinLine, baseCode: string) {
+function baseQteCell(row: BulletinLineDraft, baseCode: string) {
   if (row.nbr != null) {
     const qty = qtyText(row.nbr);
     if (/\bRELÈVE\b/.test(row.label)) return `${qty} rot.`;
@@ -448,7 +451,7 @@ function baseQteCell(row: BulletinLine, baseCode: string) {
   return "—";
 }
 
-function tauxPrintCell(row: BulletinLine) {
+function tauxPrintCell(row: BulletinLineDraft) {
   if (row.hideTaux || row.category === PAYSLIP_IRG_SECTION) return "Barème";
   if (row.rate != null) {
     if (row.rateSuffix.includes("%")) return pctCell(row.rate);
@@ -619,7 +622,7 @@ function sha256Hex(message: string) {
   return [h0, h1, h2, h3, h4, h5, h6, h7].map((n) => n.toString(16).padStart(8, "0")).join("");
 }
 
-function nbrCell(row: BulletinLine, baseCode: string) {
+function nbrCell(row: BulletinLineDraft, baseCode: string) {
   if (row.nbr == null) return "—";
   if (/\bRELÈVE\b/.test(row.label)) return `${formatBulletinNbr(row.nbr, false)} rot.`;
   return formatBulletinNbr(row.nbr, isDayNbr(row, baseCode));
