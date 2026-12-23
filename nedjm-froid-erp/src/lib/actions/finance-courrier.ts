@@ -17,7 +17,9 @@ import {
   type BanqueCourrierStatus,
 } from "@/lib/banque/courrier";
 import {
+  financeCourrierLocked,
   financeCourrierSaveError,
+  isFinanceCourrierScanFile,
   parseFinanceCourrierSource,
   type FinanceCourrierDirection,
   type FinanceCourrierSource,
@@ -63,6 +65,8 @@ export type FinanceCourrierDesk = {
   affectations: string[];
   tags: { direction: FinanceCourrierDirection; label: string }[];
   canWrite: boolean;
+  canDeleteBanque: boolean;
+  canDeleteVentes: boolean;
   today: string;
 };
 
@@ -84,19 +88,35 @@ function refresh() {
   revalidatePath("/ventes");
 }
 
-async function access(): Promise<{ read: boolean; write: boolean }> {
+async function access(): Promise<{
+  read: boolean;
+  write: boolean;
+  canDeleteBanque: boolean;
+  canDeleteVentes: boolean;
+}> {
   const supabase = await createClient();
-  const [fr, vr, fc, fu, vc, vu] = await Promise.all([
+  const [fr, vr, fc, fu, vc, vu, bankDelete, ventesDelete] = await Promise.all([
     supabase.rpc("fin_can_access", { p_action: "read", p_site_id: null }),
     supabase.rpc("sal_can", { p_action: "read" }),
     supabase.rpc("fin_can_access", { p_action: "create", p_site_id: null }),
     supabase.rpc("fin_can_access", { p_action: "update", p_site_id: null }),
     supabase.rpc("sal_can", { p_action: "create" }),
     supabase.rpc("sal_can", { p_action: "update" }),
+    supabase.rpc("fin_bank_can_delete"),
+    supabase.rpc("sal_can", { p_action: "delete" }),
   ]);
   const read = !!fr.data || !!vr.data;
   const write = !!fc.data || !!fu.data || !!vc.data || !!vu.data;
-  return { read, write };
+  return {
+    read,
+    write,
+    canDeleteBanque: !!bankDelete.data,
+    canDeleteVentes: !!ventesDelete.data,
+  };
+}
+
+function deleteDenied(source: FinanceCourrierSource, rights: { canDeleteBanque: boolean; canDeleteVentes: boolean }): boolean {
+  return source === "VENTES" ? !rights.canDeleteVentes : !rights.canDeleteBanque;
 }
 
 const SELECT =
@@ -207,6 +227,8 @@ export async function getFinanceCourrierDesk(): Promise<ActionResult<FinanceCour
         label: String(t.label),
       })),
       canWrite: rights.write,
+      canDeleteBanque: rights.canDeleteBanque,
+      canDeleteVentes: rights.canDeleteVentes,
       today: todayAlgiers(),
     },
   };
@@ -267,6 +289,9 @@ export async function saveFinanceCourrier(input: {
     if (!data) return fail("Correspondance introuvable.");
     existing = data as Record<string, unknown>;
     if (String(existing.direction) !== input.direction) return fail("Direction non modifiable.");
+    if (financeCourrierLocked(String(existing.status ?? ""))) {
+      return fail("Correspondance archivée : modification impossible.");
+    }
   }
 
   const scanUrl = (input.scan_url ?? (existing?.scan_url as string | null) ?? null)?.trim() || null;
@@ -297,6 +322,8 @@ export async function saveFinanceCourrier(input: {
       .maybeSingle();
     if (accErr) return fail(accErr);
     if (!acc && source === "BANQUE") return fail("Banque introuvable.");
+  } else if (finalize && source === "BANQUE") {
+    return fail("Banque obligatoire.");
   }
   if (clientId) {
     const { data: client, error: clientErr } = await supabase.from("ref_clients").select("id").eq("id", clientId).maybeSingle();
@@ -320,14 +347,14 @@ export async function saveFinanceCourrier(input: {
       if (noErr) return fail(noErr);
       refNo = String(nextNo);
     }
-    if (status !== "ARCHIVED") status = "RECEIVED";
+    status = "ARCHIVED";
   }
   if (!finalize && !existing) status = "DRAFT";
 
   const payload = {
     direction: input.direction,
     source,
-    account_id: source === "BANQUE" ? accountId : accountId,
+    account_id: source === "BANQUE" ? accountId : null,
     client_id: clientId,
     affectation,
     tag,
@@ -374,12 +401,15 @@ export async function attachFinanceCourrierSignedScan(input: {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("fin_bank_courriers")
-    .select("id, direction, ref_no")
+    .select("id, direction, ref_no, status")
     .eq("id", input.id)
     .maybeSingle();
   if (error) return fail(error);
   if (!data) return fail("Correspondance introuvable.");
-  if (data.direction !== "OUT") return fail("Le PDF signé concerne le départ.");
+  if (financeCourrierLocked(String(data.status ?? ""))) {
+    return fail("Correspondance archivée : modification impossible.");
+  }
+  if (data.direction !== "OUT") return fail("Le PDF ou le scan signé concerne le départ.");
   if (!data.ref_no) return fail("Enregistrez d'abord le départ pour lui attribuer un numéro.");
   const { error: upErr } = await supabase
     .from("fin_bank_courriers")
@@ -407,10 +437,11 @@ export async function archiveFinanceCourrier(id: string): Promise<ActionResult> 
   if (error) return fail(error);
   if (!data) return fail("Correspondance introuvable.");
   if (data.direction === "OUT" && !data.scan_url) {
-    return fail("Déposez d'abord le PDF signé avant d'archiver le départ.");
+    return fail("Déposez d'abord le PDF ou le scan signé avant d'archiver le départ.");
   }
   if (data.direction === "IN" && !data.scan_url) return fail("L'arrivée doit avoir un scan.");
   if (!data.ref_no) return fail("Enregistrez la correspondance avant de l'archiver.");
+  if (financeCourrierLocked(String(data.status ?? ""))) return fail("Correspondance déjà archivée.");
   const { error: upErr } = await supabase
     .from("fin_bank_courriers")
     .update({ status: "ARCHIVED", updated_at: new Date().toISOString() })
@@ -422,11 +453,23 @@ export async function archiveFinanceCourrier(id: string): Promise<ActionResult> 
 
 export async function deleteFinanceCourrier(id: string): Promise<ActionResult> {
   const rights = await access();
-  if (!rights.write) return fail("Permission refusée.");
+  if (!rights.read) return fail("Accès refusé.");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return fail("Correspondance invalide.");
   const supabase = await createClient();
-  const { error } = await supabase.from("fin_bank_courriers").delete().eq("id", id);
+  const { data, error } = await supabase
+    .from("fin_bank_courriers")
+    .select("id, source, status")
+    .eq("id", id)
+    .maybeSingle();
   if (error) return fail(error);
+  if (!data) return fail("Correspondance introuvable.");
+  if (financeCourrierLocked(String(data.status ?? ""))) {
+    return fail("Correspondance archivée : suppression impossible.");
+  }
+  const source = parseFinanceCourrierSource(data.source);
+  if (deleteDenied(source, rights)) return fail("Permission de suppression refusée.");
+  const { error: delErr } = await supabase.from("fin_bank_courriers").delete().eq("id", id);
+  if (delErr) return fail(delErr);
   refresh();
   return { ok: true, data: undefined };
 }
@@ -459,6 +502,7 @@ export async function prepareFinanceCourrierScanUpload(input: {
   if (!rights.write) return fail("Permission refusée.");
   if (!Number.isFinite(input.size) || input.size < 1) return fail("Fichier vide.");
   if (input.size > 8 * 1024 * 1024) return fail("Fichier trop volumineux (max 8 Mo).");
+  if (!isFinanceCourrierScanFile(input.file_name, input.mime)) return fail("PDF ou image uniquement.");
   const supabase = await createClient();
   const ext = guessExtFromMime(input.mime, input.file_name);
   const path = `courrier/scans/${crypto.randomUUID()}/scan.${ext}`;

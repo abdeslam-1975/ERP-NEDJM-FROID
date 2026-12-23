@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   addFinanceCourrierTag,
@@ -23,6 +23,9 @@ import {
   type BanqueCourrierLang,
 } from "@/lib/banque/courrier";
 import {
+  financeCourrierCanArchive,
+  financeCourrierCanDelete,
+  financeCourrierLocked,
   financeCourrierStatusLabel,
   matchesFinanceCourrier,
   type FinanceCourrierDirection,
@@ -79,6 +82,8 @@ export function FinanceCourrierDesk({
   const [form, setForm] = useState(() => emptyForm(initial?.today ?? "", initialSource || "BANQUE"));
   const [scanFile, setScanFile] = useState<File | null>(null);
   const [signedFile, setSignedFile] = useState<File | null>(null);
+  const signedTarget = useRef<FinanceCourrierRow | null>(null);
+  const signedInput = useRef<HTMLInputElement | null>(null);
   const [newTag, setNewTag] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(loadError ?? null);
@@ -157,6 +162,10 @@ export function FinanceCourrierDesk({
       setError("Permission refusée.");
       return;
     }
+    if (editing && financeCourrierLocked(editing.status)) {
+      setError("Correspondance archivée : modification impossible.");
+      return;
+    }
     startTransition(async () => {
       try {
         setError(null);
@@ -199,7 +208,7 @@ export function FinanceCourrierDesk({
               ? `Départ enregistré — ${result.data.ref_no}. Imprimez, puis déposez le PDF signé.`
               : "Brouillon de départ enregistré."
             : finalize
-              ? `Arrivée enregistrée — ${result.data.ref_no}.`
+              ? `Arrivée enregistrée et archivée — ${result.data.ref_no}.`
               : "Brouillon d'arrivée enregistré.",
         );
         resetForm();
@@ -210,14 +219,15 @@ export function FinanceCourrierDesk({
     });
   }
 
-  function uploadSigned(row: FinanceCourrierRow) {
-    if (!signedFile) {
-      setError("Choisissez le PDF signé.");
+  function uploadSigned(row: FinanceCourrierRow, file: File | null) {
+    if (!file) {
+      setError("Choisissez le PDF ou le scan signé.");
       return;
     }
     startTransition(async () => {
       try {
-        const uploaded = await uploadFinanceCourrierScan(signedFile);
+        setError(null);
+        const uploaded = await uploadFinanceCourrierScan(file);
         const res = await attachFinanceCourrierSignedScan({
           id: row.id,
           scan_url: uploaded.ref,
@@ -227,7 +237,7 @@ export function FinanceCourrierDesk({
           setError(res.error);
           return;
         }
-        setMessage("PDF signé déposé.");
+        setMessage("PDF ou scan signé déposé.");
         setSignedFile(null);
         await reload();
       } catch (e) {
@@ -238,6 +248,8 @@ export function FinanceCourrierDesk({
 
   const titles = form.lang === "ar" ? COURRIER_RECIPIENT_TITLES_AR : COURRIER_RECIPIENT_TITLES_FR;
   const formDir = langToDir(form.lang);
+  const locked = !!editing && financeCourrierLocked(editing.status);
+  const formDisabled = pending || !desk?.canWrite || locked;
 
   return (
     <div className="finance-courrier" dir="ltr">
@@ -327,12 +339,20 @@ export function FinanceCourrierDesk({
             save(true);
           }}
         >
-          <h2>{editing ? "Modifier" : direction === "OUT" ? "Nouveau départ" : "Nouvelle arrivée"}</h2>
+          <h2>
+            {editing
+              ? locked
+                ? "Consulter"
+                : "Modifier"
+              : direction === "OUT"
+                ? "Nouveau départ"
+                : "Nouvelle arrivée"}
+          </h2>
           <label>
             Source
             <select
               value={form.source}
-              disabled={pending || !desk?.canWrite}
+              disabled={formDisabled}
               onChange={(e) => setForm((f) => ({ ...f, source: e.target.value as FinanceCourrierSource }))}
             >
               <option value="BANQUE">Banque</option>
@@ -343,7 +363,7 @@ export function FinanceCourrierDesk({
             Langue
             <select
               value={form.lang}
-              disabled={pending || !desk?.canWrite}
+              disabled={formDisabled}
               onChange={(e) => {
                 const lang = e.target.value === "ar" ? "ar" : "fr";
                 const title = lang === "ar" ? COURRIER_RECIPIENT_TITLES_AR[0] : COURRIER_RECIPIENT_TITLES_FR[0];
@@ -359,16 +379,16 @@ export function FinanceCourrierDesk({
             <input
               type="date"
               value={form.doc_date}
-              disabled={pending || !desk?.canWrite}
+              disabled={formDisabled}
               onChange={(e) => setForm((f) => ({ ...f, doc_date: e.target.value }))}
             />
           </label>
           {form.source === "BANQUE" ? (
             <label>
-              Banque {direction === "OUT" ? "*" : ""}
+              Banque *
               <select
                 value={form.account_id}
-                disabled={pending || !desk?.canWrite}
+                disabled={formDisabled}
                 onChange={(e) => {
                   const accountId = e.target.value;
                   const acc = desk?.accounts.find((a) => a.id === accountId);
@@ -393,7 +413,7 @@ export function FinanceCourrierDesk({
             Client {form.source === "VENTES" ? "*" : ""}
             <select
               value={form.client_id}
-              disabled={pending || !desk?.canWrite}
+              disabled={formDisabled}
               onChange={(e) => {
                 const id = e.target.value;
                 const client = desk?.clients.find((c) => c.id === id);
@@ -417,7 +437,7 @@ export function FinanceCourrierDesk({
             <input
               list="fc-affectations-form"
               value={form.affectation}
-              disabled={pending || !desk?.canWrite}
+              disabled={formDisabled}
               onChange={(e) => setForm((f) => ({ ...f, affectation: e.target.value }))}
             />
             <datalist id="fc-affectations-form">
@@ -430,7 +450,7 @@ export function FinanceCourrierDesk({
             Tag {direction === "OUT" ? "départ" : "arrivée"}
             <select
               value={form.tag}
-              disabled={pending || !desk?.canWrite}
+              disabled={formDisabled}
               onChange={(e) => setForm((f) => ({ ...f, tag: e.target.value }))}
             >
               <option value="">—</option>
@@ -445,13 +465,13 @@ export function FinanceCourrierDesk({
             <input
               value={newTag}
               placeholder={direction === "OUT" ? "Nouveau tag départ" : "Nouveau tag arrivée"}
-              disabled={pending || !desk?.canWrite}
+              disabled={formDisabled}
               onChange={(e) => setNewTag(e.target.value)}
             />
             <button
               type="button"
               className="fc-btn-tag"
-              disabled={pending || !desk?.canWrite || !newTag.trim()}
+              disabled={formDisabled || !newTag.trim()}
               onClick={() =>
                 startTransition(async () => {
                   const res = await addFinanceCourrierTag({ direction, label: newTag });
@@ -473,7 +493,7 @@ export function FinanceCourrierDesk({
             <input
               id="fc-letter-subject"
               value={form.subject}
-              disabled={pending || !desk?.canWrite}
+              disabled={formDisabled}
               onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
             />
           </label>
@@ -483,7 +503,7 @@ export function FinanceCourrierDesk({
                 Lieu *
                 <input
                   value={form.place}
-                  disabled={pending || !desk?.canWrite}
+                  disabled={formDisabled}
                   onChange={(e) => setForm((f) => ({ ...f, place: e.target.value }))}
                 />
               </label>
@@ -491,7 +511,7 @@ export function FinanceCourrierDesk({
                 Destinataire *
                 <select
                   value={form.recipient_title}
-                  disabled={pending || !desk?.canWrite}
+                  disabled={formDisabled}
                   onChange={(e) =>
                     setForm((f) => ({
                       ...f,
@@ -511,7 +531,7 @@ export function FinanceCourrierDesk({
                 Organisme *
                 <input
                   value={form.recipient_org}
-                  disabled={pending || !desk?.canWrite}
+                  disabled={formDisabled}
                   onChange={(e) => setForm((f) => ({ ...f, recipient_org: e.target.value }))}
                 />
               </label>
@@ -519,7 +539,7 @@ export function FinanceCourrierDesk({
                 Ville *
                 <input
                   value={form.recipient_city}
-                  disabled={pending || !desk?.canWrite}
+                  disabled={formDisabled}
                   onChange={(e) => setForm((f) => ({ ...f, recipient_city: e.target.value }))}
                 />
               </label>
@@ -527,7 +547,7 @@ export function FinanceCourrierDesk({
                 Référence {form.source === "BANQUE" ? "*" : ""}
                 <input
                   value={form.account_ref}
-                  disabled={pending || !desk?.canWrite}
+                  disabled={formDisabled}
                   onChange={(e) => setForm((f) => ({ ...f, account_ref: e.target.value }))}
                 />
               </label>
@@ -535,7 +555,7 @@ export function FinanceCourrierDesk({
                 Formule
                 <input
                   value={form.salutation}
-                  disabled={pending || !desk?.canWrite}
+                  disabled={formDisabled}
                   onChange={(e) => setForm((f) => ({ ...f, salutation: e.target.value }))}
                 />
               </label>
@@ -544,23 +564,23 @@ export function FinanceCourrierDesk({
                 <textarea
                   rows={8}
                   value={form.body_text}
-                  disabled={pending || !desk?.canWrite}
+                  disabled={formDisabled}
                   onChange={(e) => setForm((f) => ({ ...f, body_text: e.target.value }))}
                 />
               </label>
-              <p className="fc-help">Après l’impression et la signature manuscrite, déposez le PDF signé sur la ligne du départ.</p>
+              <p className="fc-help">Après l’impression et la signature manuscrite, déposez le PDF ou le scan signé sur la ligne du départ.</p>
               {editing?.ref_no ? <p className="fc-help">N° {editing.ref_no}</p> : null}
-              {editing?.direction === "OUT" && editing.ref_no && desk?.canWrite ? (
+              {editing?.direction === "OUT" && editing.ref_no && desk?.canWrite && !locked ? (
                 <label>
-                  PDF signé
+                  PDF ou scan signé
                   <input
                     type="file"
                     accept="application/pdf,image/*"
                     disabled={pending}
                     onChange={(e) => setSignedFile(e.target.files?.[0] ?? null)}
                   />
-                  <button type="button" className="fc-btn-save" disabled={pending} onClick={() => uploadSigned(editing)}>
-                    Déposer le PDF signé
+                  <button type="button" className="fc-btn-save" disabled={pending} onClick={() => uploadSigned(editing, signedFile)}>
+                    Déposer le PDF ou le scan signé
                   </button>
                 </label>
               ) : null}
@@ -572,7 +592,7 @@ export function FinanceCourrierDesk({
                 <textarea
                   rows={4}
                   value={form.body_text}
-                  disabled={pending || !desk?.canWrite}
+                  disabled={formDisabled}
                   onChange={(e) => setForm((f) => ({ ...f, body_text: e.target.value }))}
                 />
               </label>
@@ -581,7 +601,7 @@ export function FinanceCourrierDesk({
                 <input
                   type="file"
                   accept="application/pdf,image/*"
-                  disabled={pending || !desk?.canWrite}
+                  disabled={formDisabled}
                   onChange={(e) => setScanFile(e.target.files?.[0] ?? null)}
                 />
               </label>
@@ -592,10 +612,10 @@ export function FinanceCourrierDesk({
             <button type="button" className="fc-btn-light" disabled={pending} onClick={() => resetForm()}>
               Nouveau
             </button>
-            <button type="button" className="fc-btn-navy" disabled={pending || !desk?.canWrite} onClick={() => save(false)}>
+            <button type="button" className="fc-btn-navy" disabled={formDisabled} onClick={() => save(false)}>
               Brouillon
             </button>
-            <button type="submit" className="primary" disabled={pending || !desk?.canWrite}>
+            <button type="submit" className="primary" disabled={formDisabled}>
               {direction === "OUT" ? "Enregistrer et numéroter" : "Enregistrer l'arrivée"}
             </button>
           </div>
@@ -605,6 +625,18 @@ export function FinanceCourrierDesk({
           <h2>
             Correspondance — {direction === "OUT" ? "archive départ" : "archive arrivée"} ({rows.length})
           </h2>
+          <input
+            ref={signedInput}
+            className="fc-hidden-file"
+            type="file"
+            accept="application/pdf,image/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0] ?? null;
+              const row = signedTarget.current;
+              e.target.value = "";
+              if (row) uploadSigned(row, file);
+            }}
+          />
           <div className="fc-table-wrap">
             <table>
               <thead>
@@ -638,8 +670,21 @@ export function FinanceCourrierDesk({
                       <td>{financeCourrierStatusLabel(row.status, row.direction, !!row.scan_url)}</td>
                       <td className="fc-row-actions">
                         <button type="button" className="fc-btn-open" disabled={pending} onClick={() => openEdit(row)}>
-                          Ouvrir
+                          {financeCourrierLocked(row.status) ? "Consulter" : "Ouvrir"}
                         </button>
+                        {desk?.canWrite && row.direction === "OUT" && row.ref_no && !financeCourrierLocked(row.status) ? (
+                          <button
+                            type="button"
+                            className="fc-btn-save"
+                            disabled={pending}
+                            onClick={() => {
+                              signedTarget.current = row;
+                              signedInput.current?.click();
+                            }}
+                          >
+                            PDF ou scan signé
+                          </button>
+                        ) : null}
                         {row.direction === "OUT" && row.ref_no ? (
                           <button
                             type="button"
@@ -683,10 +728,10 @@ export function FinanceCourrierDesk({
                               })
                             }
                           >
-                            {row.direction === "OUT" ? "PDF signé" : "Scan"}
+                            {row.direction === "OUT" ? "Voir" : "Scan"}
                           </button>
                         ) : null}
-                        {desk?.canWrite && row.status !== "ARCHIVED" && row.ref_no ? (
+                        {desk?.canWrite && financeCourrierCanArchive(row) ? (
                           <button
                             type="button"
                             className="fc-btn-archive"
@@ -706,7 +751,7 @@ export function FinanceCourrierDesk({
                             Archiver
                           </button>
                         ) : null}
-                        {desk?.canWrite ? (
+                        {desk && financeCourrierCanDelete(row, desk) ? (
                           <button
                             type="button"
                             className="fc-btn-delete"

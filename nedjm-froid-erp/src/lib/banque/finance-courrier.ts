@@ -74,7 +74,7 @@ export function financeCourrierSaveError(input: {
 }): string | null {
   if (!input.subject.trim()) return "Objet obligatoire.";
   if (!input.finalize) return null;
-  if (input.source === "BANQUE" && input.direction === "OUT" && !input.accountId) {
+  if (input.source === "BANQUE" && !input.accountId) {
     return "Banque obligatoire.";
   }
   if (input.source === "VENTES" && !input.clientId) return "Client obligatoire.";
@@ -88,4 +88,32 @@ export function financeCourrierSaveError(input: {
     if (!input.body.trim()) return "Texte obligatoire.";
   }
   return null;
+}
+
+export function financeCourrierLocked(status: string): boolean {
+  return status === "ARCHIVED";
+}
+
+export function financeCourrierCanArchive(row: {
+  direction: string;
+  status: string;
+  ref_no: string | null;
+  scan_url: string | null;
+}): boolean {
+  if (financeCourrierLocked(row.status) || !row.ref_no || !row.scan_url) return false;
+  return row.direction === "OUT" || row.direction === "IN";
+}
+
+export function financeCourrierCanDelete(
+  row: { source: string; status: string },
+  rights: { canDeleteBanque: boolean; canDeleteVentes: boolean },
+): boolean {
+  if (financeCourrierLocked(row.status)) return false;
+  return row.source === "VENTES" ? rights.canDeleteVentes : rights.canDeleteBanque;
+}
+
+export function isFinanceCourrierScanFile(name: string, mime: string): boolean {
+  const type = mime.trim().toLowerCase();
+  if (type === "application/pdf" || type.startsWith("image/")) return true;
+  return /\.(pdf|png|jpe?g|webp|gif|bmp|tiff?)$/i.test(name.trim());
 }

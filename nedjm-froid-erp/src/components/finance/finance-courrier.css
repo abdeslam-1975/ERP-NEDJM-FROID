@@ -169,10 +169,14 @@
   color: #fff;
 }
 .finance-courrier .fc-actions .primary,
-.finance-courrier .fc-btn-save {
+.finance-courrier .fc-btn-save,
+.finance-courrier .fc-row-actions .fc-btn-save {
   background: #16a34a;
   color: #fff;
   border: none;
+}
+.finance-courrier .fc-hidden-file {
+  display: none;
 }
 .finance-courrier .fc-btn-tag,
 .finance-courrier .fc-btn-scan {

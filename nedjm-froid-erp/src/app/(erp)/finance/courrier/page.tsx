@@ -16,7 +16,7 @@ export default async function FinanceCourrierPage({
   const result = await getFinanceCourrierDesk();
   return (
     <AppShell title="Correspondance">
-      <FinanceWorkTracker module="banque" />
+      <FinanceWorkTracker module={source === "VENTES" ? "ventes" : "banque"} />
       <FinanceCourrierDesk
         initial={result.ok ? result.data : null}
         loadError={result.ok ? undefined : result.error}
