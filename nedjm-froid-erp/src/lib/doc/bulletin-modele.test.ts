@@ -58,6 +58,8 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(printed).toContain("Clé :");
     expect(printed).toContain("67");
     expect(printed).toContain("Le :");
+    expect(tpl).toContain("table.pay { width: 100%;");
+    expect(tpl).not.toContain("width: 126.8mm");
   });
 
   it("prints BASE / QTÉ and TAUX and the amounts of the replacement body", () => {
