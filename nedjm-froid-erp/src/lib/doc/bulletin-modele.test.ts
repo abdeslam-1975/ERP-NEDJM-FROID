@@ -51,8 +51,13 @@ describe("official payslip template (modèle fiche de paie)", () => {
     expect(printed).toContain("N° S.S :</span> <b>901234567890</b>");
     expect(printed).toContain("01/09/2026");
     expect(printed).toContain("30/09/2026");
-    expect(printed).not.toContain("Clé :");
-    expect(printed).not.toContain("Mode de paiement");
+    expect(printed).toContain("Paiement :");
+    expect(printed).toContain("Virement");
+    expect(printed).toContain("C.C.P N° :");
+    expect(printed).toContain("0012345678");
+    expect(printed).toContain("Clé :");
+    expect(printed).toContain("67");
+    expect(printed).toContain("Le :");
   });
 
   it("prints BASE / QTÉ and TAUX and the amounts of the replacement body", () => {
