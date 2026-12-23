@@ -84,6 +84,10 @@ export function SalaryRubricsManager({
   const sorted = useMemo(() => sortBySalaryClass(rows), [rows]);
 
   const rubriqueColumns = [
+    rubriqueCol.accessor("category", {
+      header: bi("Classe", "الصنف"),
+      meta: { className: "salary-rubric-classe", headerClassName: "salary-rubric-classe" },
+    }),
     rubriqueCol.accessor("code", { header: "Code", meta: { className: "font-mono text-xs" } }),
     rubriqueCol.accessor("label_fr", { header: "FR" }),
     rubriqueCol.accessor("label_ar", { header: "AR", cell: (i) => <span dir="rtl">{i.getValue()}</span> }),
@@ -101,7 +105,6 @@ export function SalaryRubricsManager({
     }),
     rubriqueCol.accessor((row) => scopeLabel(row.apply_scope), { id: "apply_scope", header: bi("Application", "التطبيق") }),
     rubriqueCol.accessor((row) => unitLabel(row.unit), { id: "unit", header: bi("Unité", "الوحدة") }),
-    rubriqueCol.accessor("category", { header: bi("Classe", "الصنف") }),
     rubriqueCol.accessor("default_amount", { header: bi("Défaut", "افتراضي"), meta: { className: "tabular-nums" } }),
     ...(canEdit
       ? [

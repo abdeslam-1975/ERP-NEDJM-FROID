@@ -324,6 +324,27 @@ body {
   background: color-mix(in oklab, #fff 16%, transparent);
 }
 
+.salary-rubrics-table .data-table th.salary-rubric-classe,
+.salary-rubrics-table .data-table td.salary-rubric-classe {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding-inline: 0.35rem;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.salary-rubrics-table .data-table th.salary-rubric-classe {
+  height: auto;
+  min-height: 6.5rem;
+}
+
+.salary-rubrics-table .data-table th.salary-rubric-classe button {
+  width: auto;
+  flex-direction: column;
+}
+
 .rh-scope tbody tr {
   border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
   transition: background 120ms ease;
