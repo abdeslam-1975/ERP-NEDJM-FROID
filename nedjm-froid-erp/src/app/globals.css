@@ -309,6 +309,21 @@ body {
   background: var(--tbl-head-bg, color-mix(in oklab, var(--surface-muted) 88%, transparent));
 }
 
+.salary-rubrics-table .data-table thead tr,
+.salary-rubrics-table .data-table thead th {
+  background: #1d4ed8 !important;
+}
+
+.salary-rubrics-table .data-table thead th,
+.salary-rubrics-table .data-table thead th button,
+.salary-rubrics-table .data-table thead th button:hover {
+  color: #fff !important;
+}
+
+.salary-rubrics-table .data-table thead th button:hover {
+  background: color-mix(in oklab, #fff 16%, transparent);
+}
+
 .rh-scope tbody tr {
   border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
   transition: background 120ms ease;

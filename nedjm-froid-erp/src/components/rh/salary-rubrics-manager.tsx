@@ -341,6 +341,7 @@ export function SalaryRubricsManager({
       ) : null}
 
       <DataTable
+        className="salary-rubrics-table"
         data={sorted}
         columns={rubriqueColumns}
         getRowId={(row) => row.id}

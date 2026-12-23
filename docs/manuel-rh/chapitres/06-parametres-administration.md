@@ -170,7 +170,7 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 **Étapes**
 
 *Modifier*
-1. Dans le tableau (colonnes « Code », « FR », « AR », « Application », « Unité », « Classe », « Défaut »), cliquez sur « Modifier » sur la ligne de la rubrique. Elle se charge dans le formulaire.
+1. Dans le tableau (colonnes « Code », « FR », « AR », « Application », « Unité », « Classe », « Défaut » ; en-tête bleu, titres en blanc), cliquez sur « Modifier » sur la ligne de la rubrique. Elle se charge dans le formulaire.
 2. Corrigez les champs voulus. En modification, la classe n'est plus proposée automatiquement à partir du code : choisissez-la vous-même.
 3. Cliquez sur « Modifier la rubrique ». Message : « Rubrique enregistrée. ».
 4. Pour repartir d'un formulaire vide, cliquez sur « Nouveau ».

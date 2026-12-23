@@ -143,7 +143,7 @@ les contrats et la paie.
 ### A.2.2 Modifier, masquer/afficher, supprimer une rubrique
 
 **Tableau du dictionnaire** — colonnes : « Code », « FR », « AR », « Application », « Unité », « Classe », « Défaut »,
-puis boutons. Recherche : « Rechercher une rubrique… ». Vide : « Aucune rubrique pour le moment. ». Les rubriques
+puis boutons. L'en-tête du tableau est bleu, avec les titres en blanc. Recherche : « Rechercher une rubrique… ». Vide : « Aucune rubrique pour le moment. ». Les rubriques
 masquées sont affichées en grisé.
 
 - **« Modifier »** (SUPER_ADMIN) : charge la rubrique dans le formulaire, puis « Modifier la rubrique » ; « Nouveau » vide le formulaire.
