@@ -248,18 +248,6 @@ export const UI_TABSETS: UiTabsetDef[] = [
     ],
   },
   {
-    key: "salary_rubrics",
-    level: "C",
-    titleFr: "Rubriques de salaire",
-    titleAr: "بنود الأجر",
-    whereFr: "Paramètres → Rubriques de salaire",
-    items: [
-      { id: "dict", labelFr: "Dictionnaire" },
-      { id: "values", labelFr: "Valeurs" },
-      { id: "import", labelFr: "Import" },
-    ],
-  },
-  {
     key: "att_imports",
     level: "C",
     titleFr: "Imports de présences",

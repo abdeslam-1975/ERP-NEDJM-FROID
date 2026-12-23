@@ -4,17 +4,13 @@ import { revalidatePath } from "next/cache";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { requireHrSalaryValues } from "@/lib/auth/require-roles";
 import { createClient } from "@/lib/supabase/server";
-import { signalPayrollInputChange } from "@/lib/hr/payroll-input-signal";
 import {
   amountAllowedForClass,
   NEGATIVE_AMOUNT_ERROR,
   salaryClassFlags,
   type SalaryCategory,
 } from "@/lib/hr/payroll-calc";
-import {
-  salaryAssignmentSchema,
-  salaryRubriqueSchema,
-} from "@/lib/validations/hr";
+import { salaryRubriqueSchema } from "@/lib/validations/hr";
 
 export type ActionResult<T = void> =
   | { ok: true; data: T }
@@ -170,89 +166,6 @@ export async function deleteSalaryRubrique(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("hr_salary_rubriques")
-    .delete()
-    .eq("id", id)
-    .select("id");
-  if (error) return { ok: false, error: error.message };
-  if (!data?.length) return { ok: false, error: "Suppression refusée." };
-  revalidateSalary();
-  return { ok: true, data: { id } };
-}
-
-export async function upsertSalaryAssignment(
-  input: unknown,
-): Promise<ActionResult<{ id: string }>> {
-  const gate = await requireHrSalaryValues();
-  if (!gate.ok) return gate;
-  const parsed = salaryAssignmentSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Données invalides" };
-  }
-  const p = parsed.data;
-  const supabase = await createClient();
-  const { data: rub, error: rErr } = await supabase
-    .from("hr_salary_rubriques")
-    .select("id, apply_scope, category")
-    .eq("id", p.rubrique_id)
-    .maybeSingle();
-  if (rErr) return { ok: false, error: rErr.message };
-  if (!rub) return { ok: false, error: "Rubrique introuvable. · البند غير موجود." };
-  if (!amountAllowedForClass(rub.category, p.amount)) return { ok: false, error: NEGATIVE_AMOUNT_ERROR };
-
-  const level = p.target_kind ?? rub.apply_scope;
-  const payload = {
-    rubrique_id: p.rubrique_id,
-    employee_id: level === "employee" ? p.target_id : null,
-    site_id: level === "site" ? p.target_id : null,
-    contract_id: level === "contract" ? p.target_id : null,
-    poste_id: level === "poste" ? p.target_id : null,
-    amount: p.amount,
-    unit: p.unit ?? null,
-    is_active: p.is_active,
-  };
-
-  const q = p.id
-    ? supabase.from("hr_salary_assignments").update(payload).eq("id", p.id)
-    : supabase.from("hr_salary_assignments").insert(payload);
-  const { data, error } = await q.select("id").maybeSingle();
-  if (error) {
-    if (error.code === "23505") {
-      return { ok: false, error: "Cette valeur existe déjà pour cette cible. · هذه القيمة موجودة مسبقاً لهذا الهدف." };
-    }
-    return { ok: false, error: error.message };
-  }
-  if (!data) return { ok: false, error: "Enregistrement refusé (droits)." };
-  if (payload.poste_id) {
-    const { data: linked } = await supabase
-      .from("hr_contracts")
-      .select("id")
-      .eq("poste_id", payload.poste_id)
-      .in("status", ["DRAFT", "ACTIVE"])
-      .limit(200);
-    await signalPayrollInputChange(supabase, {
-      source: "SALARY",
-      contractIds: (linked ?? []).map((c) => c.id),
-    });
-  } else {
-    await signalPayrollInputChange(supabase, {
-      source: "SALARY",
-      employeeId: payload.employee_id,
-      contractIds: payload.contract_id ? [payload.contract_id] : [],
-      siteId: payload.site_id,
-    });
-  }
-  revalidateSalary();
-  return { ok: true, data: { id: data.id } };
-}
-
-export async function deleteSalaryAssignment(
-  id: string,
-): Promise<ActionResult<{ id: string }>> {
-  const gate = await requireHrSalaryValues();
-  if (!gate.ok) return gate;
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("hr_salary_assignments")
     .delete()
     .eq("id", id)
     .select("id");

@@ -539,21 +539,6 @@ export const salaryRubriqueSchema = z.object({
   is_active: z.boolean().default(true),
 });
 
-export const salaryAssignmentSchema = z.object({
-  id: z.string().uuid().optional(),
-  rubrique_id: z.string().uuid(),
-  target_id: z.string().uuid(),
-  target_kind: z.enum(["employee", "site", "contract", "poste"]).optional(),
-  amount: z.coerce.number().min(-99_999_999).max(99_999_999),
-  unit: z.enum(["day", "month", "percent", "presence_day", "month_days"]).optional().nullable(),
-  is_active: z.boolean().default(true),
-});
-
-export const salaryRubriqueImportApplySchema = z.object({
-  replace_scope: z.boolean().default(false),
-  drafts: z.array(salaryRubriqueSchema.omit({ id: true })).min(1).max(400),
-});
-
 export const salaryExceptionSchema = z
   .object({
     id: z.string().uuid().optional(),
