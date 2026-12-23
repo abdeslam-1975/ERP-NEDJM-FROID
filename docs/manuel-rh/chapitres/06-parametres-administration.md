@@ -128,7 +128,7 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 - [ ] Avoir choisi avec le responsable paie le code, la classe fiscale et le mode de calcul (fiche 6.4).
 
 **Étapes**
-1. Ouvrez « Rubriques de salaire ». Le formulaire est en haut, le tableau des rubriques en dessous.
+1. Ouvrez « Rubriques de salaire ». Pour le SUPER_ADMIN, le formulaire est en haut et le tableau des rubriques en dessous. Les autres rôles voient seulement le tableau.
 2. Saisissez le « Code » (obligatoire), par exemple « 302 ». 1 à 40 caractères ; il est mis en majuscules.
    - Pour une nouvelle rubrique, le premier chiffre du code propose la classe : 1xx → classe 1, 2xx → classe 2 … 5xx → classe 5. Vérifiez la classe proposée.
 3. Saisissez le « Libellé FR » (obligatoire, 160 caractères au plus) et le « Libellé AR » (obligatoire ; la saisie se fait de droite à gauche).
@@ -149,7 +149,7 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 - « Contrôle des rubriques réservé à SUPER_ADMIN. » ou « Enregistrement refusé (droits). » : votre compte n'a pas le rôle SUPER_ADMIN.
 - Un code déjà utilisé est refusé : choisissez un autre code, ou modifiez la rubrique existante (fiche 6.3).
 - L'ordre d'affichage d'une rubrique créée à la main n'est pas réglable dans ce formulaire.
-- Si vous n'êtes pas SUPER_ADMIN, l'écran affiche « Consultation uniquement. » : vous pouvez consulter le dictionnaire.
+- Si vous n'êtes pas SUPER_ADMIN, l'écran affiche « Consultation uniquement. » : le formulaire d'ajout n'apparaît pas, et vous pouvez seulement consulter le tableau.
 
 **Voir aussi** — 6.3 Modifier, masquer ou supprimer une rubrique · 6.4 Choisir le mode de calcul et la classe
 
@@ -164,7 +164,7 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 **À quoi ça sert** — Corriger une rubrique existante, la retirer temporairement de la paie (masquer) ou la supprimer définitivement avec ses valeurs.
 
 **Avant de commencer**
-- [ ] Être SUPER_ADMIN (les autres rôles peuvent seulement afficher la rubrique dans le formulaire, champs grisés).
+- [ ] Être SUPER_ADMIN (les autres rôles consultent seulement le tableau, sans formulaire ni boutons de ligne).
 - [ ] Repérer la rubrique avec la recherche « Rechercher une rubrique… ».
 
 **Étapes**

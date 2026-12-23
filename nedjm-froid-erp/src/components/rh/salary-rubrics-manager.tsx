@@ -89,70 +89,70 @@ export function SalaryRubricsManager({
     rubriqueCol.accessor((row) => unitLabel(row.unit), { id: "unit", header: bi("Unité", "الوحدة") }),
     rubriqueCol.accessor("category", { header: bi("Classe", "الصنف") }),
     rubriqueCol.accessor("default_amount", { header: bi("Défaut", "افتراضي"), meta: { className: "tabular-nums" } }),
-    rubriqueCol.display({
-      id: "actions",
-      header: "",
-      enableSorting: false,
-      enableHiding: false,
-      cell: ({ row: { original: row } }) => (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setForm({ ...row });
-            }}
-          >
-            Modifier
-          </Button>
-          {canEdit ? (
-            <>
-              <Button
-                variant="ghost"
-                disabled={pending}
-                onClick={() => {
-                  start(async () => {
-                    const r = await setSalaryRubriqueActive({
-                      id: row.id,
-                      is_active: !row.is_active,
-                    });
-                    if (!r.ok) {
-                      setError(r.error);
-                      return;
-                    }
-                    setRows((prev) => prev.map((x) => (x.id === row.id ? { ...x, is_active: !x.is_active } : x)));
-                  });
-                }}
-              >
-                {row.is_active ? bi("Masquer", "إخفاء") : bi("Afficher", "إظهار")}
-              </Button>
-              <Button
-                variant="ghost"
-                disabled={pending}
-                onClick={() => {
-                  void confirmDelete(
-                    bi(`Supprimer ${row.label_fr} / ${row.label_ar} et ses valeurs ?`, `حذف ${row.label_ar} وكل قيمه؟`),
-                  ).then((ok) => {
-                    if (!ok) return;
+    ...(canEdit
+      ? [
+          rubriqueCol.display({
+            id: "actions",
+            header: "",
+            enableSorting: false,
+            enableHiding: false,
+            cell: ({ row: { original: row } }) => (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setForm({ ...row });
+                  }}
+                >
+                  Modifier
+                </Button>
+                <Button
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() => {
                     start(async () => {
-                      const r = await deleteSalaryRubrique(row.id);
+                      const r = await setSalaryRubriqueActive({
+                        id: row.id,
+                        is_active: !row.is_active,
+                      });
                       if (!r.ok) {
                         setError(r.error);
                         return;
                       }
-                      setRows((prev) => prev.filter((x) => x.id !== row.id));
-                      if (form.id === row.id) setForm(emptyRubrique());
-                      setInfo(bi("Rubrique supprimée.", "تم حذف البند."));
+                      setRows((prev) => prev.map((x) => (x.id === row.id ? { ...x, is_active: !x.is_active } : x)));
                     });
-                  });
-                }}
-              >
-                {bi("Supprimer", "حذف")}
-              </Button>
-            </>
-          ) : null}
-        </div>
-      ),
-    }),
+                  }}
+                >
+                  {row.is_active ? bi("Masquer", "إخفاء") : bi("Afficher", "إظهار")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() => {
+                    void confirmDelete(
+                      bi(`Supprimer ${row.label_fr} / ${row.label_ar} et ses valeurs ?`, `حذف ${row.label_ar} وكل قيمه؟`),
+                    ).then((ok) => {
+                      if (!ok) return;
+                      start(async () => {
+                        const r = await deleteSalaryRubrique(row.id);
+                        if (!r.ok) {
+                          setError(r.error);
+                          return;
+                        }
+                        setRows((prev) => prev.filter((x) => x.id !== row.id));
+                        if (form.id === row.id) setForm(emptyRubrique());
+                        setInfo(bi("Rubrique supprimée.", "تم حذف البند."));
+                      });
+                    });
+                  }}
+                >
+                  {bi("Supprimer", "حذف")}
+                </Button>
+              </div>
+            ),
+          }),
+        ]
+      : []),
   ];
 
   function saveRubrique() {
@@ -212,132 +212,124 @@ export function SalaryRubricsManager({
       {error ? <RhAlert tone="danger">{error}</RhAlert> : null}
       {info && !error ? <RhAlert tone="success">{info}</RhAlert> : null}
 
-      <RhPanel>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <RhField label="Code">
-            <input
-              className={rhInput}
-              disabled={!canEdit}
-              value={form.code}
-              placeholder="302"
-              onChange={(e) => {
-                const code = e.target.value;
-                const suggested = form.id ? null : suggestSalaryClass(code);
-                setForm({
-                  ...form,
-                  code,
-                  ...(suggested ? classPatch(suggested, form.nature) : {}),
-                });
-              }}
-            />
-          </RhField>
-          <RhField label={bi("Libellé FR", "التسمية الفرنسية")}>
-            <input
-              className={rhInput}
-              disabled={!canEdit}
-              value={form.label_fr}
-              onChange={(e) => setForm({ ...form, label_fr: e.target.value })}
-            />
-          </RhField>
-          <RhField label={bi("Libellé AR", "التسمية العربية")}>
-            <input
-              dir="rtl"
-              className={rhInput}
-              disabled={!canEdit}
-              value={form.label_ar}
-              onChange={(e) => setForm({ ...form, label_ar: e.target.value })}
-            />
-          </RhField>
-          <RhField label={bi("S'applique à", "يُطبَّق على")}>
-            <select
-              className={rhInput}
-              disabled={!canEdit}
-              value={form.apply_scope}
-              onChange={(e) => setForm({ ...form, apply_scope: e.target.value as Scope })}
-            >
-              <option value="site">{bi("Chantier", "الورشة")}</option>
-              <option value="contract">{bi("Contrat", "العقد")}</option>
-              <option value="employee">{bi("Employé", "العامل")}</option>
-              <option value="poste">{bi("Poste", "المنصب")}</option>
-            </select>
-          </RhField>
-          <RhField label={bi("Nature", "النوع")}>
-            <select
-              className={rhInput}
-              disabled={!canEdit}
-              value={form.nature}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  nature: e.target.value as SalaryRubrique["nature"],
-                })
+      {canEdit ? (
+        <RhPanel>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <RhField label="Code">
+              <input
+                className={rhInput}
+                value={form.code}
+                placeholder="302"
+                onChange={(e) => {
+                  const code = e.target.value;
+                  const suggested = form.id ? null : suggestSalaryClass(code);
+                  setForm({
+                    ...form,
+                    code,
+                    ...(suggested ? classPatch(suggested, form.nature) : {}),
+                  });
+                }}
+              />
+            </RhField>
+            <RhField label={bi("Libellé FR", "التسمية الفرنسية")}>
+              <input
+                className={rhInput}
+                value={form.label_fr}
+                onChange={(e) => setForm({ ...form, label_fr: e.target.value })}
+              />
+            </RhField>
+            <RhField label={bi("Libellé AR", "التسمية العربية")}>
+              <input
+                dir="rtl"
+                className={rhInput}
+                value={form.label_ar}
+                onChange={(e) => setForm({ ...form, label_ar: e.target.value })}
+              />
+            </RhField>
+            <RhField label={bi("S'applique à", "يُطبَّق على")}>
+              <select
+                className={rhInput}
+                value={form.apply_scope}
+                onChange={(e) => setForm({ ...form, apply_scope: e.target.value as Scope })}
+              >
+                <option value="site">{bi("Chantier", "الورشة")}</option>
+                <option value="contract">{bi("Contrat", "العقد")}</option>
+                <option value="employee">{bi("Employé", "العامل")}</option>
+                <option value="poste">{bi("Poste", "المنصب")}</option>
+              </select>
+            </RhField>
+            <RhField label={bi("Nature", "النوع")}>
+              <select
+                className={rhInput}
+                value={form.nature}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    nature: e.target.value as SalaryRubrique["nature"],
+                  })
+                }
+              >
+                <option value="indemnite">{bi("Indemnité", "تعويض")}</option>
+                <option value="prime">{bi("Prime", "منحة")}</option>
+                <option value="rappel">{bi("Rappel", "تدارك")}</option>
+                <option value="remboursement">{bi("Remboursement", "استرجاع")}</option>
+                <option value="retenue">{bi("Retenue", "اقتطاع")}</option>
+              </select>
+            </RhField>
+            <RhField label={bi("Mode (نسبة / مبلغ / برام)", "الضبط")}>
+              <select
+                className={rhInput}
+                value={form.unit === "presence_day" ? "presence_day" : form.unit}
+                onChange={(e) => setForm({ ...form, unit: e.target.value as SalaryRubrique["unit"] })}
+              >
+                <option value="percent">{bi("Pourcentage *%", "نسبة")}</option>
+                <option value="month">{bi("Montant /F", "مبلغ")}</option>
+                <option value="day">{bi("Journalier *J", "برام")}</option>
+                <option value="presence_day">{bi("Journalier présence", "برام حضور")}</option>
+                <option value="month_days">{bi("Mensuel ÷ jours du mois", "شهري ÷ أيام الشهر")}</option>
+              </select>
+            </RhField>
+            <RhField label={bi("Classe fiscale", "الصنف الضريبي")}>
+              <select
+                className={rhInput}
+                value={form.category}
+                onChange={(e) => {
+                  const category = e.target.value as SalaryRubrique["category"];
+                  setForm({ ...form, ...classPatch(category, form.nature) });
+                }}
+              >
+                <option value="1">1 · CNAS + IRG</option>
+                <option value="2">2 · CNAS</option>
+                <option value="3">3 · IRG</option>
+                <option value="4">4 · {bi("Ni CNAS ni IRG", "لا ضمان ولا ضريبة")}</option>
+                <option value="5">5 · {bi("Retenues", "الاقتطاعات")}</option>
+              </select>
+            </RhField>
+            <RhField
+              label={
+                form.category === RETENUE_CATEGORY && form.nature === "remboursement"
+                  ? bi("Montant positif (ajouté au net)", "مبلغ موجب (يُضاف إلى الصافي)")
+                  : form.category === RETENUE_CATEGORY
+                    ? bi("Montant positif (retenu du net)", "مبلغ موجب (يُقتطع من الصافي)")
+                    : bi("Montant par défaut", "قيمة افتراضية")
               }
             >
-              <option value="indemnite">{bi("Indemnité", "تعويض")}</option>
-              <option value="prime">{bi("Prime", "منحة")}</option>
-              <option value="rappel">{bi("Rappel", "تدارك")}</option>
-              <option value="remboursement">{bi("Remboursement", "استرجاع")}</option>
-              <option value="retenue">{bi("Retenue", "اقتطاع")}</option>
-            </select>
-          </RhField>
-          <RhField label={bi("Mode (نسبة / مبلغ / برام)", "الضبط")}>
-            <select
-              className={rhInput}
-              disabled={!canEdit}
-              value={form.unit === "presence_day" ? "presence_day" : form.unit}
-              onChange={(e) => setForm({ ...form, unit: e.target.value as SalaryRubrique["unit"] })}
-            >
-              <option value="percent">{bi("Pourcentage *%", "نسبة")}</option>
-              <option value="month">{bi("Montant /F", "مبلغ")}</option>
-              <option value="day">{bi("Journalier *J", "برام")}</option>
-              <option value="presence_day">{bi("Journalier présence", "برام حضور")}</option>
-              <option value="month_days">{bi("Mensuel ÷ jours du mois", "شهري ÷ أيام الشهر")}</option>
-            </select>
-          </RhField>
-          <RhField label={bi("Classe fiscale", "الصنف الضريبي")}>
-            <select
-              className={rhInput}
-              disabled={!canEdit}
-              value={form.category}
-              onChange={(e) => {
-                const category = e.target.value as SalaryRubrique["category"];
-                setForm({ ...form, ...classPatch(category, form.nature) });
-              }}
-            >
-              <option value="1">1 · CNAS + IRG</option>
-              <option value="2">2 · CNAS</option>
-              <option value="3">3 · IRG</option>
-              <option value="4">4 · {bi("Ni CNAS ni IRG", "لا ضمان ولا ضريبة")}</option>
-              <option value="5">5 · {bi("Retenues", "الاقتطاعات")}</option>
-            </select>
-          </RhField>
-          <RhField
-            label={
-              form.category === RETENUE_CATEGORY && form.nature === "remboursement"
-                ? bi("Montant positif (ajouté au net)", "مبلغ موجب (يُضاف إلى الصافي)")
-                : form.category === RETENUE_CATEGORY
-                  ? bi("Montant positif (retenu du net)", "مبلغ موجب (يُقتطع من الصافي)")
-                  : bi("Montant par défaut", "قيمة افتراضية")
-            }
-          >
-            <input
-              className={rhInput}
-              disabled={!canEdit}
-              type="number"
-              value={form.default_amount}
-              onChange={(e) => setForm({ ...form, default_amount: Number(e.target.value || 0) })}
-            />
-          </RhField>
-          <label className="mt-6 flex items-center gap-2 text-sm text-foreground/70">
-            <input type="checkbox" disabled checked={form.cotisable} readOnly />
-            {bi("Cotisable CNAS (classe)", "خاضع للضمان حسب الصنف")}
-          </label>
-          <label className="mt-6 flex items-center gap-2 text-sm text-foreground/70">
-            <input type="checkbox" disabled checked={form.taxable} readOnly />
-            {bi("Imposable IRG (classe)", "خاضع للضريبة حسب الصنف")}
-          </label>
-        </div>
-        {canEdit ? (
+              <input
+                className={rhInput}
+                type="number"
+                value={form.default_amount}
+                onChange={(e) => setForm({ ...form, default_amount: Number(e.target.value || 0) })}
+              />
+            </RhField>
+            <label className="mt-6 flex items-center gap-2 text-sm text-foreground/70">
+              <input type="checkbox" disabled checked={form.cotisable} readOnly />
+              {bi("Cotisable CNAS (classe)", "خاضع للضمان حسب الصنف")}
+            </label>
+            <label className="mt-6 flex items-center gap-2 text-sm text-foreground/70">
+              <input type="checkbox" disabled checked={form.taxable} readOnly />
+              {bi("Imposable IRG (classe)", "خاضع للضريبة حسب الصنف")}
+            </label>
+          </div>
           <div className="mt-4 flex gap-2">
             <Button disabled={pending} onClick={saveRubrique}>
               {form.id ? bi("Modifier la rubrique", "تعديل البند") : bi("Ajouter une rubrique", "إضافة بند")}
@@ -348,8 +340,8 @@ export function SalaryRubricsManager({
               </Button>
             ) : null}
           </div>
-        ) : null}
-      </RhPanel>
+        </RhPanel>
+      ) : null}
 
       <DataTable
         data={sorted}

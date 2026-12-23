@@ -7115,7 +7115,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 </ul>
 <p dir="auto" class="label"><strong>Étapes</strong></p>
 <ol>
-<li dir="auto">Ouvrez « Rubriques de salaire ». Le formulaire est en haut, le tableau des rubriques en dessous.</li>
+<li dir="auto">Ouvrez « Rubriques de salaire ». Pour le SUPER_ADMIN, le formulaire est en haut et le tableau des rubriques en dessous. Les autres rôles voient seulement le tableau.</li>
 <li dir="auto">Saisissez le « Code » (obligatoire), par exemple « 302 ». 1 à 40 caractères ; il est mis en majuscules.<ul>
 <li dir="auto">Pour une nouvelle rubrique, le premier chiffre du code propose la classe : 1xx → classe 1, 2xx → classe 2 … 5xx → classe 5. Vérifiez la classe proposée.</li>
 </ul>
@@ -7142,7 +7142,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <li dir="auto">« Contrôle des rubriques réservé à SUPER_ADMIN. » ou « Enregistrement refusé (droits). » : votre compte n&#39;a pas le rôle SUPER_ADMIN.</li>
 <li dir="auto">Un code déjà utilisé est refusé : choisissez un autre code, ou modifiez la rubrique existante (fiche 6.3).</li>
 <li dir="auto">L&#39;ordre d&#39;affichage d&#39;une rubrique créée à la main n&#39;est pas réglable dans ce formulaire.</li>
-<li dir="auto">Si vous n&#39;êtes pas SUPER_ADMIN, l&#39;écran affiche « Consultation uniquement. » : vous pouvez consulter le dictionnaire.</li>
+<li dir="auto">Si vous n&#39;êtes pas SUPER_ADMIN, l&#39;écran affiche « Consultation uniquement. » : le formulaire d&#39;ajout n&#39;apparaît pas, et vous pouvez seulement consulter le tableau.</li>
 </ul>
 <p dir="auto" class="label"><strong>Voir aussi</strong> — 6.3 Modifier, masquer ou supprimer une rubrique · 6.4 Choisir le mode de calcul et la classe</p>
 <hr>
@@ -7153,7 +7153,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Corriger une rubrique existante, la retirer temporairement de la paie (masquer) ou la supprimer définitivement avec ses valeurs.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
-<li dir="auto"><input disabled="" type="checkbox"> Être SUPER_ADMIN (les autres rôles peuvent seulement afficher la rubrique dans le formulaire, champs grisés).</li>
+<li dir="auto"><input disabled="" type="checkbox"> Être SUPER_ADMIN (les autres rôles consultent seulement le tableau, sans formulaire ni boutons de ligne).</li>
 <li dir="auto"><input disabled="" type="checkbox"> Repérer la rubrique avec la recherche « Rechercher une rubrique… ».</li>
 </ul>
 <p dir="auto" class="label"><strong>Étapes</strong></p>

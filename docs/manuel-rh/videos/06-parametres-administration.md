@@ -61,7 +61,7 @@ Voix off en arabe simple ; libellés d'écran cités tels quels en français ent
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
 | 1 | « Ressources Humaines » › « Paramètres » › onglet « Rubriques de salaire » | في هذا الفيديو نتعلم كيف ننشئ بندًا للأجر، مثل منحة أو تعويض أو اقتطاع. نفتح « Paramètres » ثم « Rubriques de salaire ». هذا القسم خاص بـ SUPER_ADMIN. | 0:00–0:20 |
-| 2 | Vue du formulaire en haut et du tableau en bas | في الأعلى استمارة الإنشاء، وفي الأسفل جدول البنود الموجودة. | 0:20–0:30 |
+| 2 | Vue du formulaire en haut et du tableau en bas, visibles pour le SUPER_ADMIN | في الأعلى استمارة الإنشاء، وتظهر فقط لـ SUPER_ADMIN، وفي الأسفل جدول البنود الموجودة. | 0:20–0:30 |
 | 3 | Saisie « 302 » dans « Code » ; la classe 3 se propose | نكتب الرمز في « Code »، مثلًا 302. الرقم الأول يقترح الصنف تلقائيًا: 3 يعني الصنف الثالث. تحقق دائمًا من الصنف المقترح. | 0:30–0:50 |
 | 4 | Saisie « Prime de panier (exemple) » dans « Libellé FR » et « منحة القفة (مثال) » dans « Libellé AR » | نكتب التسمية بالفرنسية في « Libellé FR » وبالعربية في « Libellé AR ». الحقول الثلاثة إجبارية. | 0:50–1:05 |
 | 5 | Choix « Chantier » dans « S'applique à », « Indemnité » dans « Nature » | في « S'applique à » نختار المستوى الذي نُدخل فيه القيمة عادة: الورشة أو العقد أو العامل أو المنصب. ثم نختار « Nature »: هنا « Indemnité ». | 1:05–1:25 |

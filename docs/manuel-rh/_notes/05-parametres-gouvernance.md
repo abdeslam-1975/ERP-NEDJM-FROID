@@ -90,6 +90,7 @@ Un onglet précis peut être ouvert directement par l'URL : `?tab=salary|legal|f
 
 - En-tête : titre « Rubriques de salaire », sans texte d'explication sous le titre.
 - Bandeau : hors SUPER_ADMIN, « Consultation uniquement. »
+- Le formulaire d'ajout / modification (panneau du haut) n'apparaît que pour le SUPER_ADMIN.
 - Pas de sous-onglets : le dictionnaire est affiché directement.
 - Droits (contrôlés côté serveur) :
   | Action | Qui |
@@ -145,9 +146,9 @@ les contrats et la paie.
 puis boutons. Recherche : « Rechercher une rubrique… ». Vide : « Aucune rubrique pour le moment. ». Les rubriques
 masquées sont affichées en grisé.
 
-- **« Modifier »** (visible pour tous) : charge la rubrique dans le formulaire.
-  Pour un non‑SA, les champs restent grisés. Pour le SA : modifier puis « Modifier la rubrique » ; « Nouveau » vide le formulaire.
+- **« Modifier »** (SUPER_ADMIN) : charge la rubrique dans le formulaire, puis « Modifier la rubrique » ; « Nouveau » vide le formulaire.
   Message : « Rubrique enregistrée. ». En modification, la classe **n'est plus proposée** automatiquement à partir du code.
+  Hors SUPER_ADMIN, la colonne des boutons n'apparaît pas.
 - **« Masquer » / « Afficher »** (SA) : désactive/réactive la rubrique. Une rubrique masquée n'est plus calculée en paie (le calcul ne retient que les rubriques actives). Erreur possible :
   « Mise à jour refusée. ».
 - **« Supprimer »** (SA) : confirmation navigateur « Supprimer {libellé FR} / {libellé AR} et ses valeurs ? ». Les valeurs
