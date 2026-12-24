@@ -4,12 +4,16 @@ export type MailInput = { subject: string; text: string; to?: string };
 
 /** Gmail SMTP. Missing configuration is an error the caller can ignore without failing the save. */
 export async function sendHrMail(input: MailInput): Promise<{ ok: true } | { ok: false; error: string }> {
+  return sendMail({ ...input, to: input.to?.trim() || process.env.HR_ALERT_EMAIL?.trim() });
+}
+
+export async function sendMail(input: MailInput): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASS?.trim();
-  const to = input.to?.trim() || process.env.HR_ALERT_EMAIL?.trim();
+  const to = input.to?.trim();
   const from = process.env.MAIL_FROM?.trim() || user;
   if (!user || !pass || !to || !from) {
-    return { ok: false, error: "Envoi d'e-mail non configuré (SMTP_USER, SMTP_PASS, HR_ALERT_EMAIL)." };
+    return { ok: false, error: "Envoi d'e-mail non configuré (SMTP_USER, SMTP_PASS, destinataire)." };
   }
   const port = Number(process.env.SMTP_PORT || 587);
   try {

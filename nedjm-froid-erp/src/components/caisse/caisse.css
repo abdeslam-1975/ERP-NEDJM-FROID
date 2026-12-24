@@ -88,6 +88,8 @@
 }
 .caisse-app .ops-del-btn { color: #b91c1c; border-color: #fca5a5; }
 .caisse-app .ops-validate-btn { color: #065f46; border-color: #6ee7b7; }
+.caisse-app .modal-wide { width: min(1100px, 96vw); }
+.caisse-app .purchase-request-box { margin: 10px 0; padding: 10px; border: 1px solid #f59e0b; border-radius: 8px; background: #fffbeb; }
 .caisse-app .ops-reopen-btn { color: #9a3412; border-color: #fdba74; }
 .caisse-app .ops-validation {
   display: inline-block;

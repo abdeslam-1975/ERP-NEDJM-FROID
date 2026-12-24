@@ -54,6 +54,8 @@ export type JournalLine = {
   adminValidatedBy?: string | null;
   gerantValidatedName?: string | null;
   adminValidatedName?: string | null;
+  purchaseRequestId?: string | null;
+  createdAt?: string | null;
 };
 
 export type CloseStatus = {
@@ -96,6 +98,9 @@ export type CaisseDashboard = {
   month: string;
   buyer: string;
   type: string;
+  purchaseRuleReady: boolean;
+  purchaseThreshold: number;
+  purchaseRuleActiveFrom: string | null;
 };
 
 export type CaisseAdminUser = {
@@ -160,6 +165,7 @@ export type PurchaseInput = {
   items: PurchaseItemInput[];
   /** Résultat contrôle OCR du bon (côté client) */
   bonMatchStatus?: "ok" | "warn" | "bad" | "unknown" | null;
+  purchaseRequestId?: string | null;
 };
 
 export type FinanceInput = {

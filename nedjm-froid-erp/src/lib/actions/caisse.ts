@@ -27,6 +27,7 @@ import type {
   PurchaseInput,
 } from "@/lib/caisse/types";
 import { CAISSE_TRANSFER_AFFECTATION } from "@/lib/caisse/types";
+import { purchaseRequestRequired, purchaseRequestUsable, type PurchaseRequestStatus } from "@/lib/caisse/purchase-request";
 import { caisseOperationLocked } from "@/lib/caisse/validation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -52,6 +53,8 @@ type OperationRow = {
   admin_validated_by?: string | null;
   gerant_validated_name?: string | null;
   admin_validated_name?: string | null;
+  purchase_request_id?: string | null;
+  created_at?: string | null;
   method: string | null;
   reference: string | null;
   lines: {
@@ -224,6 +227,8 @@ function toJournal(op: OperationRow): { lines: JournalLine[]; money: MoneyRow } 
       adminValidatedBy: op.admin_validated_by ?? null,
       gerantValidatedName: op.gerant_validated_name ?? null,
       adminValidatedName: op.admin_validated_name ?? null,
+      purchaseRequestId: isFirst ? op.purchase_request_id ?? null : null,
+      createdAt: isFirst ? op.created_at ?? null : null,
     };
   });
   const first = journal[0];
@@ -450,6 +455,8 @@ export async function getCaisseDashboard(filter?: {
   const monthBounds = month !== "TOUS" ? monthBoundsFromSheet(month) : null;
 
   const opsSelectValidated =
+    "id, op_number, kind, op_date, created_at, purchase_request_id, affectation, matricule, buyer_name, bon_label, has_photo, bon_match_status, gerant_validated_at, admin_validated_at, gerant_validated_by, admin_validated_by, method, reference, lines:caisse_lines(line_no, designation, item_val, unit, qty, unit_price)";
+  const opsSelectValidatedLegacyRequest =
     "id, op_number, kind, op_date, affectation, matricule, buyer_name, bon_label, has_photo, bon_match_status, gerant_validated_at, admin_validated_at, gerant_validated_by, admin_validated_by, method, reference, lines:caisse_lines(line_no, designation, item_val, unit, qty, unit_price)";
   const opsSelectWithMatch =
     "id, op_number, kind, op_date, affectation, matricule, buyer_name, bon_label, has_photo, bon_match_status, method, reference, lines:caisse_lines(line_no, designation, item_val, unit, qty, unit_price)";
@@ -466,7 +473,7 @@ export async function getCaisseDashboard(filter?: {
     return query;
   };
 
-  const [opsResRaw, moneyRes, openRes, listRes, buyerRes, closeRes, monthsRes] = await Promise.all([
+  const [opsResRaw, moneyRes, openRes, listRes, buyerRes, closeRes, monthsRes, purchaseRuleRes] = await Promise.all([
     buildMonthOpsQuery(opsSelectValidated),
     supabase.rpc("caisse_journal_money"),
     supabase.from("caisse_journal_openings").select("buyer_name, amount"),
@@ -476,10 +483,14 @@ export async function getCaisseDashboard(filter?: {
       ? supabase.from("caisse_journal_closures").select("*").eq("op_date", today).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     supabase.from("caisse_operations").select("op_date").order("op_date", { ascending: false }).limit(3000),
+    supabase.rpc("caisse_purchase_rule"),
   ]);
 
   let opsRes: { data: unknown; error: { message: string } | null } = opsResRaw;
   let validationReady = true;
+  if (opsRes.error && /purchase_request_id/i.test(opsRes.error.message)) {
+    opsRes = await buildMonthOpsQuery(opsSelectValidatedLegacyRequest);
+  }
   if (opsRes.error && /gerant_validated_at|admin_validated_at|gerant_validated_by|admin_validated_by/i.test(opsRes.error.message)) {
     validationReady = false;
     opsRes = await buildMonthOpsQuery(opsSelectWithMatch);
@@ -668,6 +679,14 @@ export async function getCaisseDashboard(filter?: {
       month,
       buyer,
       type,
+      purchaseRuleReady: !purchaseRuleRes.error,
+      purchaseThreshold: Number(
+        (Array.isArray(purchaseRuleRes.data) ? purchaseRuleRes.data[0]?.threshold : purchaseRuleRes.data?.threshold) ?? 5000,
+      ) || 5000,
+      purchaseRuleActiveFrom: (() => {
+        const row = Array.isArray(purchaseRuleRes.data) ? purchaseRuleRes.data[0] : purchaseRuleRes.data;
+        return row?.active_from ? String(row.active_from) : null;
+      })(),
     },
   };
 }
@@ -687,6 +706,74 @@ async function writeLines(supabase: ServerClient, operationId: string, kind: "AC
   }
   const { error } = await supabase.from("caisse_lines").insert(payload);
   if (error) throw new Error(error.message);
+}
+
+async function readPurchaseRule(supabase: ServerClient): Promise<{
+  ready: boolean;
+  threshold: number;
+  activeFrom: string | null;
+}> {
+  const rule = await supabase.rpc("caisse_purchase_rule");
+  if (rule.error) return { ready: false, threshold: 5000, activeFrom: null };
+  const row = Array.isArray(rule.data) ? rule.data[0] : rule.data;
+  return {
+    ready: true,
+    threshold: Number(row?.threshold) || 5000,
+    activeFrom: row?.active_from ? String(row.active_from) : null,
+  };
+}
+
+async function requirePurchaseRequest(
+  supabase: ServerClient,
+  input: {
+    buyer: string;
+    total: number;
+    createdAt?: string | null;
+    operationId?: string;
+    requestId?: string | null;
+  },
+): Promise<string | null> {
+  const rule = await readPurchaseRule(supabase);
+  const required = purchaseRequestRequired({
+    ready: rule.ready,
+    kind: "ACHAT",
+    createdAt: input.createdAt ?? new Date().toISOString(),
+    activeFrom: rule.activeFrom,
+    total: input.total,
+    threshold: rule.threshold,
+  });
+  if (!required) return null;
+  const requestId = input.requestId?.trim() || "";
+  if (!requestId) {
+    return `❌ Demande d'achat obligatoire : le total atteint ${rule.threshold.toFixed(2)} DA. Créez la demande, envoyez-la, puis attendez l'accord du super-admin.`;
+  }
+  const request = await supabase
+    .from("caisse_purchase_requests")
+    .select("id, status, buyer_name, estimated_total, notify_email_ok, notify_telegram_ok, used_operation_id")
+    .eq("id", requestId)
+    .maybeSingle();
+  if (request.error) return `❌ ${request.error.message}`;
+  if (!request.data) return "❌ Demande d'achat introuvable.";
+  if (String(request.data.buyer_name) !== input.buyer) {
+    return "❌ La demande d'achat ne correspond pas à l'acheteur.";
+  }
+  const usable = purchaseRequestUsable({
+    status: request.data.status as PurchaseRequestStatus,
+    notifyEmailOk: !!request.data.notify_email_ok,
+    notifyTelegramOk: !!request.data.notify_telegram_ok,
+    buyer: String(request.data.buyer_name || ""),
+    estimatedTotal: Number(request.data.estimated_total) || 0,
+    purchaseTotal: input.total,
+    usedOperationId: (request.data.used_operation_id as string | null) ?? null,
+    operationId: input.operationId ?? null,
+  });
+  if (!usable) {
+    if (input.total > (Number(request.data.estimated_total) || 0)) {
+      return "❌ Le montant de l'achat dépasse la demande d'achat. Modifiez la demande ou créez-en une nouvelle.";
+    }
+    return "❌ La demande d'achat doit être envoyée, notifiée, puis acceptée par le super-admin.";
+  }
+  return null;
 }
 
 export async function saveCaissePurchase(input: PurchaseInput): Promise<ActionResult<{ message: string }>> {
@@ -713,13 +800,43 @@ export async function saveCaissePurchase(input: PurchaseInput): Promise<ActionRe
       if (!flags.canManage) return fail("❌ Accès réservé : droit Modifier/Supprimer requis.");
       const locked = await refuseIfGerantLocked(supabase, flags, input.operationId);
       if (locked) return fail(locked);
-      const existing = await supabase
+      let existing = await supabase
         .from("caisse_operations")
-        .select("op_number, op_date, photo_data, bon_label, bon_match_status")
+        .select("op_number, op_date, photo_data, bon_label, bon_match_status, created_at, purchase_request_id")
         .eq("id", input.operationId)
         .maybeSingle();
+      if (existing.error && /purchase_request_id/i.test(existing.error.message)) {
+        existing = await supabase
+          .from("caisse_operations")
+          .select("op_number, op_date, photo_data, bon_label, bon_match_status, created_at")
+          .eq("id", input.operationId)
+          .maybeSingle();
+      }
       if (existing.error) return fail(existing.error.message);
       if (!existing.data) return fail("❌ Opération introuvable.");
+      const existingRequestId =
+        "purchase_request_id" in existing.data ? (existing.data.purchase_request_id as string | null) : null;
+      const requestProblem = await requirePurchaseRequest(supabase, {
+        buyer,
+        total: grand,
+        createdAt: existing.data.created_at ? String(existing.data.created_at) : null,
+        operationId: input.operationId,
+        requestId: input.purchaseRequestId || existingRequestId,
+      });
+      if (requestProblem) return fail(requestProblem);
+      const rule = await readPurchaseRule(supabase);
+      const requestId =
+        rule.ready &&
+        purchaseRequestRequired({
+          ready: true,
+          kind: "ACHAT",
+          createdAt: existing.data.created_at ? String(existing.data.created_at) : null,
+          activeFrom: rule.activeFrom,
+          total: grand,
+          threshold: rule.threshold,
+        })
+          ? input.purchaseRequestId || existingRequestId || null
+          : null;
 
       let photoData = photo.data;
       if (!photoData && input.items.some((item) => item.keepPhoto)) {
@@ -735,7 +852,7 @@ export async function saveCaissePurchase(input: PurchaseInput): Promise<ActionRe
 
       const updated = await supabase
         .from("caisse_operations")
-        .update({ ...header, photo_data: photoData })
+        .update({ ...header, photo_data: photoData, ...(rule.ready ? { purchase_request_id: requestId } : {}) })
         .eq("id", input.operationId)
         .select("id, op_number")
         .maybeSingle();
@@ -744,6 +861,11 @@ export async function saveCaissePurchase(input: PurchaseInput): Promise<ActionRe
       const removed = await supabase.from("caisse_lines").delete().eq("operation_id", input.operationId);
       if (removed.error) return fail(removed.error.message);
       await writeLines(supabase, input.operationId, "ACHAT", input.items);
+      if (rule.ready) {
+        const asserted = await supabase.rpc("caisse_assert_purchase_request", { p_operation_id: input.operationId });
+        if (asserted.error) return fail(`❌ ${asserted.error.message}`);
+        if (!requestId) await supabase.rpc("caisse_release_purchase_request", { p_operation_id: input.operationId });
+      }
       // Always renumber: a forgotten/late date must reshuffle N° (and thus Bon_N… archives).
       const numbered = await refreshOperationNumber(
         supabase,
@@ -775,14 +897,27 @@ export async function saveCaissePurchase(input: PurchaseInput): Promise<ActionRe
         },
       };
     }
+    const requestProblem = await requirePurchaseRequest(supabase, {
+      buyer,
+      total: grand,
+      requestId: input.purchaseRequestId,
+    });
+    if (requestProblem) return fail(requestProblem);
+    const rule = await readPurchaseRule(supabase);
+    const requestId =
+      rule.ready && grand >= rule.threshold ? input.purchaseRequestId?.trim() || null : null;
     const inserted = await supabase
       .from("caisse_operations")
-      .insert({ ...header, created_by: userId })
+      .insert({ ...header, created_by: userId, ...(requestId ? { purchase_request_id: requestId } : {}) })
       .select("id, op_number")
       .maybeSingle();
     if (inserted.error) return fail(`❌ ${inserted.error.message}`);
     if (!inserted.data) return fail("❌ Enregistrement refusé.");
     await writeLines(supabase, inserted.data.id, "ACHAT", input.items);
+    if (rule.ready) {
+      const asserted = await supabase.rpc("caisse_assert_purchase_request", { p_operation_id: inserted.data.id });
+      if (asserted.error) return fail(`❌ ${asserted.error.message}`);
+    }
     const provisionalOp = Number(inserted.data.op_number) || 0;
     const numbered = await refreshOperationNumber(supabase, inserted.data.id, provisionalOp);
     const archiveName = await applyBonDisplayAndMatch(
