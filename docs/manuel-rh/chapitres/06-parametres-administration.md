@@ -128,7 +128,7 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 - [ ] Avoir choisi avec le responsable paie le code, la classe fiscale et le mode de calcul (fiche 6.4).
 
 **Étapes**
-1. Ouvrez « Rubriques de salaire ». Pour le SUPER_ADMIN, le formulaire est en haut et le tableau des rubriques en dessous. Les autres rôles voient seulement le tableau.
+1. Ouvrez « Rubriques de salaire ». Pour le SUPER_ADMIN, le formulaire est en haut et le tableau des rubriques en dessous. Les autres rôles voient seulement le tableau. Toutes les rubriques sont sur une seule liste : faites défiler le tableau verticalement pour les parcourir.
 2. Saisissez le « Code » (obligatoire), par exemple « 302 ». 1 à 40 caractères ; il est mis en majuscules.
    - Pour une nouvelle rubrique, le premier chiffre du code propose la classe : 1xx → classe 1, 2xx → classe 2 … 5xx → classe 5. Vérifiez la classe proposée.
 3. Saisissez le « Libellé FR » (obligatoire, 160 caractères au plus) et le « Libellé AR » (obligatoire ; la saisie se fait de droite à gauche).
@@ -171,7 +171,7 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 **Étapes**
 
 *Modifier*
-1. Dans le tableau (colonnes « Classe », « Code », « FR », « AR », « Définition & Base légale (FR) », « التعريف والسند القانوني (AR) », « Application », « Unité », « Défaut » ; en-tête bleu, titres en blanc), cliquez sur « Modifier » sur la ligne de la rubrique. Elle se charge dans le formulaire.
+1. Dans le tableau (colonnes « Classe », « Code », « FR », « AR », « Définition & Base légale (FR) », « التعريف والسند القانوني (AR) », « Application », « Unité », « Défaut » ; en-tête bleu, titres en blanc ; toutes les rubriques sur une seule liste, à faire défiler verticalement), cliquez sur « Modifier » sur la ligne de la rubrique. Elle se charge dans le formulaire.
 2. Corrigez les champs voulus. En modification, la classe n'est plus proposée automatiquement à partir du code : choisissez-la vous-même.
 3. Cliquez sur « Modifier la rubrique ». Message : « Rubrique enregistrée. ».
 4. Pour repartir d'un formulaire vide, cliquez sur « Nouveau ».
