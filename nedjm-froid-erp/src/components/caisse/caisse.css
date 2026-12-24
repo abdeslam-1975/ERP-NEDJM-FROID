@@ -95,7 +95,8 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  white-space: nowrap;
+  white-space: normal;
+  max-width: 180px;
 }
 .caisse-app .ops-validation.pending_gerant { background: #fef3c7; color: #92400e; }
 .caisse-app .ops-validation.pending_admin { background: #dbeafe; color: #1e40af; }

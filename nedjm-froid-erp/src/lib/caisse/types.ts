@@ -50,6 +50,10 @@ export type JournalLine = {
   bonMatchStatus?: "ok" | "warn" | "bad" | "unknown" | null;
   gerantValidatedAt?: string | null;
   adminValidatedAt?: string | null;
+  gerantValidatedBy?: string | null;
+  adminValidatedBy?: string | null;
+  gerantValidatedName?: string | null;
+  adminValidatedName?: string | null;
 };
 
 export type CloseStatus = {

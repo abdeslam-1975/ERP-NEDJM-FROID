@@ -48,6 +48,10 @@ type OperationRow = {
   bon_match_status?: string | null;
   gerant_validated_at?: string | null;
   admin_validated_at?: string | null;
+  gerant_validated_by?: string | null;
+  admin_validated_by?: string | null;
+  gerant_validated_name?: string | null;
+  admin_validated_name?: string | null;
   method: string | null;
   reference: string | null;
   lines: {
@@ -116,14 +120,26 @@ async function clientOrError(): Promise<{ supabase: ServerClient; flags: CaisseF
 async function readOperationValidation(
   supabase: ServerClient,
   operationId: string,
-): Promise<{ ready: boolean; gerantValidatedAt: string | null; adminValidatedAt: string | null } | { error: string }> {
+): Promise<{
+  ready: boolean;
+  gerantValidatedAt: string | null;
+  adminValidatedAt: string | null;
+  gerantValidatedBy: string | null;
+  adminValidatedBy: string | null;
+} | { error: string }> {
   const row = await supabase
     .from("caisse_operations")
-    .select("gerant_validated_at, admin_validated_at")
+    .select("gerant_validated_at, admin_validated_at, gerant_validated_by, admin_validated_by")
     .eq("id", operationId)
     .maybeSingle();
-  if (row.error && /gerant_validated_at|admin_validated_at/i.test(row.error.message)) {
-    return { ready: false, gerantValidatedAt: null, adminValidatedAt: null };
+  if (row.error && /gerant_validated_at|admin_validated_at|gerant_validated_by|admin_validated_by/i.test(row.error.message)) {
+    return {
+      ready: false,
+      gerantValidatedAt: null,
+      adminValidatedAt: null,
+      gerantValidatedBy: null,
+      adminValidatedBy: null,
+    };
   }
   if (row.error) return { error: row.error.message };
   if (!row.data) return { error: "Opération introuvable." };
@@ -131,6 +147,8 @@ async function readOperationValidation(
     ready: true,
     gerantValidatedAt: (row.data.gerant_validated_at as string | null) ?? null,
     adminValidatedAt: (row.data.admin_validated_at as string | null) ?? null,
+    gerantValidatedBy: (row.data.gerant_validated_by as string | null) ?? null,
+    adminValidatedBy: (row.data.admin_validated_by as string | null) ?? null,
   };
 }
 
@@ -145,6 +163,7 @@ async function refuseIfGerantLocked(
     caisseOperationLocked({
       validationReady: validation.ready,
       gerantValidatedAt: validation.gerantValidatedAt,
+      gerantValidatedBy: validation.gerantValidatedBy,
       isSuperAdmin: flags.isSuperAdmin,
     })
   ) {
@@ -201,6 +220,10 @@ function toJournal(op: OperationRow): { lines: JournalLine[]; money: MoneyRow } 
       bonMatchStatus: isFirst ? matchStatus : null,
       gerantValidatedAt: op.gerant_validated_at ?? null,
       adminValidatedAt: op.admin_validated_at ?? null,
+      gerantValidatedBy: op.gerant_validated_by ?? null,
+      adminValidatedBy: op.admin_validated_by ?? null,
+      gerantValidatedName: op.gerant_validated_name ?? null,
+      adminValidatedName: op.admin_validated_name ?? null,
     };
   });
   const first = journal[0];
@@ -249,6 +272,10 @@ function ensureOperationHeads(lines: JournalLine[]): JournalLine[] {
     const bonLabel = photoLine?.bon || group.find((line) => line.bon)?.bon || "";
     const gerantValidatedAt = group.find((line) => line.gerantValidatedAt)?.gerantValidatedAt ?? null;
     const adminValidatedAt = group.find((line) => line.adminValidatedAt)?.adminValidatedAt ?? null;
+    const gerantValidatedBy = group.find((line) => line.gerantValidatedBy)?.gerantValidatedBy ?? null;
+    const adminValidatedBy = group.find((line) => line.adminValidatedBy)?.adminValidatedBy ?? null;
+    const gerantValidatedName = group.find((line) => line.gerantValidatedName)?.gerantValidatedName ?? null;
+    const adminValidatedName = group.find((line) => line.adminValidatedName)?.adminValidatedName ?? null;
     group.forEach((line, index) => {
       const isFirst = index === 0;
       repaired.push({
@@ -262,6 +289,10 @@ function ensureOperationHeads(lines: JournalLine[]): JournalLine[] {
         bon: isFirst ? (photoLine ? "Voir Bon" : bonLabel) : "",
         gerantValidatedAt,
         adminValidatedAt,
+        gerantValidatedBy,
+        adminValidatedBy,
+        gerantValidatedName,
+        adminValidatedName,
       });
     });
   }
@@ -419,7 +450,7 @@ export async function getCaisseDashboard(filter?: {
   const monthBounds = month !== "TOUS" ? monthBoundsFromSheet(month) : null;
 
   const opsSelectValidated =
-    "id, op_number, kind, op_date, affectation, matricule, buyer_name, bon_label, has_photo, bon_match_status, gerant_validated_at, admin_validated_at, method, reference, lines:caisse_lines(line_no, designation, item_val, unit, qty, unit_price)";
+    "id, op_number, kind, op_date, affectation, matricule, buyer_name, bon_label, has_photo, bon_match_status, gerant_validated_at, admin_validated_at, gerant_validated_by, admin_validated_by, method, reference, lines:caisse_lines(line_no, designation, item_val, unit, qty, unit_price)";
   const opsSelectWithMatch =
     "id, op_number, kind, op_date, affectation, matricule, buyer_name, bon_label, has_photo, bon_match_status, method, reference, lines:caisse_lines(line_no, designation, item_val, unit, qty, unit_price)";
   const opsSelectLegacy =
@@ -449,7 +480,7 @@ export async function getCaisseDashboard(filter?: {
 
   let opsRes: { data: unknown; error: { message: string } | null } = opsResRaw;
   let validationReady = true;
-  if (opsRes.error && /gerant_validated_at|admin_validated_at/i.test(opsRes.error.message)) {
+  if (opsRes.error && /gerant_validated_at|admin_validated_at|gerant_validated_by|admin_validated_by/i.test(opsRes.error.message)) {
     validationReady = false;
     opsRes = await buildMonthOpsQuery(opsSelectWithMatch);
   }
@@ -462,6 +493,26 @@ export async function getCaisseDashboard(filter?: {
   if (listRes.error) return fail(listRes.error.message);
 
   const operations = (opsRes.data ?? []) as OperationRow[];
+  if (validationReady) {
+    const signerIds = [
+      ...new Set(
+        operations.flatMap((op) => [op.gerant_validated_by, op.admin_validated_by]).filter((id): id is string => !!id),
+      ),
+    ];
+    if (signerIds.length) {
+      const named = await supabase.rpc("caisse_user_names", { p_ids: signerIds });
+      const nameById = new Map<string, string>();
+      if (!named.error && Array.isArray(named.data)) {
+        for (const row of named.data as { id?: string; full_name?: string }[]) {
+          if (row.id && row.full_name) nameById.set(row.id, row.full_name);
+        }
+      }
+      for (const op of operations) {
+        op.gerant_validated_name = op.gerant_validated_by ? nameById.get(op.gerant_validated_by) || null : null;
+        op.admin_validated_name = op.admin_validated_by ? nameById.get(op.admin_validated_by) || null : null;
+      }
+    }
+  }
   const built = operations.map(toJournal);
   const allLines = ensureOperationHeads(built.flatMap((entry) => entry.lines));
   const photoByOp = new Map<

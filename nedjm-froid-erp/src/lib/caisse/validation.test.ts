@@ -10,13 +10,26 @@ describe("caisse double validation", () => {
   it("requires gérant then super-admin", () => {
     expect(caisseValidationState({ validationReady: true })).toBe("pending_gerant");
     expect(
-      caisseValidationState({ validationReady: true, gerantValidatedAt: "2026-12-24T08:00:00Z" }),
+      caisseValidationState({
+        validationReady: true,
+        gerantValidatedAt: "2026-12-24T08:00:00Z",
+        gerantValidatedBy: "u-gerant",
+      }),
     ).toBe("pending_admin");
     expect(
       caisseValidationState({
         validationReady: true,
         gerantValidatedAt: "2026-12-24T08:00:00Z",
         adminValidatedAt: "2026-12-24T09:00:00Z",
+      }),
+    ).toBe("pending_gerant");
+    expect(
+      caisseValidationState({
+        validationReady: true,
+        gerantValidatedAt: "2026-12-24T08:00:00Z",
+        gerantValidatedBy: "u-gerant",
+        adminValidatedAt: "2026-12-24T09:00:00Z",
+        adminValidatedBy: "u-admin",
       }),
     ).toBe("validated");
   });
@@ -26,6 +39,7 @@ describe("caisse double validation", () => {
       caisseOperationLocked({
         validationReady: true,
         gerantValidatedAt: "2026-12-24T08:00:00Z",
+        gerantValidatedBy: "u-gerant",
         isSuperAdmin: false,
       }),
     ).toBe(true);
@@ -33,6 +47,14 @@ describe("caisse double validation", () => {
       caisseOperationLocked({
         validationReady: true,
         gerantValidatedAt: "2026-12-24T08:00:00Z",
+        isSuperAdmin: false,
+      }),
+    ).toBe(false);
+    expect(
+      caisseOperationLocked({
+        validationReady: true,
+        gerantValidatedAt: "2026-12-24T08:00:00Z",
+        gerantValidatedBy: "u-gerant",
         isSuperAdmin: true,
       }),
     ).toBe(false);
