@@ -382,6 +382,8 @@ export function SalaryRubricsManager({
         data={sorted}
         columns={rubriqueColumns}
         getRowId={(row) => row.id}
+        pageSize={0}
+        maxHeight="70vh"
         searchPlaceholder={bi("Rechercher une rubrique…", "بحث")}
         searchText={(row) => [row.code, row.label_fr, row.label_ar, row.definition_fr, row.definition_ar].join(" ")}
         rowClassName={(row) => (row.is_active ? undefined : "opacity-50")}
