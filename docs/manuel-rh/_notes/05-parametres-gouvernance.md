@@ -14,7 +14,7 @@
 - **Langue des écrans RH** : dans tout le module RH, la fonction d'affichage des libellés (`bi()` dans `rh-ui.tsx`)
   affiche **uniquement le français** ; les traductions arabes présentes dans le code ne sont **pas affichées**.
   Exceptions où de l'arabe apparaît réellement :
-  - certains libellés qui contiennent de l'arabe dans leur partie française (ex. « Mode (نسبة / مبلغ / برام) »),
+  - certains libellés qui contiennent de l'arabe dans leur partie française (ex. « Motif CDD (art. 12 loi 90-11) · سبب التوظيف »),
   - la liste déroulante « Liste » des Listes et codes (affiche « libellé FR — libellé AR »),
   - les placeholders de saisie arabe (« التسمية », « حاضر »),
   - le paragraphe d'aide des Légendes de présence (rédigé **seulement en arabe**),
@@ -116,7 +116,7 @@ fiscale (CNAS/IRG), son mode de calcul et le niveau où l'on saisit sa valeur pa
 | « التعريف والسند القانوني (AR) » | Non | 2 000 caractères au plus (saisie de droite à gauche) |
 | « S'applique à » | Oui (défaut « Chantier ») | « Chantier », « Contrat », « Employé », « Poste ». C'est le **niveau proposé par défaut** pour les valeurs. |
 | « Nature » | Oui (défaut « Indemnité ») | « Indemnité », « Prime », « Rappel », « Remboursement », « Retenue ». Forcée à « Retenue » si classe 5. |
-| « Mode (نسبة / مبلغ / برام) » | Oui (défaut « Journalier *J ») | « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence », « Mensuel ÷ jours du mois » (voir A.2.5) |
+| « Mode » | Oui (défaut « Journalier *J ») | « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence », « Mensuel ÷ jours du mois » (voir A.2.5) |
 | « Classe fiscale » | Oui (défaut 1) | « 1 · CNAS + IRG », « 2 · CNAS », « 3 · IRG », « 4 · Ni CNAS ni IRG », « 5 · Retenues » |
 | « Montant par défaut » (devient « Montant positif (retenu du net) » en classe 5) | Non (0) | nombre entre −99 999 999 et 99 999 999 ; **négatif accepté seulement en classe 5** |
 | « Cotisable CNAS (classe) » / « Imposable IRG (classe) » | — | cases **grisées, non modifiables** : déduites de la classe (1 = les deux, 2 = CNAS, 3 = IRG, 4 et 5 = aucune) |

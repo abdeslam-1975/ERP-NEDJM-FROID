@@ -135,7 +135,7 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 4. Saisissez éventuellement « Définition & Base légale (FR) » et « التعريف والسند القانوني (AR) » (2 000 caractères au plus chacun ; le texte arabe se saisit de droite à gauche).
 5. Choisissez « S'applique à » (obligatoire, « Chantier » par défaut) : « Chantier », « Contrat », « Employé » ou « Poste ». C'est le niveau d'application de la rubrique.
 6. Choisissez la « Nature » (obligatoire, « Indemnité » par défaut) : « Indemnité », « Prime », « Rappel », « Remboursement » ou « Retenue ». En classe 5, la nature devient automatiquement « Retenue ».
-7. Choisissez le mode dans « Mode (نسبة / مبلغ / برام) » (obligatoire, « Journalier *J » par défaut) : « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence » ou « Mensuel ÷ jours du mois ». Voir la fiche 6.4.
+7. Choisissez le mode dans « Mode » (obligatoire, « Journalier *J » par défaut) : « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence » ou « Mensuel ÷ jours du mois ». Voir la fiche 6.4.
 8. Choisissez la « Classe fiscale » (obligatoire) : « 1 · CNAS + IRG », « 2 · CNAS », « 3 · IRG », « 4 · Ni CNAS ni IRG » ou « 5 · Retenues ».
    - Les cases « Cotisable CNAS (classe) » et « Imposable IRG (classe) » sont grisées : elles se cochent seules selon la classe.
 9. Saisissez éventuellement un « Montant par défaut » (0 si vide). En classe 5, la zone s'appelle « Montant positif (retenu du net) ».

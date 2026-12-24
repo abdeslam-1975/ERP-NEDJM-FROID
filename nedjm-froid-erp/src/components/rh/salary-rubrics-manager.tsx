@@ -310,7 +310,7 @@ export function SalaryRubricsManager({
                 <option value="retenue">{bi("Retenue", "اقتطاع")}</option>
               </select>
             </RhField>
-            <RhField label={bi("Mode (نسبة / مبلغ / برام)", "الضبط")}>
+            <RhField label={bi("Mode", "الضبط")}>
               <select
                 className={rhInput}
                 value={form.unit === "presence_day" ? "presence_day" : form.unit}

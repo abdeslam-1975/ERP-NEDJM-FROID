@@ -65,7 +65,7 @@ Voix off en arabe simple ; libellés d'écran cités tels quels en français ent
 | 3 | Saisie « 302 » dans « Code » ; la classe 3 se propose | نكتب الرمز في « Code »، مثلًا 302. الرقم الأول يقترح الصنف تلقائيًا: 3 يعني الصنف الثالث. تحقق دائمًا من الصنف المقترح. | 0:30–0:50 |
 | 4 | Saisie « Prime de panier (exemple) » dans « Libellé FR » et « منحة القفة (مثال) » dans « Libellé AR » | نكتب التسمية بالفرنسية في « Libellé FR » وبالعربية في « Libellé AR ». الحقول الثلاثة إجبارية. | 0:50–1:05 |
 | 5 | Choix « Chantier » dans « S'applique à », « Indemnité » dans « Nature » | في « S'applique à » نختار المستوى الذي نُدخل فيه القيمة عادة: الورشة أو العقد أو العامل أو المنصب. ثم نختار « Nature »: هنا « Indemnité ». | 1:05–1:25 |
-| 6 | Choix « Journalier présence » dans « Mode (نسبة / مبلغ / برام) » et d'une « Classe fiscale » ; zoom sur les cases grisées « Cotisable CNAS (classe) » et « Imposable IRG (classe) » | نختار طريقة الحساب، ثم « Classe fiscale ». لاحظ أن خانتي الضمان الاجتماعي والضريبة رماديتان: تتحددان تلقائيًا حسب الصنف. الصنف يقرره مسؤول الأجور. | 1:25–1:50 |
+| 6 | Choix « Journalier présence » dans « Mode » et d'une « Classe fiscale » ; zoom sur les cases grisées « Cotisable CNAS (classe) » et « Imposable IRG (classe) » | نختار طريقة الحساب، ثم « Classe fiscale ». لاحظ أن خانتي الضمان الاجتماعي والضريبة رماديتان: تتحددان تلقائيًا حسب الصنف. الصنف يقرره مسؤول الأجور. | 1:25–1:50 |
 | 7 | Saisie « 300 » dans « Montant par défaut », clic sur « Ajouter une rubrique » | نكتب مبلغًا افتراضيًا إن أردنا، ثم نضغط « Ajouter une rubrique ». | 1:50–2:05 |
 | 8 | Message « Rubrique enregistrée. » ; la ligne apparaît dans le tableau | تظهر رسالة « Rubrique enregistrée. » ويظهر البند في الجدول، مرتبًا حسب الصنف ثم الرمز. | 2:05–2:20 |
 | 9 | Recherche « 302 » dans « Rechercher une rubrique… », clic sur « Modifier » | للتعديل، نبحث عن البند ونضغط « Modifier ». يُحمَّل البند في الاستمارة. | 2:20–2:40 |
@@ -90,7 +90,7 @@ Voix off en arabe simple ; libellés d'écran cités tels quels en français ent
 
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
-| 1 | « Rubriques de salaire », zoom sur la liste « Mode (نسبة / مبلغ / برام) » ouverte | في هذا الفيديو نفهم كيف يحسب البرنامج مبلغ البند. نجد طريقة الحساب في قائمة « Mode ». | 0:00–0:15 |
+| 1 | « Rubriques de salaire », zoom sur la liste « Mode » ouverte | في هذا الفيديو نفهم كيف يحسب البرنامج مبلغ البند. نجد طريقة الحساب في قائمة « Mode ». | 0:00–0:15 |
 | 2 | Diapositive « Pourcentage *% » | « Pourcentage » نسبة من الأجر القاعدي. مثال: عشرة بالمئة من 60 000 دينار لشهر كامل تساوي 6 000 دينار. | 0:15–0:35 |
 | 3 | Diapositive « Montant /F » | « Montant /F » مبلغ شهري ثابت. مثال: 3 000 دينار لشهر كامل، و1 500 دينار إذا دُفع نصف الشهر فقط. | 0:35–0:55 |
 | 4 | Diapositive « Journalier *J » et « Journalier présence » | « Journalier » مبلغ في كل يوم مدفوع: 200 دينار في 26 يومًا تساوي 5 200 دينار. أما « Journalier présence » ففي كل يوم عمل فعلي: 200 في 22 يومًا تساوي 4 400 دينار. | 0:55–1:25 |
