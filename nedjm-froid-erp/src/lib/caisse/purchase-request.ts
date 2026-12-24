@@ -1,5 +1,8 @@
 export type PurchaseRequestStatus = "draft" | "sent" | "approved" | "rejected" | "used";
 
+/** Seul compte qui reçoit l'e-mail des demandes d'achat. */
+export const PURCHASE_REQUEST_EMAIL = "abdeslam@nedjm-froid.com";
+
 export type PurchaseRule = {
   ready: boolean;
   threshold: number;
