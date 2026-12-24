@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { notifyPurchaseRequest } from "@/lib/caisse/notify-purchase-request";
 import type { PurchaseRequestStatus } from "@/lib/caisse/purchase-request";
+import { isCaissePrincipaleName } from "@/lib/caisse/soldes";
 import { createClient } from "@/lib/supabase/server";
 
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: string };
@@ -105,7 +106,7 @@ export async function getCaissePurchaseBoard(): Promise<ActionResult<PurchaseReq
     return fail(rule.error.message);
   }
   const ruleRow = Array.isArray(rule.data) ? rule.data[0] : rule.data;
-  const [requestsRes, buyersRes, listsRes] = await Promise.all([
+  const [requestsRes, buyersRes, directoryRes, listsRes] = await Promise.all([
     supabase
       .from("caisse_purchase_requests")
       .select(
@@ -114,11 +115,26 @@ export async function getCaissePurchaseBoard(): Promise<ActionResult<PurchaseReq
       .order("request_number", { ascending: false })
       .limit(300),
     supabase.from("caisse_journal_buyers").select("name").eq("active", true).order("name"),
+    // Même annuaire que la liste « Au nom de » d'une opération : utilisateurs caisse actifs + acheteurs du journal.
+    supabase.rpc("caisse_name_directory"),
     supabase.from("caisse_lists").select("list_key, label, sort_order").order("sort_order"),
   ]);
   if (requestsRes.error) return fail(requestsRes.error.message);
   if (buyersRes.error) return fail(buyersRes.error.message);
   if (listsRes.error) return fail(listsRes.error.message);
+  const buyerNames = new Set<string>();
+  if (!directoryRes.error) {
+    for (const row of (directoryRes.data ?? []) as { name?: string }[]) {
+      if (row.name) buyerNames.add(row.name);
+    }
+  }
+  for (const row of buyersRes.data ?? []) {
+    if (row.name) buyerNames.add(String(row.name));
+  }
+  if (userName) buyerNames.add(userName);
+  const buyers = [...buyerNames]
+    .filter((name) => !isCaissePrincipaleName(name))
+    .sort((a, b) => a.localeCompare(b, "fr"));
 
   const requests = (requestsRes.data ?? []).map((row) => {
     const lines = Array.isArray(row.lines) ? [...row.lines] : [];
@@ -158,7 +174,7 @@ export async function getCaissePurchaseBoard(): Promise<ActionResult<PurchaseReq
       isSuperAdmin,
       canChooseBuyer: isAdmin || isMaster,
       userName,
-      buyers: (buyersRes.data ?? []).map((row) => String(row.name)),
+      buyers,
       affectations: lists.filter((row) => row.list_key === "AFFECTATION").map((row) => String(row.label)),
       units: lists.filter((row) => row.list_key === "UNIT").map((row) => String(row.label)),
       matricules: lists.filter((row) => row.list_key === "MATRICULE").map((row) => String(row.label)),
