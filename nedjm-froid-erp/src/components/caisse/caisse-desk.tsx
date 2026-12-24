@@ -18,6 +18,7 @@ import {
   removeCaisseListItem,
   renameCaisseListItem,
   listVoidedCaisseOperations,
+  reopenCaisseValidation,
   restoreCaisseOperation,
   saveCaisseFinance,
   saveCaisseOpenings,
@@ -26,6 +27,8 @@ import {
   setCaisseBuyerActive,
   unlockCaisseDay,
   updateCaisseBuyerProfile,
+  validateCaisseAdmin,
+  validateCaisseGerant,
 } from "@/lib/actions/caisse";
 import { CaisseBulkBonsPanel } from "@/components/caisse/caisse-bulk-bons";
 import { bonExtractNeedsAi, evaluateBonMatch, type BonCheckStatus } from "@/lib/caisse/bon-check";
@@ -42,6 +45,7 @@ import type {
   PurchaseItemInput,
 } from "@/lib/caisse/types";
 import { CAISSE_TRANSFER_AFFECTATION } from "@/lib/caisse/types";
+import { caisseOperationLocked, caisseValidationLabel, caisseValidationState } from "@/lib/caisse/validation";
 import "./caisse.css";
 
 const INACTIVITY_MS = 5 * 60 * 1000;
@@ -102,6 +106,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
   const [ask, setAsk] = useState<Ask | null>(null);
   const [reason, setReason] = useState("");
   const [search, setSearch] = useState("");
+  const [validationFilter, setValidationFilter] = useState("TOUS");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [datedSummary, setDatedSummary] = useState(false);
@@ -259,6 +264,16 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
       if (query && !text.includes(query)) return false;
       if (dateFrom && row.date < dateFrom) return false;
       if (dateTo && row.date > dateTo) return false;
+      if (validationFilter !== "TOUS" && data?.flags.validationReady) {
+        const state = caisseValidationState({
+          validationReady: true,
+          gerantValidatedAt: row.gerantValidatedAt,
+          adminValidatedAt: row.adminValidatedAt,
+        });
+        if (validationFilter === "PENDING_GERANT" && state !== "pending_gerant") return false;
+        if (validationFilter === "PENDING_ADMIN" && state !== "pending_admin") return false;
+        if (validationFilter === "VALIDATED" && state !== "validated") return false;
+      }
       return true;
     });
     // Si la recherche masque la 1ʳᵉ ligne, la tête visible récupère Voir / Modifier / Supprimer.
@@ -306,7 +321,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
         recettes: meta.recettes ?? row.recettes,
       };
     });
-  }, [data, search, dateFrom, dateTo]);
+  }, [data, search, dateFrom, dateTo, validationFilter]);
 
   function openOperation() {
     if (!data || !flags) return;
@@ -323,6 +338,16 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
   function openEdit(line: JournalLine) {
     if (!data || !flags?.canManage) {
       notify("Accès", "Droit Modifier/Supprimer requis");
+      return;
+    }
+    if (
+      caisseOperationLocked({
+        validationReady: flags.validationReady,
+        gerantValidatedAt: line.gerantValidatedAt,
+        isSuperAdmin: flags.isSuperAdmin,
+      })
+    ) {
+      notify("Validation", "Opération déjà validée par le gérant. Seul le super-admin peut la modifier.");
       return;
     }
     const lines = data.rows.filter((row) => row.operationId === line.operationId).sort((a, b) => a.lineNo - b.lineNo);
@@ -548,6 +573,15 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
 
   async function removeOperation(line: JournalLine) {
     if (!flags?.canManage) return notify("Accès", "Droit Modifier/Supprimer requis");
+    if (
+      caisseOperationLocked({
+        validationReady: flags.validationReady,
+        gerantValidatedAt: line.gerantValidatedAt,
+        isSuperAdmin: flags.isSuperAdmin,
+      })
+    ) {
+      return notify("Validation", "Opération déjà validée par le gérant. Seul le super-admin peut la supprimer.");
+    }
     const answer = await confirmBox(
       "Mettre en corbeille ?",
       `L'opération N° ${line.op} sera retirée du journal. L’admin (ou un droit Restaurer) pourra la récupérer.`,
@@ -917,6 +951,60 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
     link.click();
   }
 
+  async function validateGerant(line: JournalLine) {
+    if (!flags?.isGerant) return notify("Accès", "La 1ʳᵉ validation est réservée au gérant");
+    const answer = await confirmBox(
+      "Validation gérant",
+      `Valider l’opération N° ${line.op} ? Première signature pour tous les acheteurs.`,
+      "Valider",
+    );
+    if (!answer) return;
+    setBusy(true);
+    try {
+      const result = await validateCaisseGerant(line.operationId);
+      notify("Validation", result.ok ? result.data.message : result.error);
+      if (result.ok) await reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function validateAdmin(line: JournalLine) {
+    if (!flags?.isSuperAdmin) return notify("Accès", "La 2ᵉ validation est réservée au super-admin");
+    const answer = await confirmBox(
+      "Validation super-admin",
+      `Valider définitivement l’opération N° ${line.op} ?`,
+      "Valider",
+    );
+    if (!answer) return;
+    setBusy(true);
+    try {
+      const result = await validateCaisseAdmin(line.operationId);
+      notify("Validation", result.ok ? result.data.message : result.error);
+      if (result.ok) await reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reopenValidation(line: JournalLine) {
+    if (!flags?.isSuperAdmin) return notify("Accès", "Réouverture réservée au super-admin");
+    const answer = await confirmBox(
+      "Rouvrir la validation",
+      `Rouvrir l’opération N° ${line.op} ? Les deux signatures seront effacées.`,
+      "Rouvrir",
+    );
+    if (!answer) return;
+    setBusy(true);
+    try {
+      const result = await reopenCaisseValidation(line.operationId);
+      notify("Validation", result.ok ? result.data.message : result.error);
+      if (result.ok) await reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function confirmBonMatch(operationId: string) {
     if (!flags?.canValidateBons) return notify("Accès", "Réservé à l’administrateur ou au gérant");
     const answer = await confirmBox(
@@ -969,6 +1057,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
       "PRIX BON",
       "ACHETEUR",
       "BON",
+      "VALIDATION",
     ];
     const lines = visibleRows.map((row) => [
       row.op,
@@ -985,6 +1074,15 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
       row.prixBon ?? "",
       row.buyer,
       row.bon,
+      row.isFirst
+        ? caisseValidationLabel(
+            caisseValidationState({
+              validationReady: flags?.validationReady,
+              gerantValidatedAt: row.gerantValidatedAt,
+              adminValidatedAt: row.adminValidatedAt,
+            }),
+          )
+        : "",
     ]);
     const xml = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Caisse" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Table>${[header, ...lines]
       .map((cells) => `<Row>${cells.map((cell) => `<Cell><Data ss:Type="String">${String(cell).replace(/&/g, "&amp;").replace(/</g, "&lt;")}</Data></Cell>`).join("")}</Row>`)
@@ -1377,15 +1475,30 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
             <input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
             <input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
             <button type="button" className="btn-light" onClick={() => { if (!dateFrom || !dateTo) return notify("Période", "Choisissez une date de début et de fin"); setDatedSummary(true); }}>Filtrer</button>
-            <button type="button" className="btn-light" onClick={() => { setDateFrom(""); setDateTo(""); setSearch(""); setDatedSummary(false); }}>Réinitialiser</button>
+            <button type="button" className="btn-light" onClick={() => { setDateFrom(""); setDateTo(""); setSearch(""); setValidationFilter("TOUS"); setDatedSummary(false); }}>Réinitialiser</button>
           </div>
         </div>
+        {flags?.validationReady ? (
+          <div className="field">
+            <label>Validation</label>
+            <select value={validationFilter} onChange={(event) => setValidationFilter(event.target.value)}>
+              <option value="TOUS">Toutes</option>
+              <option value="PENDING_GERANT">Attente gérant</option>
+              <option value="PENDING_ADMIN">Attente super-admin</option>
+              <option value="VALIDATED">Validées</option>
+            </select>
+          </div>
+        ) : null}
         <div className="field">
           <label>Recherche</label>
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher..." />
         </div>
         <div className="count">{new Set(visibleRows.map((row) => row.op)).size} opération(s) · {visibleRows.length} ligne(s)</div>
       </div>
+
+      {flags && !flags.validationReady ? (
+        <p className="hint">Double validation inactive : exécutez le SQL « caisse_double_validation » sur Supabase.</p>
+      ) : null}
 
       <div className="panel ops-wrap">
         <table className="ops">
@@ -1406,6 +1519,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
                 "PRIX BON",
                 "ACHETEUR",
                 "BON",
+                "VALIDATION",
                 "ACTION",
               ].map((title) => (
                 <th key={title}>{title}</th>
@@ -1413,10 +1527,20 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
             </tr>
           </thead>
           <tbody>
-            {error ? <tr><td colSpan={15}>{error}</td></tr> : null}
-            {!visibleRows.length && !error ? <tr><td colSpan={15}>Aucune opération</td></tr> : null}
+            {error ? <tr><td colSpan={16}>{error}</td></tr> : null}
+            {!visibleRows.length && !error ? <tr><td colSpan={16}>Aucune opération</td></tr> : null}
             {visibleRows.map((row) => {
               const amount = row.type === "ACHAT" ? row.lineTotal : row.recettes;
+              const validationState = caisseValidationState({
+                validationReady: flags?.validationReady,
+                gerantValidatedAt: row.gerantValidatedAt,
+                adminValidatedAt: row.adminValidatedAt,
+              });
+              const locked = caisseOperationLocked({
+                validationReady: flags?.validationReady,
+                gerantValidatedAt: row.gerantValidatedAt,
+                isSuperAdmin: flags?.isSuperAdmin,
+              });
               return (
                 <tr key={`${row.operationId}-${row.lineNo}`} className={row.type === "ACHAT" ? "row-out" : "row-in"}>
                   <td>{row.op}</td>
@@ -1466,15 +1590,46 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
                       row.bon || "—"
                     )}
                   </td>
+                  <td>
+                    {row.isFirst ? (
+                      <span className={`ops-validation ${validationState}`}>{caisseValidationLabel(validationState)}</span>
+                    ) : (
+                      ""
+                    )}
+                  </td>
                   <td className="ops-actions">
-                    {flags?.canManage && row.isFirst ? (
+                    {row.isFirst ? (
                       <div className="ops-action-btns">
-                        <button type="button" className="btn-light ops-edit-btn" onClick={() => openEdit(row)}>
-                          Modifier
-                        </button>
-                        <button type="button" className="btn-light ops-del-btn" onClick={() => void removeOperation(row)}>
-                          Supprimer
-                        </button>
+                        {flags?.isGerant && validationState === "pending_gerant" ? (
+                          <button type="button" className="btn-light ops-validate-btn" onClick={() => void validateGerant(row)} disabled={busy}>
+                            Valider gérant
+                          </button>
+                        ) : null}
+                        {flags?.isSuperAdmin && validationState === "pending_admin" ? (
+                          <button type="button" className="btn-light ops-validate-btn" onClick={() => void validateAdmin(row)} disabled={busy}>
+                            Valider admin
+                          </button>
+                        ) : null}
+                        {flags?.isSuperAdmin && (validationState === "pending_admin" || validationState === "validated") ? (
+                          <button type="button" className="btn-light ops-reopen-btn" onClick={() => void reopenValidation(row)} disabled={busy}>
+                            Rouvrir
+                          </button>
+                        ) : null}
+                        {flags?.canManage && !locked ? (
+                          <>
+                            <button type="button" className="btn-light ops-edit-btn" onClick={() => openEdit(row)}>
+                              Modifier
+                            </button>
+                            <button type="button" className="btn-light ops-del-btn" onClick={() => void removeOperation(row)}>
+                              Supprimer
+                            </button>
+                          </>
+                        ) : null}
+                        {!flags?.canManage &&
+                        !(flags?.isGerant && validationState === "pending_gerant") &&
+                        !(flags?.isSuperAdmin && (validationState === "pending_admin" || validationState === "validated"))
+                          ? "—"
+                          : null}
                       </div>
                     ) : (
                       "—"

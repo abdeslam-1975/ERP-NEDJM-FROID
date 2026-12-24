@@ -76,15 +76,31 @@
 .caisse-app .error-border { border-color: #dc2626 !important; background: #fff6f6 !important; }
 .caisse-app .toast { position: fixed; right: 16px; bottom: 16px; z-index: 60; background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.18); max-width: 360px; }
 .caisse-app .icon-btn { border: 0; background: transparent; cursor: pointer; font-size: 14px; }
-.caisse-app .ops-actions { min-width: 168px; white-space: nowrap; }
+.caisse-app .ops-actions { min-width: 220px; white-space: nowrap; }
 .caisse-app .ops-action-btns { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
 .caisse-app .ops-edit-btn,
-.caisse-app .ops-del-btn {
+.caisse-app .ops-del-btn,
+.caisse-app .ops-validate-btn,
+.caisse-app .ops-reopen-btn {
   padding: 4px 8px;
   font-size: 11px;
   line-height: 1.2;
 }
 .caisse-app .ops-del-btn { color: #b91c1c; border-color: #fca5a5; }
+.caisse-app .ops-validate-btn { color: #065f46; border-color: #6ee7b7; }
+.caisse-app .ops-reopen-btn { color: #9a3412; border-color: #fdba74; }
+.caisse-app .ops-validation {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.caisse-app .ops-validation.pending_gerant { background: #fef3c7; color: #92400e; }
+.caisse-app .ops-validation.pending_admin { background: #dbeafe; color: #1e40af; }
+.caisse-app .ops-validation.validated { background: #d1fae5; color: #065f46; }
+.caisse-app .ops-validation.off { background: #f1f5f9; color: #64748b; }
 .caisse-app .close-x { border: 0; background: transparent; color: #fff; font-size: 20px; cursor: pointer; }
 .caisse-app .hint { color: #64748b; font-size: 12px; }
 .caisse-app .selected { background: #ecfdf5; }

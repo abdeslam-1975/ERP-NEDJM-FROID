@@ -27,6 +27,7 @@ import type {
   PurchaseInput,
 } from "@/lib/caisse/types";
 import { CAISSE_TRANSFER_AFFECTATION } from "@/lib/caisse/types";
+import { caisseOperationLocked } from "@/lib/caisse/validation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -45,6 +46,8 @@ type OperationRow = {
   bon_label: string;
   has_photo: boolean;
   bon_match_status?: string | null;
+  gerant_validated_at?: string | null;
+  admin_validated_at?: string | null;
   method: string | null;
   reference: string | null;
   lines: {
@@ -91,7 +94,9 @@ async function clientOrError(): Promise<{ supabase: ServerClient; flags: CaisseF
     userId: workspace.id,
     flags: {
       isAdmin: !!ctx.isAdmin,
+      isSuperAdmin: ctx.isSuperAdmin != null ? !!ctx.isSuperAdmin : workspace.isSuperAdmin,
       isGerant: !!ctx.isGerant,
+      validationReady: false,
       isMaster: !!ctx.isMaster,
       isUnlimited: !!ctx.isUnlimited,
       canSeeAllJournal: !!ctx.canSeeAllJournal,
@@ -106,6 +111,46 @@ async function clientOrError(): Promise<{ supabase: ServerClient; flags: CaisseF
       userName: String(ctx.userName || workspace.fullName),
     },
   };
+}
+
+async function readOperationValidation(
+  supabase: ServerClient,
+  operationId: string,
+): Promise<{ ready: boolean; gerantValidatedAt: string | null; adminValidatedAt: string | null } | { error: string }> {
+  const row = await supabase
+    .from("caisse_operations")
+    .select("gerant_validated_at, admin_validated_at")
+    .eq("id", operationId)
+    .maybeSingle();
+  if (row.error && /gerant_validated_at|admin_validated_at/i.test(row.error.message)) {
+    return { ready: false, gerantValidatedAt: null, adminValidatedAt: null };
+  }
+  if (row.error) return { error: row.error.message };
+  if (!row.data) return { error: "Opération introuvable." };
+  return {
+    ready: true,
+    gerantValidatedAt: (row.data.gerant_validated_at as string | null) ?? null,
+    adminValidatedAt: (row.data.admin_validated_at as string | null) ?? null,
+  };
+}
+
+async function refuseIfGerantLocked(
+  supabase: ServerClient,
+  flags: CaisseFlags,
+  operationId: string,
+): Promise<string | null> {
+  const validation = await readOperationValidation(supabase, operationId);
+  if ("error" in validation) return `❌ ${validation.error}`;
+  if (
+    caisseOperationLocked({
+      validationReady: validation.ready,
+      gerantValidatedAt: validation.gerantValidatedAt,
+      isSuperAdmin: flags.isSuperAdmin,
+    })
+  ) {
+    return "❌ Opération déjà validée par le gérant. Seul le super-admin peut la modifier ou la supprimer.";
+  }
+  return null;
 }
 
 function asNumber(value: unknown): number | null {
@@ -154,6 +199,8 @@ function toJournal(op: OperationRow): { lines: JournalLine[]; money: MoneyRow } 
       bon: isFirst && hasPhoto ? "Voir Bon" : isFirst ? op.bon_label || "" : "",
       hasPhoto: isFirst && hasPhoto,
       bonMatchStatus: isFirst ? matchStatus : null,
+      gerantValidatedAt: op.gerant_validated_at ?? null,
+      adminValidatedAt: op.admin_validated_at ?? null,
     };
   });
   const first = journal[0];
@@ -200,6 +247,8 @@ function ensureOperationHeads(lines: JournalLine[]): JournalLine[] {
     const photoLine = group.find((line) => line.hasPhoto);
     const matchStatus = group.find((line) => line.bonMatchStatus)?.bonMatchStatus ?? null;
     const bonLabel = photoLine?.bon || group.find((line) => line.bon)?.bon || "";
+    const gerantValidatedAt = group.find((line) => line.gerantValidatedAt)?.gerantValidatedAt ?? null;
+    const adminValidatedAt = group.find((line) => line.adminValidatedAt)?.adminValidatedAt ?? null;
     group.forEach((line, index) => {
       const isFirst = index === 0;
       repaired.push({
@@ -211,6 +260,8 @@ function ensureOperationHeads(lines: JournalLine[]): JournalLine[] {
         hasPhoto: isFirst && !!photoLine,
         bonMatchStatus: isFirst ? matchStatus : null,
         bon: isFirst ? (photoLine ? "Voir Bon" : bonLabel) : "",
+        gerantValidatedAt,
+        adminValidatedAt,
       });
     });
   }
@@ -367,6 +418,8 @@ export async function getCaisseDashboard(filter?: {
   const type = filter?.type || "TOUS";
   const monthBounds = month !== "TOUS" ? monthBoundsFromSheet(month) : null;
 
+  const opsSelectValidated =
+    "id, op_number, kind, op_date, affectation, matricule, buyer_name, bon_label, has_photo, bon_match_status, gerant_validated_at, admin_validated_at, method, reference, lines:caisse_lines(line_no, designation, item_val, unit, qty, unit_price)";
   const opsSelectWithMatch =
     "id, op_number, kind, op_date, affectation, matricule, buyer_name, bon_label, has_photo, bon_match_status, method, reference, lines:caisse_lines(line_no, designation, item_val, unit, qty, unit_price)";
   const opsSelectLegacy =
@@ -383,7 +436,7 @@ export async function getCaisseDashboard(filter?: {
   };
 
   const [opsResRaw, moneyRes, openRes, listRes, buyerRes, closeRes, monthsRes] = await Promise.all([
-    buildMonthOpsQuery(opsSelectWithMatch),
+    buildMonthOpsQuery(opsSelectValidated),
     supabase.rpc("caisse_journal_money"),
     supabase.from("caisse_journal_openings").select("buyer_name, amount"),
     supabase.from("caisse_lists").select("list_key, label, sort_order").order("sort_order"),
@@ -395,10 +448,16 @@ export async function getCaisseDashboard(filter?: {
   ]);
 
   let opsRes: { data: unknown; error: { message: string } | null } = opsResRaw;
+  let validationReady = true;
+  if (opsRes.error && /gerant_validated_at|admin_validated_at/i.test(opsRes.error.message)) {
+    validationReady = false;
+    opsRes = await buildMonthOpsQuery(opsSelectWithMatch);
+  }
   if (opsRes.error && /bon_match_status/i.test(opsRes.error.message)) {
     opsRes = await buildMonthOpsQuery(opsSelectLegacy);
   }
   if (opsRes.error) return fail(opsRes.error.message);
+  flags.validationReady = validationReady;
   if (openRes.error) return fail(openRes.error.message);
   if (listRes.error) return fail(listRes.error.message);
 
@@ -601,6 +660,8 @@ export async function saveCaissePurchase(input: PurchaseInput): Promise<ActionRe
   try {
     if (input.operationId) {
       if (!flags.canManage) return fail("❌ Accès réservé : droit Modifier/Supprimer requis.");
+      const locked = await refuseIfGerantLocked(supabase, flags, input.operationId);
+      if (locked) return fail(locked);
       const existing = await supabase
         .from("caisse_operations")
         .select("op_number, op_date, photo_data, bon_label, bon_match_status")
@@ -749,6 +810,8 @@ export async function saveCaisseFinance(input: FinanceInput): Promise<ActionResu
     try {
       if (input.operationId) {
         if (!flags.canManage) return fail("❌ Accès réservé : droit Modifier/Supprimer requis.");
+        const locked = await refuseIfGerantLocked(supabase, flags, input.operationId);
+        if (locked) return fail(locked);
         const existing = await supabase
           .from("caisse_operations")
           .select("id, op_number, kind, affectation, reference, photo_data, bon_match_status, buyer_name")
@@ -1079,6 +1142,8 @@ export async function saveCaisseFinance(input: FinanceInput): Promise<ActionResu
   try {
     if (input.operationId) {
       if (!flags.canManage) return fail("❌ Accès réservé : droit Modifier/Supprimer requis.");
+      const locked = await refuseIfGerantLocked(supabase, flags, input.operationId);
+      if (locked) return fail(locked);
       const existing = await supabase
         .from("caisse_operations")
         .select("op_number, photo_data, bon_match_status, affectation")
@@ -1187,6 +1252,8 @@ export async function deleteCaisseOperation(operationId: string): Promise<Action
   if ("ok" in gate) return gate;
   const { supabase, flags } = gate;
   if (!flags.canManage) return fail("❌ Accès réservé : droit Modifier/Supprimer requis.");
+  const locked = await refuseIfGerantLocked(supabase, flags, operationId);
+  if (locked) return fail(locked);
   const existing = await supabase
     .from("caisse_operations")
     .select("id, op_number, kind, op_date, affectation, reference")
@@ -1234,6 +1301,74 @@ export async function deleteCaisseOperation(operationId: string): Promise<Action
       message: `✅ Opération N° ${existing.data.op_number} mise en corbeille${pairNote}. L’admin peut la restaurer.`,
     },
   };
+}
+
+async function runValidationRpc(
+  rpc: "caisse_validate_gerant" | "caisse_validate_admin" | "caisse_reopen_validation",
+  operationId: string,
+): Promise<ActionResult<{ message: string }>> {
+  const gate = await clientOrError();
+  if ("ok" in gate) return gate;
+  const { supabase, flags } = gate;
+  if (!operationId?.trim()) return fail("❌ Opération invalide");
+  if (rpc === "caisse_validate_gerant" && !flags.isGerant) {
+    return fail("❌ La 1ʳᵉ validation est réservée au gérant, pour tous les acheteurs.");
+  }
+  if ((rpc === "caisse_validate_admin" || rpc === "caisse_reopen_validation") && !flags.isSuperAdmin) {
+    return fail("❌ La 2ᵉ validation est réservée au super-admin.");
+  }
+  const existing = await supabase
+    .from("caisse_operations")
+    .select("id, op_number, kind, op_date")
+    .eq("id", operationId)
+    .maybeSingle();
+  if (existing.error) return fail(existing.error.message);
+  if (!existing.data) return fail("❌ Opération introuvable.");
+
+  const result = await supabase.rpc(rpc, { p_id: operationId });
+  if (result.error) {
+    if (/caisse_validate_gerant|caisse_validate_admin|caisse_reopen_validation|schema cache/i.test(result.error.message)) {
+      return fail("❌ Double validation indisponible — exécutez d’abord le SQL sur Supabase.");
+    }
+    return fail(`❌ ${result.error.message}`);
+  }
+  const op = Number(result.data) || Number(existing.data.op_number) || 0;
+  const action = rpc === "caisse_reopen_validation" ? "REOPEN" : "VALIDATE";
+  const detail =
+    rpc === "caisse_validate_gerant"
+      ? "1ʳᵉ validation gérant"
+      : rpc === "caisse_validate_admin"
+        ? "2ᵉ validation super-admin"
+        : "Réouverture validation";
+  await logAction(
+    supabase,
+    action,
+    existing.data.kind,
+    op,
+    sheetNameFromIso(existing.data.op_date),
+    detail,
+    null,
+  );
+  refresh();
+  const message =
+    rpc === "caisse_validate_gerant"
+      ? `✅ Opération N° ${op} validée par le gérant. En attente du super-admin.`
+      : rpc === "caisse_validate_admin"
+        ? `✅ Opération N° ${op} validée définitivement par le super-admin.`
+        : `✅ Validation de l’opération N° ${op} rouverte.`;
+  return { ok: true, data: { message } };
+}
+
+export async function validateCaisseGerant(operationId: string): Promise<ActionResult<{ message: string }>> {
+  return runValidationRpc("caisse_validate_gerant", operationId);
+}
+
+export async function validateCaisseAdmin(operationId: string): Promise<ActionResult<{ message: string }>> {
+  return runValidationRpc("caisse_validate_admin", operationId);
+}
+
+export async function reopenCaisseValidation(operationId: string): Promise<ActionResult<{ message: string }>> {
+  return runValidationRpc("caisse_reopen_validation", operationId);
 }
 
 function mapVoidedRows(
