@@ -203,8 +203,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 <li class="d2"><a href="#m-6-2-creer-une-rubrique-de-salaire">6.2 Créer une rubrique de salaire</a></li>
 <li class="d2"><a href="#m-6-3-modifier-masquer-ou-supprimer-une-rubrique">6.3 Modifier, masquer ou supprimer une rubrique</a></li>
 <li class="d2"><a href="#m-6-4-choisir-le-mode-de-calcul-et-la-classe-d-39-une-rubrique">6.4 Choisir le mode de calcul et la classe d&#39;une rubrique</a></li>
-<li class="d2"><a href="#m-6-5-saisir-les-valeurs-d-39-une-rubrique">6.5 Saisir les valeurs d&#39;une rubrique</a></li>
-<li class="d2"><a href="#m-6-6-importer-des-rubriques-depuis-un-fichier">6.6 Importer des rubriques depuis un fichier</a></li>
 <li class="d2"><a href="#m-6-7-parametrer-le-modele-de-fiche-employe">6.7 Paramétrer le modèle de fiche employé</a></li>
 <li class="d2"><a href="#m-6-8-choisir-les-pieces-exigees-pour-la-fiche-employe">6.8 Choisir les pièces exigées pour la fiche employé</a></li>
 <li class="d2"><a href="#m-6-9-gerer-les-listes-et-codes">6.9 Gérer les listes et codes</a></li>
@@ -6853,16 +6851,6 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <td dir="auto">SUPER_ADMIN, ADMIN_RH, GERANT</td>
 </tr>
 <tr>
-<td dir="auto">6.5 Saisir les valeurs d&#39;une rubrique</td>
-<td dir="auto">V6.5</td>
-<td dir="auto">SUPER_ADMIN, ADMIN_RH, GERANT</td>
-</tr>
-<tr>
-<td dir="auto">6.6 Importer des rubriques depuis un fichier</td>
-<td dir="auto">V6.6</td>
-<td dir="auto">SUPER_ADMIN</td>
-</tr>
-<tr>
 <td dir="auto">6.7 Paramétrer le modèle de fiche employé</td>
 <td dir="auto">V6.7</td>
 <td dir="auto">ADMIN_RH, GERANT, SUPER_ADMIN</td>
@@ -6979,7 +6967,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 </thead>
 <tbody><tr>
 <td dir="auto">« Rubriques de salaire » (ouvert par défaut)</td>
-<td dir="auto">Dictionnaire, valeurs et import des rubriques (fiches 6.2 à 6.6)</td>
+<td dir="auto">Dictionnaire des rubriques (fiches 6.2 à 6.4)</td>
 <td dir="auto">Tous ceux qui ouvrent la page</td>
 </tr>
 <tr>
@@ -7118,8 +7106,8 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-6-2-creer-une-rubrique-de-salaire" dir="auto">6.2 Créer une rubrique de salaire</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V6.2</strong> · durée estimée 5 min · Public : SUPER_ADMIN</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › « Paramètres » › onglet « Rubriques de salaire » › sous-onglet « Dictionnaire » (<code>/rh/parametres</code>).</p>
-<p dir="auto" class="label"><strong>À quoi ça sert</strong> — Définir une ligne de bulletin (prime, indemnité, rappel, remboursement ou retenue) : son code, ses libellés, sa classe fiscale (CNAS et IRG), son mode de calcul et le niveau auquel on saisit sa valeur. Une fois créée, la rubrique peut recevoir des valeurs (fiche 6.5), être posée sur un contrat et entrer dans la paie.</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › « Paramètres » › « Rubriques de salaire » (<code>/parametres/rh/rubriques</code>).</p>
+<p dir="auto" class="label"><strong>À quoi ça sert</strong> — Définir une ligne de bulletin (prime, indemnité, rappel, remboursement ou retenue) : son code, ses libellés, sa classe fiscale (CNAS et IRG), son mode de calcul et le niveau auquel on saisit sa valeur. Une fois créée, la rubrique peut être posée sur un contrat et entrer dans la paie.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
 <li dir="auto"><input disabled="" type="checkbox"> Être connecté avec le rôle SUPER_ADMIN (le dictionnaire lui est réservé).</li>
@@ -7127,15 +7115,16 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 </ul>
 <p dir="auto" class="label"><strong>Étapes</strong></p>
 <ol>
-<li dir="auto">Ouvrez le sous-onglet « Dictionnaire ». Le formulaire est en haut, le tableau des rubriques en dessous.</li>
+<li dir="auto">Ouvrez « Rubriques de salaire ». Pour le SUPER_ADMIN, le formulaire est en haut et le tableau des rubriques en dessous. Les autres rôles voient seulement le tableau.</li>
 <li dir="auto">Saisissez le « Code » (obligatoire), par exemple « 302 ». 1 à 40 caractères ; il est mis en majuscules.<ul>
 <li dir="auto">Pour une nouvelle rubrique, le premier chiffre du code propose la classe : 1xx → classe 1, 2xx → classe 2 … 5xx → classe 5. Vérifiez la classe proposée.</li>
 </ul>
 </li>
 <li dir="auto">Saisissez le « Libellé FR » (obligatoire, 160 caractères au plus) et le « Libellé AR » (obligatoire ; la saisie se fait de droite à gauche).</li>
-<li dir="auto">Choisissez « S&#39;applique à » (obligatoire, « Chantier » par défaut) : « Chantier », « Contrat », « Employé » ou « Poste ». C&#39;est le niveau proposé par défaut quand on saisit les valeurs.</li>
+<li dir="auto">Saisissez éventuellement « Définition &amp; Base légale (FR) » et « التعريف والسند القانوني (AR) » (2 000 caractères au plus chacun ; le texte arabe se saisit de droite à gauche).</li>
+<li dir="auto">Choisissez « S&#39;applique à » (obligatoire, « Chantier » par défaut) : « Chantier », « Contrat », « Employé » ou « Poste ». C&#39;est le niveau d&#39;application de la rubrique.</li>
 <li dir="auto">Choisissez la « Nature » (obligatoire, « Indemnité » par défaut) : « Indemnité », « Prime », « Rappel », « Remboursement » ou « Retenue ». En classe 5, la nature devient automatiquement « Retenue ».</li>
-<li dir="auto">Choisissez le mode dans « Mode (نسبة / مبلغ / برام) » (obligatoire, « Journalier *J » par défaut) : « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence » ou « Mensuel ÷ jours du mois ». Voir la fiche 6.4.</li>
+<li dir="auto">Choisissez le mode dans « Mode » (obligatoire, « Journalier *J » par défaut) : « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence » ou « Mensuel ÷ jours du mois ». Voir la fiche 6.4.</li>
 <li dir="auto">Choisissez la « Classe fiscale » (obligatoire) : « 1 · CNAS + IRG », « 2 · CNAS », « 3 · IRG », « 4 · Ni CNAS ni IRG » ou « 5 · Retenues ».<ul>
 <li dir="auto">Les cases « Cotisable CNAS (classe) » et « Imposable IRG (classe) » sont grisées : elles se cochent seules selon la classe.</li>
 </ul>
@@ -7146,7 +7135,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 </li>
 <li dir="auto">Cliquez sur « Ajouter une rubrique ».</li>
 </ol>
-<p dir="auto" class="label"><strong>Résultat</strong> — Le message « Rubrique enregistrée. » s&#39;affiche et le formulaire se vide. La rubrique apparaît dans le tableau, trié par classe puis par code. Elle est active : elle est proposée dans l&#39;onglet « Valeurs », dans les contrats et dans la paie.</p>
+<p dir="auto" class="label"><strong>Résultat</strong> — Le message « Rubrique enregistrée. » s&#39;affiche et le formulaire se vide. La rubrique apparaît dans le tableau, trié par classe puis par code. Elle est active : elle est proposée dans les contrats et dans la paie.</p>
 <p dir="auto" class="label warn"><strong>Attention</strong></p>
 <ul>
 <li dir="auto">« Saisissez le code et les deux libellés. » : un des trois champs est vide.</li>
@@ -7154,24 +7143,24 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <li dir="auto">« Contrôle des rubriques réservé à SUPER_ADMIN. » ou « Enregistrement refusé (droits). » : votre compte n&#39;a pas le rôle SUPER_ADMIN.</li>
 <li dir="auto">Un code déjà utilisé est refusé : choisissez un autre code, ou modifiez la rubrique existante (fiche 6.3).</li>
 <li dir="auto">L&#39;ordre d&#39;affichage d&#39;une rubrique créée à la main n&#39;est pas réglable dans ce formulaire.</li>
-<li dir="auto">Si vous n&#39;êtes pas SUPER_ADMIN, l&#39;onglet affiche « Consultation uniquement. » ou « Le dictionnaire reste SUPER_ADMIN. Vous pouvez saisir les montants (contrat / chantier / employé). » : vous pouvez consulter le dictionnaire et saisir des valeurs (fiche 6.5).</li>
+<li dir="auto">Si vous n&#39;êtes pas SUPER_ADMIN, le formulaire d&#39;ajout n&#39;apparaît pas : vous consultez seulement le tableau.</li>
 </ul>
-<p dir="auto" class="label"><strong>Voir aussi</strong> — 6.3 Modifier, masquer ou supprimer une rubrique · 6.4 Choisir le mode de calcul et la classe · 6.5 Saisir les valeurs d&#39;une rubrique · 6.6 Importer des rubriques</p>
+<p dir="auto" class="label"><strong>Voir aussi</strong> — 6.3 Modifier, masquer ou supprimer une rubrique · 6.4 Choisir le mode de calcul et la classe</p>
 <hr>
 <h2 id="m-6-3-modifier-masquer-ou-supprimer-une-rubrique" dir="auto">6.3 Modifier, masquer ou supprimer une rubrique</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V6.2</strong> · durée estimée 5 min (avec 6.2) · Public : SUPER_ADMIN</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › « Paramètres » › « Rubriques de salaire » › « Dictionnaire », boutons de la ligne de la rubrique.</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › « Paramètres » › « Rubriques de salaire », boutons de la ligne de la rubrique.</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Corriger une rubrique existante, la retirer temporairement de la paie (masquer) ou la supprimer définitivement avec ses valeurs.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
-<li dir="auto"><input disabled="" type="checkbox"> Être SUPER_ADMIN (les autres rôles peuvent seulement afficher la rubrique dans le formulaire, champs grisés).</li>
+<li dir="auto"><input disabled="" type="checkbox"> Être SUPER_ADMIN (les autres rôles consultent seulement le tableau, sans formulaire ni boutons de ligne).</li>
 <li dir="auto"><input disabled="" type="checkbox"> Repérer la rubrique avec la recherche « Rechercher une rubrique… ».</li>
 </ul>
 <p dir="auto" class="label"><strong>Étapes</strong></p>
 <p dir="auto"><em>Modifier</em></p>
 <ol>
-<li dir="auto">Dans le tableau (colonnes « Code », « FR », « AR », « Application », « Unité », « Classe », « Défaut »), cliquez sur « Modifier » sur la ligne de la rubrique. Elle se charge dans le formulaire (et se présélectionne dans l&#39;onglet « Valeurs »).</li>
+<li dir="auto">Dans le tableau (colonnes « Classe », « Code », « FR », « AR », « Définition &amp; Base légale (FR) », « التعريف والسند القانوني (AR) », « Application », « Unité », « Défaut » ; en-tête bleu, titres en blanc), cliquez sur « Modifier » sur la ligne de la rubrique. Elle se charge dans le formulaire.</li>
 <li dir="auto">Corrigez les champs voulus. En modification, la classe n&#39;est plus proposée automatiquement à partir du code : choisissez-la vous-même.</li>
 <li dir="auto">Cliquez sur « Modifier la rubrique ». Message : « Rubrique enregistrée. ».</li>
 <li dir="auto">Pour repartir d&#39;un formulaire vide, cliquez sur « Nouveau ».</li>
@@ -7187,22 +7176,21 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <li dir="auto">Confirmez le message « Supprimer {libellé FR} / {libellé AR} et ses valeurs ? ».</li>
 <li dir="auto">Message : « Rubrique supprimée. ».</li>
 </ol>
-<p dir="auto" class="label"><strong>Résultat</strong> — Modification : la rubrique est mise à jour dans le tableau. Masquage : elle n&#39;est plus proposée dans l&#39;onglet « Valeurs » et n&#39;est plus calculée en paie, mais elle reste dans le dictionnaire. Suppression : la rubrique et toutes ses valeurs disparaissent.</p>
+<p dir="auto" class="label"><strong>Résultat</strong> — Modification : la rubrique est mise à jour dans le tableau. Masquage : elle n&#39;est plus calculée en paie, mais elle reste dans le dictionnaire. Suppression : la rubrique et toutes ses valeurs disparaissent.</p>
 <p dir="auto" class="label warn"><strong>Attention</strong></p>
 <ul>
 <li dir="auto">La suppression efface aussi toutes les valeurs de la rubrique (chantiers, postes, contrats, employés). Préférez « Masquer » si la rubrique a déjà servi.</li>
 <li dir="auto">« Suppression refusée. » : la rubrique ne peut pas être supprimée (par exemple parce qu&#39;elle est déjà utilisée) ; masquez-la.</li>
 <li dir="auto">« Mise à jour refusée. » : vos droits ne permettent pas l&#39;opération.</li>
 <li dir="auto">Enregistrer une rubrique masquée avec « Modifier la rubrique » la rend de nouveau active.</li>
-<li dir="auto">Après un changement de « S&#39;applique à », ouvrez l&#39;onglet « Valeurs » et vérifiez les valeurs de la rubrique.</li>
 <li dir="auto">La paie n&#39;est jamais recalculée automatiquement : pour qu&#39;un changement s&#39;applique à une paie brouillon déjà calculée, il faut une décision D3 (Recalcul des paies brouillon) (fiche 6.17).</li>
 </ul>
-<p dir="auto" class="label"><strong>Voir aussi</strong> — 6.2 Créer une rubrique de salaire · 6.5 Saisir les valeurs d&#39;une rubrique · 6.17 Prendre une décision</p>
+<p dir="auto" class="label"><strong>Voir aussi</strong> — 6.2 Créer une rubrique de salaire · 6.17 Prendre une décision</p>
 <hr>
 <h2 id="m-6-4-choisir-le-mode-de-calcul-et-la-classe-d-39-une-rubrique" dir="auto">6.4 Choisir le mode de calcul et la classe d&#39;une rubrique</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V6.4</strong> · durée estimée 4 min · Public : SUPER_ADMIN, ADMIN_RH, GERANT</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Le mode et la classe se choisissent dans le « Dictionnaire » (fiche 6.2). Le choix entre rubrique de travail et rubrique de récupération se fait dans le contrat de travail (Documents › « Registre » › carte « Contrat de travail », voir chapitre 1).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Le mode et la classe se choisissent dans « Rubriques de salaire » (fiche 6.2). Le choix entre rubrique de travail et rubrique de récupération se fait dans le contrat de travail (Documents › « Registre » › carte « Contrat de travail », voir chapitre 1).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Comprendre comment la paie calcule le montant d&#39;une rubrique, comment elle la soumet à la CNAS et à l&#39;IRG, et quelle valeur elle retient quand plusieurs niveaux en ont une.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -7315,100 +7303,9 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <ul>
 <li dir="auto">Une rubrique « Chantier » ne se pose pas sur un contrat : « Les rubriques chantier restent héritées, elles ne se posent pas sur le contrat. ».</li>
 <li dir="auto">Dans le contrat, les rubriques « Employé » sont enregistrées au niveau de l&#39;employé, les autres au niveau du contrat. Enregistrer le contrat remplace toutes les valeurs du contrat et de l&#39;employé.</li>
-<li dir="auto">Les valeurs saisies dans l&#39;onglet « Valeurs » (fiche 6.5) sont toujours des rubriques de travail. Les rubriques de récupération se règlent dans le contrat.</li>
+<li dir="auto">Les rubriques de récupération se règlent dans le contrat.</li>
 </ul>
-<p dir="auto" class="label"><strong>Voir aussi</strong> — 6.2 Créer une rubrique de salaire · 6.5 Saisir les valeurs d&#39;une rubrique · 6.10 Gérer les codes de présence · chapitre 1 Personnel (contrats) · chapitre 3 Paie (calcul)</p>
-<hr>
-<h2 id="m-6-5-saisir-les-valeurs-d-39-une-rubrique" dir="auto">6.5 Saisir les valeurs d&#39;une rubrique</h2>
-<blockquote class="video"><p dir="auto"><strong>Vidéo V6.5</strong> · durée estimée 5 min · Public : SUPER_ADMIN, ADMIN_RH, GERANT</p>
-</blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › « Paramètres » › « Rubriques de salaire » › sous-onglet « Valeurs ».</p>
-<p dir="auto" class="label"><strong>À quoi ça sert</strong> — Fixer le montant d&#39;une rubrique pour un chantier, un poste, un contrat ou un employé. C&#39;est ce montant que la paie utilise.</p>
-<p dir="auto" class="label"><strong>Avant de commencer</strong></p>
-<ul>
-<li dir="auto"><input disabled="" type="checkbox"> Avoir le rôle SUPER_ADMIN, ADMIN_RH ou GERANT.</li>
-<li dir="auto"><input disabled="" type="checkbox"> La rubrique existe et n&#39;est pas masquée (fiches 6.2 et 6.3).</li>
-<li dir="auto"><input disabled="" type="checkbox"> La cible existe : chantier, poste, contrat ou employé.</li>
-</ul>
-<p dir="auto" class="label"><strong>Étapes</strong></p>
-<ol>
-<li dir="auto">Ouvrez le sous-onglet « Valeurs ».</li>
-<li dir="auto">Choisissez la « Rubrique » (obligatoire). La liste affiche « code · FR — AR · Application ». Le montant se pré-remplit avec la valeur par défaut de la rubrique.</li>
-<li dir="auto">Vérifiez le « Niveau » (obligatoire) : « Chantier », « Poste » (affiché seulement s&#39;il existe des postes), « Contrat » ou « Employé ». Il est réglé sur le « S&#39;applique à » de la rubrique. L&#39;aide rappelle « Priorité : employé &gt; contrat &gt; poste &gt; chantier ».<ul>
-<li dir="auto">Gardez de préférence le niveau proposé.</li>
-</ul>
-</li>
-<li dir="auto">Dans « Cible », tapez quelques lettres dans « Rechercher », puis choisissez la cible dans la liste (obligatoire) :<ul>
-<li dir="auto">employé : « matricule · NOM Prénom » ;</li>
-<li dir="auto">chantier : « code · nom » ;</li>
-<li dir="auto">contrat : « matricule · employé · chantier · poste » ;</li>
-<li dir="auto">poste : « code · libellé ».</li>
-</ul>
-</li>
-<li dir="auto">Saisissez le « Montant » (obligatoire). Un montant négatif n&#39;est accepté que pour une rubrique de classe 5.</li>
-<li dir="auto">Cliquez sur « Ajouter une valeur ».</li>
-<li dir="auto">Pour corriger une valeur : cliquez sur « Modifier » sur sa ligne, ajustez, puis cliquez sur « Modifier la valeur ». « Nouveau » revient en création.</li>
-<li dir="auto">Pour supprimer une valeur : cliquez sur « Supprimer » sur sa ligne et confirmez « Supprimer cette valeur ? ».</li>
-</ol>
-<p dir="auto" class="label"><strong>Résultat</strong> — Message « Valeur enregistrée. » (ou « Valeur supprimée. »). Le tableau (colonnes « Rubrique », « Application », « Cible », « Montant ») affiche les valeurs de la rubrique sélectionnée ; sans rubrique sélectionnée, il affiche toutes les valeurs. Recherche : « Rechercher une rubrique ou une cible… ».</p>
-<p dir="auto">Effet sur la paie : aucune paie n&#39;est recalculée automatiquement.</p>
-<ul>
-<li dir="auto">Si une paie brouillon concernée a déjà été calculée, elle est marquée « données modifiées depuis le calcul » et une décision D3 (Recalcul des paies brouillon) est demandée au Centre de décisions.</li>
-<li dir="auto">S&#39;il n&#39;existe pas encore de paie pour le chantier et le mois concernés, une décision D4 (Génération de paie) peut être demandée.</li>
-<li dir="auto">Pour une valeur au niveau « Poste », tous les contrats brouillon ou actifs de ce poste sont concernés.</li>
-</ul>
-<p dir="auto" class="label warn"><strong>Attention</strong></p>
-<ul>
-<li dir="auto">« Choisissez la rubrique et la cible (employé, chantier ou contrat). » : un des deux choix manque.</li>
-<li dir="auto">« Cette valeur existe déjà pour cette cible. » : une seule valeur par rubrique et par cible ; modifiez la valeur existante.</li>
-<li dir="auto">« Rubrique introuvable. » : la rubrique a été supprimée entre-temps ; rechargez la page.</li>
-<li dir="auto">« Cette rubrique s&#39;applique uniquement à un employé » (ou « … à un chantier », « … à un contrat ») : choisissez le niveau indiqué.</li>
-<li dir="auto">« Enregistrement refusé (droits). » : votre rôle ne permet pas la saisie des montants.</li>
-<li dir="auto">La recherche de cible affiche 300 résultats au plus : précisez votre saisie.</li>
-</ul>
-<p dir="auto" class="label"><strong>Voir aussi</strong> — 6.4 Choisir le mode de calcul et la classe · 6.17 Prendre une décision · chapitre 3 Paie (calcul)</p>
-<hr>
-<h2 id="m-6-6-importer-des-rubriques-depuis-un-fichier" dir="auto">6.6 Importer des rubriques depuis un fichier</h2>
-<blockquote class="video"><p dir="auto"><strong>Vidéo V6.6</strong> · durée estimée 4 min · Public : SUPER_ADMIN</p>
-</blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › « Paramètres » › « Rubriques de salaire » › sous-onglet « Import » (visible pour le SUPER_ADMIN uniquement).</p>
-<p dir="auto" class="label"><strong>À quoi ça sert</strong> — Créer ou mettre à jour en une fois de nombreuses rubriques du dictionnaire, à partir d&#39;un fichier Excel (modèle de l&#39;application ou tableau téléchargé du site de la CNAS ou des impôts), d&#39;un fichier CSV ou JSON, ou de l&#39;adresse d&#39;un fichier public. Le texte d&#39;aide rappelle : « Importez un Excel téléchargé depuis le site de la CNAS ou des impôts, ou collez l&#39;URL d&#39;un fichier public. Prévisualisation puis confirmation. Aucune rubrique absente du fichier n&#39;est supprimée. Le niveau d&#39;application ne change que si vous cochez l&#39;option. »</p>
-<p dir="auto" class="label"><strong>Avant de commencer</strong></p>
-<ul>
-<li dir="auto"><input disabled="" type="checkbox"> Être SUPER_ADMIN.</li>
-<li dir="auto"><input disabled="" type="checkbox"> Préparer un fichier de 2 Mo au plus (.xlsx, .csv ou .json), ou une adresse « http » ou « https » publique.</li>
-</ul>
-<p dir="auto" class="label"><strong>Étapes</strong></p>
-<ol>
-<li dir="auto">(Facultatif) Cliquez sur « Télécharger le modèle ». Message « Modèle téléchargé. ». Le modèle contient les colonnes code, label_fr, label_ar, nature, unit, category, cotisable, taxable, apply_scope, default_amount, sort_order et is_active. Remplissez-le dans Excel.<ul>
-<li dir="auto">Les colonnes cotisable et taxable sont ignorées : seule la classe (category, de 1 à 5) compte.</li>
-<li dir="auto">Un niveau d&#39;application (apply_scope) vide donne « Employé ».</li>
-</ul>
-</li>
-<li dir="auto">Chargez le fichier avec « Charger Excel », <strong>ou</strong> saisissez l&#39;« URL d&#39;un fichier public » (« https://… ») puis cliquez sur « Importer depuis l&#39;URL ».</li>
-<li dir="auto">Cochez si besoin « Remplacer le niveau d&#39;application (chantier / contrat / employé) s&#39;il figure dans le fichier ». L&#39;aperçu se recalcule.</li>
-<li dir="auto">Lisez l&#39;aperçu : « Aperçu : N nouveau(x), N mise(s) à jour, N inchangé(s), N rejeté(s). » et le tableau (colonnes « Statut », « Code », « FR », « AR », « Application », « Note »).<ul>
-<li dir="auto">« Statut » : « Nouveau », « Mise à jour », « Inchangé » ou « Rejeté ».</li>
-<li dir="auto">« (conservé) » dans « Application » et « Niveau d&#39;application actuel conservé. » dans « Note » : le niveau actuel est gardé.</li>
-<li dir="auto">Pour une ligne rejetée, la « Note » donne le motif.</li>
-</ul>
-</li>
-<li dir="auto">Corrigez le fichier si nécessaire et rechargez-le.</li>
-<li dir="auto">Cliquez sur « Confirmer l&#39;import ». Le compteur à côté du bouton rappelle « N nouveau · N maj · N inchangé · N rejeté ».</li>
-</ol>
-<p dir="auto" class="label"><strong>Résultat</strong> — Message « Import terminé : N créé(s), N mis à jour. ». Les rubriques reconnues par leur code sont mises à jour ; les nouvelles sont créées ; aucune n&#39;est supprimée. Si l&#39;option de l&#39;étape 3 a changé le niveau de certaines rubriques, le message ajoute « Valeurs effacées pour N rubrique(s) (changement de niveau). ».</p>
-<p dir="auto" class="label warn"><strong>Attention</strong></p>
-<ul>
-<li dir="auto">Avec l&#39;option « Remplacer le niveau d&#39;application… », <strong>toutes les valeurs</strong> d&#39;une rubrique dont le niveau change sont effacées. Ne la cochez que si vous comptez ressaisir ces valeurs.</li>
-<li dir="auto">« Confirmer l&#39;import » reste grisé s&#39;il n&#39;y a ni nouvelle rubrique ni mise à jour.</li>
-<li dir="auto">400 rubriques au plus par confirmation.</li>
-<li dir="auto">Motifs de rejet d&#39;une ligne : « Code manquant. », « Code trop long (40 caractères). », « Libellé manquant. », « Nature inconnue. », « Classe invalide (1 à 5). », « Niveau d&#39;application inconnu (chantier / contrat / employé). », « Montant invalide. », « Montant négatif accepté seulement en classe 5 (retenues). », « Code dupliqué dans le fichier. ».</li>
-<li dir="auto">Messages sur le fichier : « Fichier vide. », « Fichier supérieur à 2 Mo. », « Lecture du fichier impossible. », « Aucune rubrique trouvée dans le fichier. », « Choisissez un fichier Excel, CSV ou JSON. ».</li>
-<li dir="auto">Messages sur l&#39;adresse : « Saisissez l&#39;URL. », « URL invalide. », « Le lien doit être http ou https. », « Lien non autorisé. » (adresse locale ou privée), « Téléchargement impossible depuis l&#39;URL. » (pas de réponse en 15 secondes), « Le serveur a renvoyé {code}. ».</li>
-<li dir="auto">« Import des rubriques réservé à SUPER_ADMIN. » : votre compte n&#39;a pas le rôle SUPER_ADMIN.</li>
-<li dir="auto">Un tableau au format des fichiers officiels à trois lignes d&#39;en-tête (groupes « cotisable / imposable », codes 100 à 499) est reconnu : ses rubriques sont créées au niveau « Employé » avec un montant de 0. Saisissez ensuite les valeurs (fiche 6.5).</li>
-</ul>
-<p dir="auto" class="label"><strong>Voir aussi</strong> — 6.2 Créer une rubrique de salaire · 6.3 Modifier, masquer ou supprimer une rubrique · 6.5 Saisir les valeurs d&#39;une rubrique</p>
+<p dir="auto" class="label"><strong>Voir aussi</strong> — 6.2 Créer une rubrique de salaire · 6.10 Gérer les codes de présence · chapitre 1 Personnel (contrats) · chapitre 3 Paie (calcul)</p>
 <hr>
 <h2 id="m-6-7-parametrer-le-modele-de-fiche-employe" dir="auto">6.7 Paramétrer le modèle de fiche employé</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V6.7</strong> · durée estimée 5 min · Public : ADMIN_RH, GERANT, SUPER_ADMIN</p>
@@ -8407,7 +8304,7 @@ Le demandeur reçoit la notification « Décision prise : {type} ».</li>
 <td dir="auto">SUPER_ADMIN ou décideur délégué · Ordinaire</td>
 <td dir="auto">« Recalculer les bulletins concernés » ; « Conserver les bulletins tels quels »</td>
 <td dir="auto">Recalculer : seuls les bulletins brouillon concernés sont recalculés (toute la paie si la demande vient de l&#39;écran Paie). Conserver : rien n&#39;est recalculé et la paie peut être validée en l&#39;état. Tant que D3 n&#39;est pas tranchée, la validation de la paie est bloquée.</td>
-<td dir="auto">Chapitre 3 Paie (calcul) · 6.5 · 6.17</td>
+<td dir="auto">Chapitre 3 Paie (calcul) · chapitre 1 Personnel (contrats) · 6.17</td>
 </tr>
 <tr>
 <td dir="auto">D4</td>

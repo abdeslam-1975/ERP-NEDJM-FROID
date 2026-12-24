@@ -69,7 +69,6 @@ const ITEM_TABSETS: Record<string, string[]> = {
   "rh.legal_propositions": ["rule_proposals"],
   "rh.legal_veille": ["legal_watch"],
   "rh.parametres": ["rh_settings"],
-  "rh_settings.salary": ["salary_rubrics"],
   "rh_settings.legal": ["rh_legal"],
 };
 

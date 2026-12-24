@@ -14,7 +14,7 @@
 - **Langue des écrans RH** : dans tout le module RH, la fonction d'affichage des libellés (`bi()` dans `rh-ui.tsx`)
   affiche **uniquement le français** ; les traductions arabes présentes dans le code ne sont **pas affichées**.
   Exceptions où de l'arabe apparaît réellement :
-  - certains libellés qui contiennent de l'arabe dans leur partie française (ex. « Mode (نسبة / مبلغ / برام) »),
+  - certains libellés qui contiennent de l'arabe dans leur partie française (ex. « Motif CDD (art. 12 loi 90-11) · سبب التوظيف »),
   - la liste déroulante « Liste » des Listes et codes (affiche « libellé FR — libellé AR »),
   - les placeholders de saisie arabe (« التسمية », « حاضر »),
   - le paragraphe d'aide des Légendes de présence (rédigé **seulement en arabe**),
@@ -89,21 +89,19 @@ Un onglet précis peut être ouvert directement par l'URL : `?tab=salary|legal|f
 ### A.2.0 Mise en page et droits
 
 - En-tête : titre « Rubriques de salaire », sans texte d'explication sous le titre.
-- Bandeau selon le rôle :
-  - ni SA ni rôle « valeurs » : « Consultation uniquement. »
-  - ADMIN_RH / GERANT (non SA) : « Le dictionnaire reste SUPER_ADMIN. Vous pouvez saisir les montants (contrat / chantier / employé). »
-- Sous-onglets : « Dictionnaire » | « Valeurs » | « Import » (Import **visible SA uniquement**).
+- Hors SUPER_ADMIN, aucun bandeau : le tableau seul est affiché.
+- Le formulaire d'ajout / modification (panneau du haut) n'apparaît que pour le SUPER_ADMIN.
+- Pas de sous-onglets : le dictionnaire est affiché directement.
 - Droits (contrôlés côté serveur) :
   | Action | Qui |
   |---|---|
-  | Créer / modifier / masquer / supprimer une rubrique (dictionnaire), import | **SUPER_ADMIN seul** (« Contrôle des rubriques réservé à SUPER_ADMIN. ») |
-  | Saisir / modifier / supprimer une valeur | SUPER_ADMIN, ADMIN_RH, GERANT (« Saisie des montants réservée à SUPER_ADMIN, ADMIN_RH et GERANT. ») |
+  | Créer / modifier / masquer / supprimer une rubrique (dictionnaire) | **SUPER_ADMIN seul** (« Contrôle des rubriques réservé à SUPER_ADMIN. ») |
   | Consulter | toute personne ayant le droit de lire les données salariales (contrats, paie, bulletins, exceptions ou Paramètres RH) |
 - Messages en haut de l'onglet : rouge = erreur, vert = succès.
 
 ### A.2.1 Créer une rubrique (Dictionnaire)
 
-**Où** : Paramètres RH → Rubriques de salaire → « Dictionnaire ».
+**Où** : Paramètres RH → Rubriques de salaire.
 **À quoi ça sert** : définir une ligne de bulletin (prime, indemnité, retenue…) : son code, son libellé, sa classe
 fiscale (CNAS/IRG), son mode de calcul et le niveau où l'on saisit sa valeur par défaut.
 **Prérequis** : être SA.
@@ -114,9 +112,11 @@ fiscale (CNAS/IRG), son mode de calcul et le niveau où l'on saisit sa valeur pa
 | « Code » (placeholder « 302 ») | Oui | 1 à 40 caractères, mis en **MAJUSCULES**. Pour une **nouvelle** rubrique, le 1er chiffre propose automatiquement la classe (1xx → classe 1 … 5xx → classe 5). |
 | « Libellé FR » | Oui | 1 à 160 caractères |
 | « Libellé AR » | Oui | 1 à 160 caractères (saisie de droite à gauche) |
+| « Définition & Base légale (FR) » | Non | 2 000 caractères au plus |
+| « التعريف والسند القانوني (AR) » | Non | 2 000 caractères au plus (saisie de droite à gauche) |
 | « S'applique à » | Oui (défaut « Chantier ») | « Chantier », « Contrat », « Employé », « Poste ». C'est le **niveau proposé par défaut** pour les valeurs. |
 | « Nature » | Oui (défaut « Indemnité ») | « Indemnité », « Prime », « Rappel », « Remboursement », « Retenue ». Forcée à « Retenue » si classe 5. |
-| « Mode (نسبة / مبلغ / برام) » | Oui (défaut « Journalier *J ») | « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence », « Mensuel ÷ jours du mois » (voir A.2.5) |
+| « Mode » | Oui (défaut « Journalier *J ») | « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence », « Mensuel ÷ jours du mois » (voir A.2.5) |
 | « Classe fiscale » | Oui (défaut 1) | « 1 · CNAS + IRG », « 2 · CNAS », « 3 · IRG », « 4 · Ni CNAS ni IRG », « 5 · Retenues » |
 | « Montant par défaut » (devient « Montant positif (retenu du net) » en classe 5) | Non (0) | nombre entre −99 999 999 et 99 999 999 ; **négatif accepté seulement en classe 5** |
 | « Cotisable CNAS (classe) » / « Imposable IRG (classe) » | — | cases **grisées, non modifiables** : déduites de la classe (1 = les deux, 2 = CNAS, 3 = IRG, 4 et 5 = aucune) |
@@ -135,25 +135,23 @@ fiscale (CNAS/IRG), son mode de calcul et le niveau où l'on saisit sa valeur pa
 - Code déjà existant : erreur technique de la base (contrainte d'unicité) — **[À VÉRIFIER]** texte exact affiché.
 - Succès : « Rubrique enregistrée. » ; le formulaire se vide.
 
-**Résultat** : la rubrique apparaît dans le tableau (tri par classe puis par code). Elle devient disponible pour les valeurs,
+**Résultat** : la rubrique apparaît dans le tableau (tri par classe puis par code). Elle devient disponible pour
 les contrats et la paie.
 
 **Points d'attention** :
-- L'**ordre d'affichage** (sort_order) n'est pas modifiable dans le formulaire (10 par défaut pour une création manuelle ;
-  l'import utilise le numéro du code).
+- L'**ordre d'affichage** (sort_order) n'est pas modifiable dans le formulaire (10 par défaut pour une création manuelle).
 - Toute sauvegarde **réactive** la rubrique (elle est envoyée « active »).
 
 ### A.2.2 Modifier, masquer/afficher, supprimer une rubrique
 
-**Tableau du dictionnaire** — colonnes : « Code », « FR », « AR », « Application », « Unité », « Classe », « Défaut »,
-puis boutons. Recherche : « Rechercher une rubrique… ». Vide : « Aucune rubrique pour le moment. ». Les rubriques
+**Tableau du dictionnaire** — colonnes : « Classe », « Code », « FR », « AR », « Définition & Base légale (FR) », « التعريف والسند القانوني (AR) », « Application », « Unité », « Défaut »,
+puis boutons. L'en-tête du tableau est bleu, avec les titres en blanc. Recherche : « Rechercher une rubrique… ». Vide : « Aucune rubrique pour le moment. ». Les rubriques
 masquées sont affichées en grisé.
 
-- **« Modifier »** (visible pour tous) : charge la rubrique dans le formulaire (et la présélectionne dans l'onglet Valeurs).
-  Pour un non‑SA, les champs restent grisés. Pour le SA : modifier puis « Modifier la rubrique » ; « Nouveau » vide le formulaire.
+- **« Modifier »** (SUPER_ADMIN) : charge la rubrique dans le formulaire, puis « Modifier la rubrique » ; « Nouveau » vide le formulaire.
   Message : « Rubrique enregistrée. ». En modification, la classe **n'est plus proposée** automatiquement à partir du code.
-- **« Masquer » / « Afficher »** (SA) : désactive/réactive la rubrique. Une rubrique masquée n'est plus proposée dans
-  l'onglet Valeurs et n'est plus calculée en paie (le calcul ne retient que les rubriques actives). Erreur possible :
+  Hors SUPER_ADMIN, la colonne des boutons n'apparaît pas.
+- **« Masquer » / « Afficher »** (SA) : désactive/réactive la rubrique. Une rubrique masquée n'est plus calculée en paie (le calcul ne retient que les rubriques actives). Erreur possible :
   « Mise à jour refusée. ».
 - **« Supprimer »** (SA) : confirmation navigateur « Supprimer {libellé FR} / {libellé AR} et ses valeurs ? ». Les valeurs
   (affectations) de la rubrique sont supprimées avec elle. Message : « Rubrique supprimée. ». Erreur : « Suppression refusée. ».
@@ -162,104 +160,7 @@ masquées sont affichées en grisé.
 
 **Point d'attention — changement de « S'applique à »** : l'interface annonce « Rubrique enregistrée. Les anciennes valeurs
 ont été effacées car le niveau d'application a changé. », mais le code serveur actuel **n'efface jamais** les valeurs lors
-d'une modification manuelle (indicateur toujours « faux »). **[INCOHÉRENCE]** Seul l'import avec l'option « Remplacer le
-niveau d'application » efface les valeurs (A.2.4).
-
-### A.2.3 Saisir les valeurs (onglet « Valeurs »)
-
-**À quoi ça sert** : fixer le montant d'une rubrique pour un chantier, un poste, un contrat ou un employé.
-**Prérequis** : rôle SUPER_ADMIN, ADMIN_RH ou GERANT ; rubrique active ; la cible existe (chantier, poste, contrat, employé).
-
-**Champs** :
-| Libellé | Obligatoire | Détail |
-|---|---|---|
-| « Rubrique » | Oui | liste des rubriques **actives** : « code · FR — AR · Application ». Choisir une rubrique pré‑remplit le montant avec la valeur par défaut. |
-| « Niveau » (aide : « Priorité : employé > contrat > poste > chantier ») | Oui | « Chantier », « Poste » (affiché seulement s'il existe des postes), « Contrat », « Employé ». Par défaut = « S'applique à » de la rubrique. Grisé tant qu'aucune rubrique n'est choisie. |
-| « Cible (Niveau) » | Oui | champ « Rechercher » + liste. Libellés : employé « matricule · NOM Prénom » ; chantier « code · nom » ; contrat « matricule · employé · chantier · poste » ; poste « code · libellé ». La recherche limite à 300 résultats. |
-| « Montant » | Oui (0 par défaut) | nombre ; négatif seulement pour une rubrique de classe 5 |
-
-**Étapes** : choisir la rubrique → (éventuellement) changer le niveau → rechercher et choisir la cible → saisir le montant →
-« Ajouter une valeur ». Pour corriger : bouton « Modifier » de la ligne → ajuster → « Modifier la valeur » (« Nouveau » pour
-revenir en création).
-
-**Messages** :
-- « Choisissez la rubrique et la cible (employé, chantier ou contrat). »
-- « Cette valeur existe déjà pour cette cible. · هذه القيمة موجودة مسبقاً لهذا الهدف. » (une seule valeur par rubrique et par cible)
-- « Rubrique introuvable. · البند غير موجود. »
-- message classe 5 ci‑dessus ; « Enregistrement refusé (droits). »
-- Succès : « Valeur enregistrée. » / suppression : confirmation « Supprimer cette valeur ? » puis « Valeur supprimée. »
-
-**Tableau des valeurs** : colonnes « Rubrique », « Application », « Cible », « Montant », boutons « Modifier » /
-« Supprimer » (seulement pour les rôles autorisés). Le tableau est **filtré sur la rubrique sélectionnée** dans le formulaire
-(toutes les valeurs si aucune). Recherche : « Rechercher une rubrique ou une cible… ». Vide : « Aucune valeur. » /
-« Ajoutez un montant pour l'employé, le chantier ou le contrat selon la rubrique. »
-
-**Résultat / effet sur la paie** : la paie n'est **jamais recalculée automatiquement**. L'enregistrement signale le
-changement (source « Rubriques de salaire ») : les paies **brouillon** concernées sont marquées « données modifiées depuis
-le calcul » et une demande de décision **D3** (recalcul) est ouverte ; s'il n'existe pas encore de paie pour le
-chantier/mois concerné, une demande **D4** (génération) peut être ouverte (voir Partie C). Pour une valeur au niveau
-« Poste », tous les contrats brouillon/actifs de ce poste sont signalés.
-
-**Règles métier** :
-- **Priorité de résolution en paie** : valeur « Employé » > « Contrat » > « Poste » > « Chantier » (la première trouvée gagne).
-- **[À VÉRIFIER / INCOHÉRENCE probable]** : une règle en base (déclencheur `hr_salary_asg_align`, migration de septembre 2026,
-  jamais retirée) refuse une valeur dont le niveau diffère du « S'applique à » d'une rubrique Employé / Chantier / Contrat,
-  avec les messages « Cette rubrique s'applique uniquement à un employé » (… « à un chantier », « à un contrat »).
-  L'interface, elle, permet de choisir un autre niveau. À tester en recette : choisir un niveau différent peut échouer.
-- La colonne WORK/CRP (voir A.2.6) **n'est pas affichée** ici ; une valeur créée depuis cet écran est toujours « jours travaillés » (WORK).
-
-### A.2.4 Importer des rubriques (onglet « Import », SA uniquement)
-
-**À quoi ça sert** : créer ou mettre à jour en masse le dictionnaire à partir d'un fichier Excel (modèle, ou tableau
-téléchargé du site de la CNAS / des impôts), d'un CSV ou d'un JSON, ou d'une URL publique.
-**Texte d'aide affiché** : « Importez un Excel téléchargé depuis le site de la CNAS ou des impôts, ou collez l'URL d'un
-fichier public. Prévisualisation puis confirmation. Aucune rubrique absente du fichier n'est supprimée. Le niveau
-d'application ne change que si vous cochez l'option. »
-
-**Étapes** :
-1. (Optionnel) « Télécharger le modèle » → fichier `rubriques-salaire.xlsx` ; message « Modèle téléchargé. ».
-2. Soit « Charger Excel » (formats acceptés : .xlsx, .csv, .json), soit saisir « URL d'un fichier public » (placeholder
-   « https://… ») puis « Importer depuis l'URL ».
-3. Cocher si besoin « Remplacer le niveau d'application (chantier / contrat / employé) s'il figure dans le fichier »
-   (cocher/décocher recalcule l'aperçu).
-4. Lire l'aperçu : message « Aperçu : N nouveau(x), N mise(s) à jour, N inchangé(s), N rejeté(s). » et tableau
-   (colonnes « Statut » [Nouveau / Mise à jour / Inchangé / Rejeté], « Code », « FR », « AR », « Application » — avec
-   « (conservé) » si le niveau actuel est gardé —, « Note » = motif de rejet ou « Niveau d'application actuel conservé. »).
-5. Cliquer « Confirmer l'import » (désactivé s'il n'y a ni nouveau ni mise à jour). Compteur affiché à côté :
-   « N nouveau · N maj · N inchangé · N rejeté ».
-6. Message final : « Import terminé : N créé(s), N mis à jour. » + éventuellement « Valeurs effacées pour N rubrique(s)
-   (changement de niveau). »
-
-**Colonnes reconnues dans le fichier** (en‑têtes souples, FR/AR acceptés) : code (aussi « code_rubrique », « rubrique »,
-« رمز »…), label_fr (« libelle », « designation »…), label_ar (« التسمية »), nature, unit (« unite »), category
-(« classe »), apply_scope (« scope », « application »), default_amount (« montant », « valeur »), sort_order (« ordre »),
-is_active (« actif »). Le modèle contient exactement : code, label_fr, label_ar, nature, unit, category, cotisable,
-taxable, apply_scope, default_amount, sort_order, is_active. Les colonnes cotisable/taxable sont **ignorées** : seule la
-classe compte. Un tableau « style GAS » (3 lignes d'en‑tête, groupes « cotisable / imposable », codes 100–499) est aussi
-reconnu ; ses rubriques sont alors créées au niveau « Employé » avec montant 0.
-
-**Valeurs interprétées** :
-- Nature : contient « rappel », « rembours », « retenue », « prime », « indemn » (ou équivalent arabe) ; vide = indemnité.
-- Mode : « month_days » ou « ÷ » → mensuel ÷ jours ; « presence/حضور » → journalier présence ; « % »/« percent » →
-  pourcentage ; « *J », « jour », « day » → journalier ; sinon montant mensuel.
-- Classe : 1 à 5, ou textes « cotisable et imposable » (1), « cotisable non imposable » (2), « imposable non cotisable » (3),
-  « non cotisable non imposable » (4) ; vide = 1.
-- Niveau : site/chantier/atelier/ورشة, contrat/عقد, poste/fonction/منصب, employé/salarié/ouvrier/عامل ; **vide = Employé**.
-- Booléens : 1/true/oui/yes/نعم/vrai ; 0/false/non/no/لا/faux.
-
-**Messages de rejet par ligne** : « Code manquant. », « Code trop long (40 caractères). », « Libellé manquant. »,
-« Nature inconnue. », « Classe invalide (1 à 5). », « Niveau d'application inconnu (chantier / contrat / employé). »,
-« Montant invalide. », message classe 5, « Code dupliqué dans le fichier. » (tous suivis de leur traduction arabe).
-
-**Messages globaux** : « Fichier vide. », « Fichier supérieur à 2 Mo. », « Lecture du fichier impossible. », « Aucune
-rubrique trouvée dans le fichier. », « Choisissez un fichier Excel, CSV ou JSON. », « Saisissez l'URL. », « URL invalide. »,
-« Le lien doit être http ou https. », « Lien non autorisé. » (adresses locales / privées refusées), « Téléchargement
-impossible depuis l'URL. » (délai 15 s), « Le serveur a renvoyé {code}. », « Aucune rubrique nouvelle ou modifiée à
-confirmer. », « JSON : liste de rubriques attendue. », « Import des rubriques réservé à SUPER_ADMIN. ».
-
-**Règles** : aucune rubrique n'est supprimée ; une rubrique existante est reconnue par son code ; sans l'option, le niveau
-d'application existant est conservé ; avec l'option, si le niveau change, **toutes les valeurs de cette rubrique sont effacées**.
-Maximum 400 rubriques par confirmation.
+d'une modification manuelle (indicateur toujours « faux »). **[INCOHÉRENCE]**
 
 ### A.2.5 Comprendre les modes de calcul (unités) — à expliquer dans le manuel
 
@@ -749,9 +650,9 @@ est tracée dans le journal d'audit ; la suppression est interdite (« Registre 
 | READ_ONLY | Lecture seule | 10 | non | par chantier possible |
 
 Contrôles **en dur** (indépendants de la matrice) utiles au manuel RH :
-- Dictionnaire et import des rubriques, documents obligatoires, champ obligatoire/optionnel, Feuille de présence,
+- Dictionnaire des rubriques, documents obligatoires, champ obligatoire/optionnel, Feuille de présence,
   écriture des légendes : **SA**.
-- Valeurs de rubriques (et montants sur contrats/exceptions) : SA, ADMIN_RH, GERANT.
+- Montants de rubriques sur contrats et exceptions : SA, ADMIN_RH, GERANT.
 - Clôture de la paie (irréversible) : SA, GERANT.
 - Pages : Matrice des droits et Rôles : SA, GERANT (lecture seule pour GERANT) ; Journal d'audit : SA, GERANT, ADMIN_RH,
   ADMIN_FINANCE ; Clôture des périodes : SA, GERANT, ADMIN_FINANCE ; Utilisateurs : SA, ADMIN_RH ; Accès par compte et
@@ -824,7 +725,7 @@ Trois onglets :
 1. **« Visibilité par rôle · الإظهار حسب الدور »** : « Rôle · الدور » (tous sauf SA, « — inactif » le cas échéant) ;
    compteur « N élément(s) masqué(s) pour ce rôle. » / « Tout est affiché pour ce rôle. » + « Un utilisateur qui a plusieurs
    rôles voit un élément dès qu'un de ses rôles l'affiche. ». Sections A. Menu latéral, B. Onglets Ressources humaines,
-   C. Onglets des autres modules (dont Page Paramètres, Paramètres RH, Cotisations & impôts, Rubriques de salaire, Imports de
+   C. Onglets des autres modules (dont Page Paramètres, Paramètres RH, Cotisations & impôts, Imports de
    présences, Propositions légales, Veille juridique, Centre de décisions…), D. Onglets internes des fiches (dont Pointage).
    Chaque bloc : « Tout afficher », « Tout masquer », cases par élément (barré si masqué ; « toujours visible » pour les
    éléments verrouillés ; « lien » pour les raccourcis). Enregistrement immédiat. Masquer un élément bloque aussi sa page.
@@ -887,19 +788,18 @@ confirmation à taper, « Tout supprimer ») — hors manuel utilisateur standar
    l'écran remet « déclenche AN » à faux (risque sur AN) et ne permet pas de régler « compte comme présence ».
 2. `/referentiels/legendes` et `/referentiels/activites` sont des écrans réservés ; la décision D14 pointe vers le premier.
 3. Rubriques : message « anciennes valeurs effacées » jamais déclenché en modification manuelle ; règle en base qui peut
-   refuser une valeur à un niveau différent du « S'applique à » (alors que l'écran le propose).
+   refuser une valeur à un niveau différent du « S'applique à ».
 4. Bulletin : « Charger l'en-tête » remplace aussi l'en‑tête de la fiche employé.
 5. Code de rubrique en double : message technique de la base (texte à relever en recette).
 6. Journal d'audit : droit de lecture probablement absent pour ADMIN_RH par défaut.
 7. D16 n'est pas une décision du Centre (proposition légale + D2).
 8. Droits par défaut issus des migrations ; vérifier la matrice réelle avant de rédiger les tableaux « qui peut faire quoi ».
-9. Valeurs CRP créées depuis le contrat non distinguées dans l'onglet Valeurs.
+9. Les valeurs de rubriques se règlent désormais dans le contrat, plus dans Paramètres RH.
 
 # PARTIE F — Pistes de découpage vidéo (suggestion)
 1. Tour des Paramètres RH (vue d'ensemble + onglets) — 3 min.
-2. Créer une rubrique et saisir ses valeurs (chantier puis employé) ; priorité employé > contrat > poste > chantier — 5 min.
-3. Importer le dictionnaire depuis Excel (modèle, aperçu, confirmation) — 4 min.
-4. Modèle de fiche + documents obligatoires — 4 min. 5. Modèle de bulletin — 3 min.
-6. Listes et codes ; légendes et demande D14 — 4 min. 7. Feuille de présence (SA) — 3 min.
-8. Centre de décisions : lire, décider, refuser, notifications ; exemple D4 puis D3 — 6 min.
-9. Droits : rôles, matrice, accès par compte, interface (SA) — 6 min. 10. Journal d'audit et clôture des périodes — 3 min.
+2. Créer une rubrique dans le dictionnaire ; priorité employé > contrat > poste > chantier — 5 min.
+3. Modèle de fiche + documents obligatoires — 4 min. 4. Modèle de bulletin — 3 min.
+5. Listes et codes ; légendes et demande D14 — 4 min. 6. Feuille de présence (SA) — 3 min.
+7. Centre de décisions : lire, décider, refuser, notifications ; exemple D4 puis D3 — 6 min.
+8. Droits : rôles, matrice, accès par compte, interface (SA) — 6 min. 9. Journal d'audit et clôture des périodes — 3 min.

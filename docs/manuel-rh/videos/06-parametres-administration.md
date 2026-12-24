@@ -13,8 +13,6 @@ Voix off en arabe simple ; libellés d'écran cités tels quels en français ent
 | V6.1 | Consulter la vue d'ensemble des paramètres RH | 3 min | 6.1 |
 | V6.2 | Créer, modifier, masquer ou supprimer une rubrique | 5 min | 6.2, 6.3 |
 | V6.4 | Choisir le mode de calcul et la classe d'une rubrique | 4 min | 6.4 |
-| V6.5 | Saisir les valeurs d'une rubrique | 5 min | 6.5 |
-| V6.6 | Importer des rubriques depuis un fichier | 4 min | 6.6 |
 | V6.7 | Modèle de fiche employé et pièces exigées | 5 min | 6.7, 6.8 |
 | V6.9 | Gérer les listes et codes | 3 min | 6.9 |
 | V6.10 | Codes de présence et changement de coefficient (D14) | 5 min | 6.10, 6.11 |
@@ -62,24 +60,24 @@ Voix off en arabe simple ; libellés d'écran cités tels quels en français ent
 
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
-| 1 | « Ressources Humaines » › « Paramètres » › onglet « Rubriques de salaire » › sous-onglet « Dictionnaire » | في هذا الفيديو نتعلم كيف ننشئ بندًا للأجر، مثل منحة أو تعويض أو اقتطاع. نفتح « Paramètres » ثم « Rubriques de salaire » ثم « Dictionnaire ». هذا القسم خاص بـ SUPER_ADMIN. | 0:00–0:20 |
-| 2 | Vue du formulaire en haut et du tableau en bas | في الأعلى استمارة الإنشاء، وفي الأسفل جدول البنود الموجودة. | 0:20–0:30 |
+| 1 | « Ressources Humaines » › « Paramètres » › onglet « Rubriques de salaire » | في هذا الفيديو نتعلم كيف ننشئ بندًا للأجر، مثل منحة أو تعويض أو اقتطاع. نفتح « Paramètres » ثم « Rubriques de salaire ». هذا القسم خاص بـ SUPER_ADMIN. | 0:00–0:20 |
+| 2 | Vue du formulaire en haut et du tableau en bas, visibles pour le SUPER_ADMIN | في الأعلى استمارة الإنشاء، وتظهر فقط لـ SUPER_ADMIN، وفي الأسفل جدول البنود الموجودة. | 0:20–0:30 |
 | 3 | Saisie « 302 » dans « Code » ; la classe 3 se propose | نكتب الرمز في « Code »، مثلًا 302. الرقم الأول يقترح الصنف تلقائيًا: 3 يعني الصنف الثالث. تحقق دائمًا من الصنف المقترح. | 0:30–0:50 |
 | 4 | Saisie « Prime de panier (exemple) » dans « Libellé FR » et « منحة القفة (مثال) » dans « Libellé AR » | نكتب التسمية بالفرنسية في « Libellé FR » وبالعربية في « Libellé AR ». الحقول الثلاثة إجبارية. | 0:50–1:05 |
 | 5 | Choix « Chantier » dans « S'applique à », « Indemnité » dans « Nature » | في « S'applique à » نختار المستوى الذي نُدخل فيه القيمة عادة: الورشة أو العقد أو العامل أو المنصب. ثم نختار « Nature »: هنا « Indemnité ». | 1:05–1:25 |
-| 6 | Choix « Journalier présence » dans « Mode (نسبة / مبلغ / برام) » et d'une « Classe fiscale » ; zoom sur les cases grisées « Cotisable CNAS (classe) » et « Imposable IRG (classe) » | نختار طريقة الحساب، ثم « Classe fiscale ». لاحظ أن خانتي الضمان الاجتماعي والضريبة رماديتان: تتحددان تلقائيًا حسب الصنف. الصنف يقرره مسؤول الأجور. | 1:25–1:50 |
+| 6 | Choix « Journalier présence » dans « Mode » et d'une « Classe fiscale » ; zoom sur les cases grisées « Cotisable CNAS (classe) » et « Imposable IRG (classe) » | نختار طريقة الحساب، ثم « Classe fiscale ». لاحظ أن خانتي الضمان الاجتماعي والضريبة رماديتان: تتحددان تلقائيًا حسب الصنف. الصنف يقرره مسؤول الأجور. | 1:25–1:50 |
 | 7 | Saisie « 300 » dans « Montant par défaut », clic sur « Ajouter une rubrique » | نكتب مبلغًا افتراضيًا إن أردنا، ثم نضغط « Ajouter une rubrique ». | 1:50–2:05 |
 | 8 | Message « Rubrique enregistrée. » ; la ligne apparaît dans le tableau | تظهر رسالة « Rubrique enregistrée. » ويظهر البند في الجدول، مرتبًا حسب الصنف ثم الرمز. | 2:05–2:20 |
 | 9 | Recherche « 302 » dans « Rechercher une rubrique… », clic sur « Modifier » | للتعديل، نبحث عن البند ونضغط « Modifier ». يُحمَّل البند في الاستمارة. | 2:20–2:40 |
 | 10 | Changement du libellé FR, clic sur « Modifier la rubrique » | نغيّر ما نريد ثم نضغط « Modifier la rubrique ». في وضع التعديل لا يُقترح الصنف تلقائيًا، فاختره بنفسك. | 2:40–3:00 |
-| 11 | Clic sur « Masquer » ; la ligne devient grise ; puis « Afficher » | الزر « Masquer » يوقف البند: لا يظهر في القيم ولا يُحسب في الأجر، لكنه يبقى في القاموس. الزر « Afficher » يعيده. | 3:00–3:25 |
+| 11 | Clic sur « Masquer » ; la ligne devient grise ; puis « Afficher » | الزر « Masquer » يوقف البند: لا يُحسب في الأجر، لكنه يبقى في القاموس. الزر « Afficher » يعيده. | 3:00–3:25 |
 | 12 | Sur la ligne « 399 », clic sur « Supprimer », confirmation « Supprimer … et ses valeurs ? » | الزر « Supprimer » يحذف البند نهائيًا مع كل قيمه. لهذا، إذا سبق استعمال البند، الأفضل إخفاؤه بدل حذفه. | 3:25–3:50 |
 | 13 | Message « Rubrique supprimée. » | تظهر رسالة « Rubrique supprimée. ». | 3:50–4:00 |
 | 14 | Incrustation des messages d'erreur fréquents | إذا ظهرت « Saisissez le code et les deux libellés. » فهناك حقل فارغ. وإذا ظهرت « Montant négatif accepté seulement en classe 5 (retenues). » فاكتب مبلغًا موجبًا. | 4:00–4:25 |
 | 15 | Écran final sur le tableau | تذكّر: الأجر لا يُعاد حسابه تلقائيًا بعد أي تغيير، بل بقرار D3. | 4:25–4:45 |
 | 16 | Carte de fin « Vidéo suivante : V6.4 » | الآن تعرف كيف تدير قاموس البنود. في الفيديو التالي نشرح طرق الحساب والأصناف. | 4:45–5:00 |
 
-- **Texte à l'écran (incrustations)** : « Dictionnaire = SUPER_ADMIN » · « 1er chiffre du code → classe » · « Masquer plutôt que supprimer ».
+- **Texte à l'écran (incrustations)** : « Rubriques de salaire = SUPER_ADMIN » · « 1er chiffre du code → classe » · « Masquer plutôt que supprimer ».
 - **Résultat montré** : la rubrique 302 créée, modifiée, masquée puis réaffichée ; la rubrique 399 supprimée.
 - **Erreurs à montrer (optionnel)** : « Saisissez le code et les deux libellés. ».
 
@@ -92,7 +90,7 @@ Voix off en arabe simple ; libellés d'écran cités tels quels en français ent
 
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
-| 1 | « Dictionnaire », zoom sur la liste « Mode (نسبة / مبلغ / برام) » ouverte | في هذا الفيديو نفهم كيف يحسب البرنامج مبلغ البند. نجد طريقة الحساب في القاموس، في قائمة « Mode ». | 0:00–0:15 |
+| 1 | « Rubriques de salaire », zoom sur la liste « Mode » ouverte | في هذا الفيديو نفهم كيف يحسب البرنامج مبلغ البند. نجد طريقة الحساب في قائمة « Mode ». | 0:00–0:15 |
 | 2 | Diapositive « Pourcentage *% » | « Pourcentage » نسبة من الأجر القاعدي. مثال: عشرة بالمئة من 60 000 دينار لشهر كامل تساوي 6 000 دينار. | 0:15–0:35 |
 | 3 | Diapositive « Montant /F » | « Montant /F » مبلغ شهري ثابت. مثال: 3 000 دينار لشهر كامل، و1 500 دينار إذا دُفع نصف الشهر فقط. | 0:35–0:55 |
 | 4 | Diapositive « Journalier *J » et « Journalier présence » | « Journalier » مبلغ في كل يوم مدفوع: 200 دينار في 26 يومًا تساوي 5 200 دينار. أما « Journalier présence » ففي كل يوم عمل فعلي: 200 في 22 يومًا تساوي 4 400 دينار. | 0:55–1:25 |
@@ -101,67 +99,11 @@ Voix off en arabe simple ; libellés d'écran cités tels quels en français ent
 | 7 | Choix « 5 · Retenues » ; le libellé devient « Montant positif (retenu du net) » | الصنف 5 هو الاقتطاعات: يُخصم دائمًا من الصافي. اكتب المبلغ موجبًا. مثال: اقتطاع 1 000 دينار، والعامل عمل 15 يومًا من 30، فيُخصم 500 دينار. | 2:10–2:35 |
 | 8 | Diapositive « Priorité : employé > contrat > poste > chantier » | إذا كان للبند قيمة في عدة مستويات، يأخذ البرنامج الأولى بهذا الترتيب: العامل، ثم العقد، ثم المنصب، ثم الورشة. مثال: 300 دينار للورشة و350 لعامل معيّن: هذا العامل يأخذ 350. | 2:35–3:05 |
 | 9 | Formulaire du contrat de test : sections « Rubriques de salaire » et « Rubriques de récupération (CRP) · بنود العطلة التعويضية » | في عقد العمل قسمان: « Rubriques de salaire » تُدفع على أيام العمل، و« Rubriques de récupération (CRP) » تُدفع فقط على الأيام المسجلة CRP. مثال: 500 دينار في 4 أيام CRP تساوي 2 000 دينار، بسطر ينتهي بـ« (récupération) ». | 3:05–3:40 |
-| 10 | Retour au dictionnaire | الآن تعرف كيف تختار طريقة الحساب والصنف. إذا ترددت في الصنف، اسأل مسؤول الأجور. في الفيديو التالي نُدخل قيم البنود. | 3:40–4:00 |
+| 10 | Retour au dictionnaire | الآن تعرف كيف تختار طريقة الحساب والصنف. إذا ترددت في الصنف، اسأل مسؤول الأجور. في الفيديو التالي نضبط نموذج بطاقة العامل. | 3:40–4:00 |
 
 - **Texte à l'écran (incrustations)** : « Classe 5 = retenue sur le net » · « Employé > Contrat > Poste > Chantier » · « CRP = jours de récupération ».
 - **Résultat montré** : les cinq calculs chiffrés et la section CRP du contrat.
 - **Erreurs à montrer (optionnel)** : « Les rubriques chantier restent héritées, elles ne se posent pas sur le contrat. ».
-
----
-
-## V6.5 — Saisir les valeurs d'une rubrique
-- **Durée cible** : 5 min · **Public** : SUPER_ADMIN, ADMIN_RH, GERANT · **Fiche du manuel** : 6.5
-- **Objectif** : à la fin, le spectateur sait saisir une valeur pour un chantier puis pour un employé, la corriger et la supprimer, et sait ce qui se passe côté paie.
-- **À préparer avant l'enregistrement** : compte ADMIN_RH ; rubrique « 302 · Prime de panier (exemple) » active, au niveau « Chantier » ; chantier DEMO-01 ; employé 9001.
-
-| # | À l'écran (action) | Voix off (arabe) | Durée |
-|---|---|---|---|
-| 1 | « Paramètres » › « Rubriques de salaire » › sous-onglet « Valeurs » | في هذا الفيديو نتعلم كيف نحدد مبلغ بند لورشة أو لعامل. نفتح « Rubriques de salaire » ثم « Valeurs ». هذا متاح لـ SUPER_ADMIN وADMIN_RH وGERANT. | 0:00–0:20 |
-| 2 | Bandeau « Le dictionnaire reste SUPER_ADMIN. Vous pouvez saisir les montants (contrat / chantier / employé). » | بصفتنا ADMIN_RH لا نستطيع تغيير القاموس، لكننا نستطيع إدخال المبالغ. | 0:20–0:30 |
-| 3 | Choix de la rubrique 302 dans « Rubrique » ; le montant se pré-remplit | نختار البند في « Rubrique ». يمتلئ المبلغ بالقيمة الافتراضية. | 0:30–0:45 |
-| 4 | Zoom sur « Niveau » (« Chantier ») et l'aide « Priorité : employé > contrat > poste > chantier » | « Niveau » مضبوط على مستوى البند، هنا الورشة. الأفضل إبقاء المستوى المقترح. | 0:45–1:00 |
-| 5 | Saisie « DEMO » dans « Rechercher », choix « DEMO-01 · Chantier Démo » | في « Cible » نكتب بضعة أحرف ونختار الورشة من القائمة. | 1:00–1:15 |
-| 6 | Saisie « 300 » dans « Montant », clic « Ajouter une valeur », message « Valeur enregistrée. » | نكتب المبلغ 300 ونضغط « Ajouter une valeur ». تظهر رسالة « Valeur enregistrée. ». | 1:15–1:35 |
-| 7 | Changement du « Niveau » sur « Employé », recherche « 9001 », montant « 350 », « Ajouter une valeur » | الآن نعطي عاملًا معيّنًا مبلغًا خاصًا. نختار « Employé »، نبحث بالرقم 9001، نكتب 350، ثم نضغط « Ajouter une valeur ». | 1:35–2:05 |
-| 8 | Tableau « Rubrique », « Application », « Cible », « Montant » avec les deux lignes | في الجدول السطران: 300 للورشة و350 للعامل. في الأجر يأخذ هذا العامل 350، وزملاؤه 300. | 2:05–2:25 |
-| 9 | Clic « Modifier » sur la ligne employé, montant « 380 », clic « Modifier la valeur » | للتصحيح نضغط « Modifier » على السطر، نغيّر المبلغ، ثم « Modifier la valeur ». | 2:25–2:45 |
-| 10 | Clic « Supprimer » sur la ligne employé, confirmation « Supprimer cette valeur ? », message « Valeur supprimée. » | للحذف نضغط « Supprimer » ونؤكد. تظهر رسالة « Valeur supprimée. ». | 2:45–3:05 |
-| 11 | Tentative d'ajouter une 2e valeur pour DEMO-01 : message « Cette valeur existe déjà pour cette cible. » | لكل بند وهدف قيمة واحدة فقط. إذا ظهرت « Cette valeur existe déjà pour cette cible. »، عدّل القيمة الموجودة. | 3:05–3:30 |
-| 12 | Incrustation : paie brouillon signalée, décision D3 | مهم: الأجر لا يُعاد حسابه تلقائيًا. إذا كان هناك أجر مسودة محسوب، يُعلَّم « données modifiées depuis le calcul » ويُطلب قرار D3 في مركز القرارات. | 3:30–3:55 |
-| 13 | Incrustation : décision D4 | وإذا لم يكن هناك أجر بعد للورشة والشهر، قد يُطلب قرار D4 لتوليد الأجر. | 3:55–4:10 |
-| 14 | Ouverture de la cloche : notification de la demande | نرى ذلك أيضًا في الإشعارات. | 4:10–4:25 |
-| 15 | Écran final sur le tableau | تذكّر: قيمة العامل تتقدم على قيمة العقد، ثم المنصب، ثم الورشة. | 4:25–4:45 |
-| 16 | Carte de fin « Vidéo suivante : V6.6 » | الآن تعرف كيف تُدخل قيم البنود. في الفيديو التالي نستورد البنود من ملف Excel. | 4:45–5:00 |
-
-- **Texte à l'écran (incrustations)** : « Une valeur par rubrique et par cible » · « Pas de recalcul automatique → D3 ».
-- **Résultat montré** : valeurs 300 DA (chantier) et 350 DA (employé), puis correction et suppression.
-- **Erreurs à montrer (optionnel)** : « Cette valeur existe déjà pour cette cible. ».
-
----
-
-## V6.6 — Importer des rubriques depuis un fichier
-- **Durée cible** : 4 min · **Public** : SUPER_ADMIN · **Fiche du manuel** : 6.6
-- **Objectif** : à la fin, le spectateur sait télécharger le modèle, charger un fichier, lire l'aperçu et confirmer l'import.
-- **À préparer avant l'enregistrement** : compte SUPER_ADMIN ; un fichier Excel fictif avec 3 lignes : une nouvelle rubrique, une mise à jour, une ligne sans libellé (rejetée).
-
-| # | À l'écran (action) | Voix off (arabe) | Durée |
-|---|---|---|---|
-| 1 | « Rubriques de salaire » › sous-onglet « Import » | في هذا الفيديو نستورد عدة بنود دفعة واحدة من ملف. نفتح « Rubriques de salaire » ثم « Import ». هذا القسم يظهر فقط لـ SUPER_ADMIN. | 0:00–0:20 |
-| 2 | Zoom sur le texte d'aide | النص يذكّرنا: نرى معاينة قبل التأكيد، ولا يُحذف أي بند غائب عن الملف. | 0:20–0:35 |
-| 3 | Clic « Télécharger le modèle », message « Modèle téléchargé. », ouverture du fichier dans Excel | نضغط « Télécharger le modèle » ونفتحه في Excel. نملأ الرمز والتسميتين والطبيعة وطريقة الحساب والصنف. الأعمدة cotisable وtaxable لا تُستعمل: الصنف وحده يكفي. | 0:35–1:05 |
-| 4 | Clic « Charger Excel », choix du fichier | بعد الحفظ نضغط « Charger Excel » ونختار الملف. يمكن أيضًا لصق رابط ملف عام في « URL d'un fichier public » ثم « Importer depuis l'URL ». | 1:05–1:25 |
-| 5 | Message « Aperçu : 1 nouveau(x), 1 mise(s) à jour, 0 inchangé(s), 1 rejeté(s). » et tableau | تظهر المعاينة: جديد، تحديث، بدون تغيير، مرفوض. | 1:25–1:45 |
-| 6 | Zoom sur la ligne « Rejeté », note « Libellé manquant. » | السطر المرفوض يشرح السبب في عمود « Note ». هنا التسمية ناقصة. | 1:45–2:00 |
-| 7 | Zoom sur « (conservé) » et « Niveau d'application actuel conservé. » | « (conservé) » تعني أن مستوى التطبيق الحالي يبقى كما هو. | 2:00–2:15 |
-| 8 | Survol de la case « Remplacer le niveau d'application (chantier / contrat / employé) s'il figure dans le fichier » sans la cocher | انتبه لهذه الخانة: إذا فعّلتها وتغيّر المستوى، تُمحى كل قيم ذلك البند. لا تفعّلها إلا إذا كنت ستعيد إدخال القيم. | 2:15–2:45 |
-| 9 | Clic « Confirmer l'import », message « Import terminé : 1 créé(s), 1 mis à jour. » | نضغط « Confirmer l'import ». تظهر رسالة « Import terminé ». | 2:45–3:05 |
-| 10 | Onglet « Dictionnaire » : la nouvelle rubrique apparaît | في القاموس نجد البند الجديد والبند المحدّث. | 3:05–3:25 |
-| 11 | Écran final sur le dictionnaire | تذكّر: الاستيراد لا يحذف أي بند، ويتعرف على البنود الموجودة برمزها. | 3:25–3:45 |
-| 12 | Carte de fin « Vidéo suivante : V6.7 » | الآن تعرف كيف تستورد البنود. في الفيديو التالي نضبط نموذج بطاقة العامل. | 3:45–4:00 |
-
-- **Texte à l'écran (incrustations)** : « Aperçu puis confirmation » · « Aucune rubrique supprimée » · « Option niveau = valeurs effacées ».
-- **Résultat montré** : une rubrique créée, une mise à jour, une ligne rejetée non importée.
-- **Erreurs à montrer (optionnel)** : « Fichier supérieur à 2 Mo. ».
 
 ---
 
@@ -509,7 +451,7 @@ Voix off en arabe simple ; libellés d'écran cités tels quels en français ent
 ## V6.24 — Clôture des périodes et journal d'audit
 - **Durée cible** : 4 min · **Public** : SUPER_ADMIN, GERANT, ADMIN_FINANCE (clôture) ; SUPER_ADMIN, GERANT, ADMIN_RH, ADMIN_FINANCE (audit) · **Fiches du manuel** : 6.24, 6.25
 - **Objectif** : à la fin, le spectateur sait ce que fige la clôture des périodes (et ce qu'elle ne fige pas) et sait retrouver une modification dans le journal d'audit.
-- **À préparer avant l'enregistrement** : compte GERANT ayant le droit « Journal d'audit » en lecture ; une modification récente de rubrique (V6.5) pour la retrouver.
+- **À préparer avant l'enregistrement** : compte GERANT ayant le droit « Journal d'audit » en lecture ; une modification récente de rubrique (V6.2) pour la retrouver.
 
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|

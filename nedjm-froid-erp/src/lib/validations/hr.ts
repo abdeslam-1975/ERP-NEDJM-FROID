@@ -528,6 +528,8 @@ export const salaryRubriqueSchema = z.object({
     .transform((v) => v.toUpperCase()),
   label_ar: z.string().trim().min(1).max(160),
   label_fr: z.string().trim().min(1).max(160),
+  definition_fr: z.string().trim().max(2000).default(""),
+  definition_ar: z.string().trim().max(2000).default(""),
   nature: z.enum(["indemnite", "prime", "rappel", "remboursement", "retenue"]),
   unit: z.enum(["day", "month", "percent", "presence_day", "month_days"]),
   category: z.enum(SALARY_CATEGORIES),
@@ -537,21 +539,6 @@ export const salaryRubriqueSchema = z.object({
   default_amount: z.coerce.number().min(-99_999_999).max(99_999_999),
   sort_order: z.coerce.number().int().min(0).max(9999).default(0),
   is_active: z.boolean().default(true),
-});
-
-export const salaryAssignmentSchema = z.object({
-  id: z.string().uuid().optional(),
-  rubrique_id: z.string().uuid(),
-  target_id: z.string().uuid(),
-  target_kind: z.enum(["employee", "site", "contract", "poste"]).optional(),
-  amount: z.coerce.number().min(-99_999_999).max(99_999_999),
-  unit: z.enum(["day", "month", "percent", "presence_day", "month_days"]).optional().nullable(),
-  is_active: z.boolean().default(true),
-});
-
-export const salaryRubriqueImportApplySchema = z.object({
-  replace_scope: z.boolean().default(false),
-  drafts: z.array(salaryRubriqueSchema.omit({ id: true })).min(1).max(400),
 });
 
 export const salaryExceptionSchema = z

@@ -8,8 +8,6 @@
 | 6.2 Créer une rubrique de salaire | V6.2 | SUPER_ADMIN |
 | 6.3 Modifier, masquer ou supprimer une rubrique | V6.2 | SUPER_ADMIN |
 | 6.4 Choisir le mode de calcul et la classe d'une rubrique | V6.4 | SUPER_ADMIN, ADMIN_RH, GERANT |
-| 6.5 Saisir les valeurs d'une rubrique | V6.5 | SUPER_ADMIN, ADMIN_RH, GERANT |
-| 6.6 Importer des rubriques depuis un fichier | V6.6 | SUPER_ADMIN |
 | 6.7 Paramétrer le modèle de fiche employé | V6.7 | ADMIN_RH, GERANT, SUPER_ADMIN |
 | 6.8 Choisir les pièces exigées pour la fiche employé | V6.7 | SUPER_ADMIN |
 | 6.9 Gérer les listes et codes | V6.9 | ADMIN_RH, GERANT, SUPER_ADMIN |
@@ -46,7 +44,7 @@ Ce chapitre utilise deux pages principales : la page « Paramètres RH » (régl
 
 | Onglet | Contenu | Visible pour |
 |---|---|---|
-| « Rubriques de salaire » (ouvert par défaut) | Dictionnaire, valeurs et import des rubriques (fiches 6.2 à 6.6) | Tous ceux qui ouvrent la page |
+| « Rubriques de salaire » (ouvert par défaut) | Dictionnaire des rubriques (fiches 6.2 à 6.4) | Tous ceux qui ouvrent la page |
 | « Cotisations & impôts » | Taux CNAS, CACOBATPH, barème IRG, SNMG (voir chapitre 5 Juridique) | Comptes autorisés à lire les paramètres légaux |
 | « Modèle de fiche » | Impression de la fiche employé et pièces exigées (fiches 6.7 et 6.8) | Tous |
 | « Listes et codes » | Listes de valeurs et codes de présence (fiches 6.9 à 6.11) | Tous |
@@ -121,29 +119,30 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 
 > **Vidéo V6.2** · durée estimée 5 min · Public : SUPER_ADMIN
 
-**Où la trouver** — Ressources Humaines › « Paramètres » › onglet « Rubriques de salaire » › sous-onglet « Dictionnaire » (`/rh/parametres`).
+**Où la trouver** — Ressources Humaines › « Paramètres » › « Rubriques de salaire » (`/parametres/rh/rubriques`).
 
-**À quoi ça sert** — Définir une ligne de bulletin (prime, indemnité, rappel, remboursement ou retenue) : son code, ses libellés, sa classe fiscale (CNAS et IRG), son mode de calcul et le niveau auquel on saisit sa valeur. Une fois créée, la rubrique peut recevoir des valeurs (fiche 6.5), être posée sur un contrat et entrer dans la paie.
+**À quoi ça sert** — Définir une ligne de bulletin (prime, indemnité, rappel, remboursement ou retenue) : son code, ses libellés, sa classe fiscale (CNAS et IRG), son mode de calcul et le niveau auquel on saisit sa valeur. Une fois créée, la rubrique peut être posée sur un contrat et entrer dans la paie.
 
 **Avant de commencer**
 - [ ] Être connecté avec le rôle SUPER_ADMIN (le dictionnaire lui est réservé).
 - [ ] Avoir choisi avec le responsable paie le code, la classe fiscale et le mode de calcul (fiche 6.4).
 
 **Étapes**
-1. Ouvrez le sous-onglet « Dictionnaire ». Le formulaire est en haut, le tableau des rubriques en dessous.
+1. Ouvrez « Rubriques de salaire ». Pour le SUPER_ADMIN, le formulaire est en haut et le tableau des rubriques en dessous. Les autres rôles voient seulement le tableau.
 2. Saisissez le « Code » (obligatoire), par exemple « 302 ». 1 à 40 caractères ; il est mis en majuscules.
    - Pour une nouvelle rubrique, le premier chiffre du code propose la classe : 1xx → classe 1, 2xx → classe 2 … 5xx → classe 5. Vérifiez la classe proposée.
 3. Saisissez le « Libellé FR » (obligatoire, 160 caractères au plus) et le « Libellé AR » (obligatoire ; la saisie se fait de droite à gauche).
-4. Choisissez « S'applique à » (obligatoire, « Chantier » par défaut) : « Chantier », « Contrat », « Employé » ou « Poste ». C'est le niveau proposé par défaut quand on saisit les valeurs.
-5. Choisissez la « Nature » (obligatoire, « Indemnité » par défaut) : « Indemnité », « Prime », « Rappel », « Remboursement » ou « Retenue ». En classe 5, la nature devient automatiquement « Retenue ».
-6. Choisissez le mode dans « Mode (نسبة / مبلغ / برام) » (obligatoire, « Journalier *J » par défaut) : « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence » ou « Mensuel ÷ jours du mois ». Voir la fiche 6.4.
-7. Choisissez la « Classe fiscale » (obligatoire) : « 1 · CNAS + IRG », « 2 · CNAS », « 3 · IRG », « 4 · Ni CNAS ni IRG » ou « 5 · Retenues ».
+4. Saisissez éventuellement « Définition & Base légale (FR) » et « التعريف والسند القانوني (AR) » (2 000 caractères au plus chacun ; le texte arabe se saisit de droite à gauche).
+5. Choisissez « S'applique à » (obligatoire, « Chantier » par défaut) : « Chantier », « Contrat », « Employé » ou « Poste ». C'est le niveau d'application de la rubrique.
+6. Choisissez la « Nature » (obligatoire, « Indemnité » par défaut) : « Indemnité », « Prime », « Rappel », « Remboursement » ou « Retenue ». En classe 5, la nature devient automatiquement « Retenue ».
+7. Choisissez le mode dans « Mode » (obligatoire, « Journalier *J » par défaut) : « Pourcentage *% », « Montant /F », « Journalier *J », « Journalier présence » ou « Mensuel ÷ jours du mois ». Voir la fiche 6.4.
+8. Choisissez la « Classe fiscale » (obligatoire) : « 1 · CNAS + IRG », « 2 · CNAS », « 3 · IRG », « 4 · Ni CNAS ni IRG » ou « 5 · Retenues ».
    - Les cases « Cotisable CNAS (classe) » et « Imposable IRG (classe) » sont grisées : elles se cochent seules selon la classe.
-8. Saisissez éventuellement un « Montant par défaut » (0 si vide). En classe 5, la zone s'appelle « Montant positif (retenu du net) ».
+9. Saisissez éventuellement un « Montant par défaut » (0 si vide). En classe 5, la zone s'appelle « Montant positif (retenu du net) ».
    - Un montant négatif n'est accepté qu'en classe 5.
-9. Cliquez sur « Ajouter une rubrique ».
+10. Cliquez sur « Ajouter une rubrique ».
 
-**Résultat** — Le message « Rubrique enregistrée. » s'affiche et le formulaire se vide. La rubrique apparaît dans le tableau, trié par classe puis par code. Elle est active : elle est proposée dans l'onglet « Valeurs », dans les contrats et dans la paie.
+**Résultat** — Le message « Rubrique enregistrée. » s'affiche et le formulaire se vide. La rubrique apparaît dans le tableau, trié par classe puis par code. Elle est active : elle est proposée dans les contrats et dans la paie.
 
 **Attention**
 - « Saisissez le code et les deux libellés. » : un des trois champs est vide.
@@ -151,9 +150,9 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 - « Contrôle des rubriques réservé à SUPER_ADMIN. » ou « Enregistrement refusé (droits). » : votre compte n'a pas le rôle SUPER_ADMIN.
 - Un code déjà utilisé est refusé : choisissez un autre code, ou modifiez la rubrique existante (fiche 6.3).
 - L'ordre d'affichage d'une rubrique créée à la main n'est pas réglable dans ce formulaire.
-- Si vous n'êtes pas SUPER_ADMIN, l'onglet affiche « Consultation uniquement. » ou « Le dictionnaire reste SUPER_ADMIN. Vous pouvez saisir les montants (contrat / chantier / employé). » : vous pouvez consulter le dictionnaire et saisir des valeurs (fiche 6.5).
+- Si vous n'êtes pas SUPER_ADMIN, le formulaire d'ajout n'apparaît pas : vous consultez seulement le tableau.
 
-**Voir aussi** — 6.3 Modifier, masquer ou supprimer une rubrique · 6.4 Choisir le mode de calcul et la classe · 6.5 Saisir les valeurs d'une rubrique · 6.6 Importer des rubriques
+**Voir aussi** — 6.3 Modifier, masquer ou supprimer une rubrique · 6.4 Choisir le mode de calcul et la classe
 
 ---
 
@@ -161,18 +160,18 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 
 > **Vidéo V6.2** · durée estimée 5 min (avec 6.2) · Public : SUPER_ADMIN
 
-**Où la trouver** — Ressources Humaines › « Paramètres » › « Rubriques de salaire » › « Dictionnaire », boutons de la ligne de la rubrique.
+**Où la trouver** — Ressources Humaines › « Paramètres » › « Rubriques de salaire », boutons de la ligne de la rubrique.
 
 **À quoi ça sert** — Corriger une rubrique existante, la retirer temporairement de la paie (masquer) ou la supprimer définitivement avec ses valeurs.
 
 **Avant de commencer**
-- [ ] Être SUPER_ADMIN (les autres rôles peuvent seulement afficher la rubrique dans le formulaire, champs grisés).
+- [ ] Être SUPER_ADMIN (les autres rôles consultent seulement le tableau, sans formulaire ni boutons de ligne).
 - [ ] Repérer la rubrique avec la recherche « Rechercher une rubrique… ».
 
 **Étapes**
 
 *Modifier*
-1. Dans le tableau (colonnes « Code », « FR », « AR », « Application », « Unité », « Classe », « Défaut »), cliquez sur « Modifier » sur la ligne de la rubrique. Elle se charge dans le formulaire (et se présélectionne dans l'onglet « Valeurs »).
+1. Dans le tableau (colonnes « Classe », « Code », « FR », « AR », « Définition & Base légale (FR) », « التعريف والسند القانوني (AR) », « Application », « Unité », « Défaut » ; en-tête bleu, titres en blanc), cliquez sur « Modifier » sur la ligne de la rubrique. Elle se charge dans le formulaire.
 2. Corrigez les champs voulus. En modification, la classe n'est plus proposée automatiquement à partir du code : choisissez-la vous-même.
 3. Cliquez sur « Modifier la rubrique ». Message : « Rubrique enregistrée. ».
 4. Pour repartir d'un formulaire vide, cliquez sur « Nouveau ».
@@ -186,17 +185,16 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 2. Confirmez le message « Supprimer {libellé FR} / {libellé AR} et ses valeurs ? ».
 3. Message : « Rubrique supprimée. ».
 
-**Résultat** — Modification : la rubrique est mise à jour dans le tableau. Masquage : elle n'est plus proposée dans l'onglet « Valeurs » et n'est plus calculée en paie, mais elle reste dans le dictionnaire. Suppression : la rubrique et toutes ses valeurs disparaissent.
+**Résultat** — Modification : la rubrique est mise à jour dans le tableau. Masquage : elle n'est plus calculée en paie, mais elle reste dans le dictionnaire. Suppression : la rubrique et toutes ses valeurs disparaissent.
 
 **Attention**
 - La suppression efface aussi toutes les valeurs de la rubrique (chantiers, postes, contrats, employés). Préférez « Masquer » si la rubrique a déjà servi.
 - « Suppression refusée. » : la rubrique ne peut pas être supprimée (par exemple parce qu'elle est déjà utilisée) ; masquez-la.
 - « Mise à jour refusée. » : vos droits ne permettent pas l'opération.
 - Enregistrer une rubrique masquée avec « Modifier la rubrique » la rend de nouveau active.
-- Après un changement de « S'applique à », ouvrez l'onglet « Valeurs » et vérifiez les valeurs de la rubrique.
 - La paie n'est jamais recalculée automatiquement : pour qu'un changement s'applique à une paie brouillon déjà calculée, il faut une décision D3 (Recalcul des paies brouillon) (fiche 6.17).
 
-**Voir aussi** — 6.2 Créer une rubrique de salaire · 6.5 Saisir les valeurs d'une rubrique · 6.17 Prendre une décision
+**Voir aussi** — 6.2 Créer une rubrique de salaire · 6.17 Prendre une décision
 
 ---
 
@@ -204,7 +202,7 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 
 > **Vidéo V6.4** · durée estimée 4 min · Public : SUPER_ADMIN, ADMIN_RH, GERANT
 
-**Où la trouver** — Le mode et la classe se choisissent dans le « Dictionnaire » (fiche 6.2). Le choix entre rubrique de travail et rubrique de récupération se fait dans le contrat de travail (Documents › « Registre » › carte « Contrat de travail », voir chapitre 1).
+**Où la trouver** — Le mode et la classe se choisissent dans « Rubriques de salaire » (fiche 6.2). Le choix entre rubrique de travail et rubrique de récupération se fait dans le contrat de travail (Documents › « Registre » › carte « Contrat de travail », voir chapitre 1).
 
 **À quoi ça sert** — Comprendre comment la paie calcule le montant d'une rubrique, comment elle la soumet à la CNAS et à l'IRG, et quelle valeur elle retient quand plusieurs niveaux en ont une.
 
@@ -249,97 +247,9 @@ Les cartes « Interface » et « Accès par compte » ne sont visibles que pour 
 **Attention**
 - Une rubrique « Chantier » ne se pose pas sur un contrat : « Les rubriques chantier restent héritées, elles ne se posent pas sur le contrat. ».
 - Dans le contrat, les rubriques « Employé » sont enregistrées au niveau de l'employé, les autres au niveau du contrat. Enregistrer le contrat remplace toutes les valeurs du contrat et de l'employé.
-- Les valeurs saisies dans l'onglet « Valeurs » (fiche 6.5) sont toujours des rubriques de travail. Les rubriques de récupération se règlent dans le contrat.
+- Les rubriques de récupération se règlent dans le contrat.
 
-**Voir aussi** — 6.2 Créer une rubrique de salaire · 6.5 Saisir les valeurs d'une rubrique · 6.10 Gérer les codes de présence · chapitre 1 Personnel (contrats) · chapitre 3 Paie (calcul)
-
----
-
-## 6.5 Saisir les valeurs d'une rubrique
-
-> **Vidéo V6.5** · durée estimée 5 min · Public : SUPER_ADMIN, ADMIN_RH, GERANT
-
-**Où la trouver** — Ressources Humaines › « Paramètres » › « Rubriques de salaire » › sous-onglet « Valeurs ».
-
-**À quoi ça sert** — Fixer le montant d'une rubrique pour un chantier, un poste, un contrat ou un employé. C'est ce montant que la paie utilise.
-
-**Avant de commencer**
-- [ ] Avoir le rôle SUPER_ADMIN, ADMIN_RH ou GERANT.
-- [ ] La rubrique existe et n'est pas masquée (fiches 6.2 et 6.3).
-- [ ] La cible existe : chantier, poste, contrat ou employé.
-
-**Étapes**
-1. Ouvrez le sous-onglet « Valeurs ».
-2. Choisissez la « Rubrique » (obligatoire). La liste affiche « code · FR — AR · Application ». Le montant se pré-remplit avec la valeur par défaut de la rubrique.
-3. Vérifiez le « Niveau » (obligatoire) : « Chantier », « Poste » (affiché seulement s'il existe des postes), « Contrat » ou « Employé ». Il est réglé sur le « S'applique à » de la rubrique. L'aide rappelle « Priorité : employé > contrat > poste > chantier ».
-   - Gardez de préférence le niveau proposé.
-4. Dans « Cible », tapez quelques lettres dans « Rechercher », puis choisissez la cible dans la liste (obligatoire) :
-   - employé : « matricule · NOM Prénom » ;
-   - chantier : « code · nom » ;
-   - contrat : « matricule · employé · chantier · poste » ;
-   - poste : « code · libellé ».
-5. Saisissez le « Montant » (obligatoire). Un montant négatif n'est accepté que pour une rubrique de classe 5.
-6. Cliquez sur « Ajouter une valeur ».
-7. Pour corriger une valeur : cliquez sur « Modifier » sur sa ligne, ajustez, puis cliquez sur « Modifier la valeur ». « Nouveau » revient en création.
-8. Pour supprimer une valeur : cliquez sur « Supprimer » sur sa ligne et confirmez « Supprimer cette valeur ? ».
-
-**Résultat** — Message « Valeur enregistrée. » (ou « Valeur supprimée. »). Le tableau (colonnes « Rubrique », « Application », « Cible », « Montant ») affiche les valeurs de la rubrique sélectionnée ; sans rubrique sélectionnée, il affiche toutes les valeurs. Recherche : « Rechercher une rubrique ou une cible… ».
-
-Effet sur la paie : aucune paie n'est recalculée automatiquement.
-- Si une paie brouillon concernée a déjà été calculée, elle est marquée « données modifiées depuis le calcul » et une décision D3 (Recalcul des paies brouillon) est demandée au Centre de décisions.
-- S'il n'existe pas encore de paie pour le chantier et le mois concernés, une décision D4 (Génération de paie) peut être demandée.
-- Pour une valeur au niveau « Poste », tous les contrats brouillon ou actifs de ce poste sont concernés.
-
-**Attention**
-- « Choisissez la rubrique et la cible (employé, chantier ou contrat). » : un des deux choix manque.
-- « Cette valeur existe déjà pour cette cible. » : une seule valeur par rubrique et par cible ; modifiez la valeur existante.
-- « Rubrique introuvable. » : la rubrique a été supprimée entre-temps ; rechargez la page.
-- « Cette rubrique s'applique uniquement à un employé » (ou « … à un chantier », « … à un contrat ») : choisissez le niveau indiqué.
-- « Enregistrement refusé (droits). » : votre rôle ne permet pas la saisie des montants.
-- La recherche de cible affiche 300 résultats au plus : précisez votre saisie.
-
-**Voir aussi** — 6.4 Choisir le mode de calcul et la classe · 6.17 Prendre une décision · chapitre 3 Paie (calcul)
-
----
-
-## 6.6 Importer des rubriques depuis un fichier
-
-> **Vidéo V6.6** · durée estimée 4 min · Public : SUPER_ADMIN
-
-**Où la trouver** — Ressources Humaines › « Paramètres » › « Rubriques de salaire » › sous-onglet « Import » (visible pour le SUPER_ADMIN uniquement).
-
-**À quoi ça sert** — Créer ou mettre à jour en une fois de nombreuses rubriques du dictionnaire, à partir d'un fichier Excel (modèle de l'application ou tableau téléchargé du site de la CNAS ou des impôts), d'un fichier CSV ou JSON, ou de l'adresse d'un fichier public. Le texte d'aide rappelle : « Importez un Excel téléchargé depuis le site de la CNAS ou des impôts, ou collez l'URL d'un fichier public. Prévisualisation puis confirmation. Aucune rubrique absente du fichier n'est supprimée. Le niveau d'application ne change que si vous cochez l'option. »
-
-**Avant de commencer**
-- [ ] Être SUPER_ADMIN.
-- [ ] Préparer un fichier de 2 Mo au plus (.xlsx, .csv ou .json), ou une adresse « http » ou « https » publique.
-
-**Étapes**
-1. (Facultatif) Cliquez sur « Télécharger le modèle ». Message « Modèle téléchargé. ». Le modèle contient les colonnes code, label_fr, label_ar, nature, unit, category, cotisable, taxable, apply_scope, default_amount, sort_order et is_active. Remplissez-le dans Excel.
-   - Les colonnes cotisable et taxable sont ignorées : seule la classe (category, de 1 à 5) compte.
-   - Un niveau d'application (apply_scope) vide donne « Employé ».
-2. Chargez le fichier avec « Charger Excel », **ou** saisissez l'« URL d'un fichier public » (« https://… ») puis cliquez sur « Importer depuis l'URL ».
-3. Cochez si besoin « Remplacer le niveau d'application (chantier / contrat / employé) s'il figure dans le fichier ». L'aperçu se recalcule.
-4. Lisez l'aperçu : « Aperçu : N nouveau(x), N mise(s) à jour, N inchangé(s), N rejeté(s). » et le tableau (colonnes « Statut », « Code », « FR », « AR », « Application », « Note »).
-   - « Statut » : « Nouveau », « Mise à jour », « Inchangé » ou « Rejeté ».
-   - « (conservé) » dans « Application » et « Niveau d'application actuel conservé. » dans « Note » : le niveau actuel est gardé.
-   - Pour une ligne rejetée, la « Note » donne le motif.
-5. Corrigez le fichier si nécessaire et rechargez-le.
-6. Cliquez sur « Confirmer l'import ». Le compteur à côté du bouton rappelle « N nouveau · N maj · N inchangé · N rejeté ».
-
-**Résultat** — Message « Import terminé : N créé(s), N mis à jour. ». Les rubriques reconnues par leur code sont mises à jour ; les nouvelles sont créées ; aucune n'est supprimée. Si l'option de l'étape 3 a changé le niveau de certaines rubriques, le message ajoute « Valeurs effacées pour N rubrique(s) (changement de niveau). ».
-
-**Attention**
-- Avec l'option « Remplacer le niveau d'application… », **toutes les valeurs** d'une rubrique dont le niveau change sont effacées. Ne la cochez que si vous comptez ressaisir ces valeurs.
-- « Confirmer l'import » reste grisé s'il n'y a ni nouvelle rubrique ni mise à jour.
-- 400 rubriques au plus par confirmation.
-- Motifs de rejet d'une ligne : « Code manquant. », « Code trop long (40 caractères). », « Libellé manquant. », « Nature inconnue. », « Classe invalide (1 à 5). », « Niveau d'application inconnu (chantier / contrat / employé). », « Montant invalide. », « Montant négatif accepté seulement en classe 5 (retenues). », « Code dupliqué dans le fichier. ».
-- Messages sur le fichier : « Fichier vide. », « Fichier supérieur à 2 Mo. », « Lecture du fichier impossible. », « Aucune rubrique trouvée dans le fichier. », « Choisissez un fichier Excel, CSV ou JSON. ».
-- Messages sur l'adresse : « Saisissez l'URL. », « URL invalide. », « Le lien doit être http ou https. », « Lien non autorisé. » (adresse locale ou privée), « Téléchargement impossible depuis l'URL. » (pas de réponse en 15 secondes), « Le serveur a renvoyé {code}. ».
-- « Import des rubriques réservé à SUPER_ADMIN. » : votre compte n'a pas le rôle SUPER_ADMIN.
-- Un tableau au format des fichiers officiels à trois lignes d'en-tête (groupes « cotisable / imposable », codes 100 à 499) est reconnu : ses rubriques sont créées au niveau « Employé » avec un montant de 0. Saisissez ensuite les valeurs (fiche 6.5).
-
-**Voir aussi** — 6.2 Créer une rubrique de salaire · 6.3 Modifier, masquer ou supprimer une rubrique · 6.5 Saisir les valeurs d'une rubrique
+**Voir aussi** — 6.2 Créer une rubrique de salaire · 6.10 Gérer les codes de présence · chapitre 1 Personnel (contrats) · chapitre 3 Paie (calcul)
 
 ---
 
