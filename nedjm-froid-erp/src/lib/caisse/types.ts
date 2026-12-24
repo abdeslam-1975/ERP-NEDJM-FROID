@@ -2,8 +2,12 @@ import type { BuyerBalance, CaisseKind, MoneyRow, MonthlySolde, PeriodSummary } 
 
 export type CaisseFlags = {
   isAdmin: boolean;
-  /** Rôle GERANT (ex. S.TOUZARI) — validation des bons avec les admins. */
+  /** SUPER_ADMIN uniquement — 2ᵉ validation des opérations. */
+  isSuperAdmin: boolean;
+  /** Rôle GERANT (ex. S.TOUZARI) — 1ʳᵉ validation + bons Conforme. */
   isGerant: boolean;
+  /** Colonnes de double validation présentes en base. */
+  validationReady: boolean;
   isMaster: boolean;
   isUnlimited: boolean;
   canSeeAllJournal: boolean;
@@ -44,6 +48,8 @@ export type JournalLine = {
   hasPhoto: boolean;
   /** ok | warn | bad | unknown — null si pas de contrôle */
   bonMatchStatus?: "ok" | "warn" | "bad" | "unknown" | null;
+  gerantValidatedAt?: string | null;
+  adminValidatedAt?: string | null;
 };
 
 export type CloseStatus = {
