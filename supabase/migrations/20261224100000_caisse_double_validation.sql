@@ -1,7 +1,7 @@
 -- Double validation des opérations caisse :
 -- 1) GERANT pour toutes les opérations des acheteurs
 -- 2) SUPER_ADMIN ensuite
--- Les opérations déjà enregistrées avant cette migration restent validées.
+-- Les opérations existantes restent en attente : seule une signature réelle valide.
 
 begin;
 
@@ -10,16 +10,6 @@ alter table public.caisse_operations
   add column if not exists gerant_validated_by uuid references public.sys_users(id),
   add column if not exists admin_validated_at timestamptz,
   add column if not exists admin_validated_by uuid references public.sys_users(id);
-
--- skip_guard : le trigger refuse les UPDATE hors session applicative.
-select set_config('caisse.skip_guard', 'on', true);
-update public.caisse_operations
-set
-  gerant_validated_at = coalesce(gerant_validated_at, created_at, now()),
-  admin_validated_at = coalesce(admin_validated_at, created_at, now())
-where gerant_validated_at is null
-   or admin_validated_at is null;
-select set_config('caisse.skip_guard', 'off', true);
 
 create or replace function public.caisse_is_gerant()
 returns boolean

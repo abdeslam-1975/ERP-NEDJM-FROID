@@ -269,6 +269,8 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
           validationReady: true,
           gerantValidatedAt: row.gerantValidatedAt,
           adminValidatedAt: row.adminValidatedAt,
+          gerantValidatedBy: row.gerantValidatedBy,
+          adminValidatedBy: row.adminValidatedBy,
         });
         if (validationFilter === "PENDING_GERANT" && state !== "pending_gerant") return false;
         if (validationFilter === "PENDING_ADMIN" && state !== "pending_admin") return false;
@@ -344,6 +346,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
       caisseOperationLocked({
         validationReady: flags.validationReady,
         gerantValidatedAt: line.gerantValidatedAt,
+        gerantValidatedBy: line.gerantValidatedBy,
         isSuperAdmin: flags.isSuperAdmin,
       })
     ) {
@@ -577,6 +580,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
       caisseOperationLocked({
         validationReady: flags.validationReady,
         gerantValidatedAt: line.gerantValidatedAt,
+        gerantValidatedBy: line.gerantValidatedBy,
         isSuperAdmin: flags.isSuperAdmin,
       })
     ) {
@@ -1080,7 +1084,10 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
               validationReady: flags?.validationReady,
               gerantValidatedAt: row.gerantValidatedAt,
               adminValidatedAt: row.adminValidatedAt,
+              gerantValidatedBy: row.gerantValidatedBy,
+              adminValidatedBy: row.adminValidatedBy,
             }),
+            { gerant: row.gerantValidatedName, admin: row.adminValidatedName },
           )
         : "",
     ]);
@@ -1535,10 +1542,13 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
                 validationReady: flags?.validationReady,
                 gerantValidatedAt: row.gerantValidatedAt,
                 adminValidatedAt: row.adminValidatedAt,
+                gerantValidatedBy: row.gerantValidatedBy,
+                adminValidatedBy: row.adminValidatedBy,
               });
               const locked = caisseOperationLocked({
                 validationReady: flags?.validationReady,
                 gerantValidatedAt: row.gerantValidatedAt,
+                gerantValidatedBy: row.gerantValidatedBy,
                 isSuperAdmin: flags?.isSuperAdmin,
               });
               return (
@@ -1592,7 +1602,12 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
                   </td>
                   <td>
                     {row.isFirst ? (
-                      <span className={`ops-validation ${validationState}`}>{caisseValidationLabel(validationState)}</span>
+                      <span className={`ops-validation ${validationState}`}>
+                        {caisseValidationLabel(validationState, {
+                          gerant: row.gerantValidatedName,
+                          admin: row.adminValidatedName,
+                        })}
+                      </span>
                     ) : (
                       ""
                     )}
