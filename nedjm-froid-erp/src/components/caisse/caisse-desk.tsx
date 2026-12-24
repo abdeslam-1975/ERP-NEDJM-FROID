@@ -31,6 +31,9 @@ import {
   validateCaisseGerant,
 } from "@/lib/actions/caisse";
 import { CaisseBulkBonsPanel } from "@/components/caisse/caisse-bulk-bons";
+import { CaissePurchaseRequests } from "@/components/caisse/caisse-purchase-requests";
+import { getCaissePurchaseBoard, type PurchaseRequestRow } from "@/lib/actions/caisse-purchase-requests";
+import { purchaseRequestRequired, purchaseRequestUsable } from "@/lib/caisse/purchase-request";
 import { bonExtractNeedsAi, evaluateBonMatch, type BonCheckStatus } from "@/lib/caisse/bon-check";
 import { prepareBonDataUrl, readBonFromDataUrl } from "@/lib/caisse/bon-ocr";
 import { readCaisseBonWithAi } from "@/lib/actions/caisse";
@@ -111,6 +114,10 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
   const [dateTo, setDateTo] = useState("");
   const [datedSummary, setDatedSummary] = useState(false);
   const [opOpen, setOpOpen] = useState(false);
+  const [requestsOpen, setRequestsOpen] = useState(false);
+  const [purchaseRequestId, setPurchaseRequestId] = useState("");
+  const [purchaseRequests, setPurchaseRequests] = useState<PurchaseRequestRow[]>([]);
+  const [editCreatedAt, setEditCreatedAt] = useState<string | null>(null);
   const [editId, setEditId] = useState("");
   const [editOp, setEditOp] = useState<number | null>(null);
   const [opDate, setOpDate] = useState("");
@@ -334,7 +341,15 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
     setMatricule("");
     setBuyer(flags.userName);
     setItems([emptyItem(data.units[0] || "U")]);
+    setPurchaseRequestId("");
+    setEditCreatedAt(null);
     setOpOpen(true);
+    void loadPurchaseRequests();
+  }
+
+  async function loadPurchaseRequests() {
+    const result = await getCaissePurchaseBoard();
+    if (result.ok) setPurchaseRequests(result.data.requests);
   }
 
   function openEdit(line: JournalLine) {
@@ -397,6 +412,9 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
     setAffectation(line.affectation);
     setMatricule(line.matricule);
     setBuyer(line.buyer);
+    setPurchaseRequestId(line.purchaseRequestId || "");
+    setEditCreatedAt(line.createdAt || null);
+    void loadPurchaseRequests();
     const opHasPhoto = lines.some((row) => row.hasPhoto);
     const opMatch = lines.find((row) => row.bonMatchStatus)?.bonMatchStatus ?? null;
     setItems(
@@ -450,6 +468,20 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
     if (!affectation) return notify("Attention", "Choisissez une Affectation");
     if (affectation === "PARC ROULANT" && !matricule) return notify("Attention", "Sélectionnez le matricule");
     if (!pending.length) return notify("Attention", "Ajoutez au moins un article");
+    const purchaseTotal = pending.reduce((sum, item) => sum + item.qte * item.price, 0);
+    if (
+      purchaseRequestRequired({
+        ready: !!data.purchaseRuleReady,
+        kind: "ACHAT",
+        createdAt: editId ? editCreatedAt : new Date().toISOString(),
+        activeFrom: data.purchaseRuleActiveFrom,
+        total: purchaseTotal,
+        threshold: data.purchaseThreshold,
+      }) &&
+      !purchaseRequestId
+    ) {
+      return notify("Demande d'achat", "Ce montant exige une demande d'achat acceptée. Ouvrez DEMANDES, puis choisissez la demande.");
+    }
     if (!pending.some((item) => item.photoDataUrl || item.keepPhoto)) {
       if (items.some((item) => item.bonStatus === "checking" && item.photoName)) {
         return notify("Attention", "Lecture du bon en cours — patientez une seconde puis réessayez.");
@@ -472,6 +504,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
         buyer: flags.isMaster || flags.isAdmin ? buyer : null,
         items: pending,
         bonMatchStatus: bonMatchStatus === "checking" || bonMatchStatus === "idle" ? null : bonMatchStatus,
+        purchaseRequestId: purchaseRequestId || null,
       });
       const result = await Promise.race([
         savePromise,
@@ -1429,6 +1462,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
       <div className="panel action-bar">
         <div className="toolbar">
           <button type="button" className="btn-action btn-green" onClick={openOperation}>OPÉRATION</button>
+          <button type="button" className="btn-action btn-teal" onClick={() => setRequestsOpen(true)}>DEMANDES</button>
           {flags?.canSeeCaisse || flags?.isAdmin ? <button type="button" className="btn-action btn-purple" onClick={() => void openFinance()}>CAISSE</button> : null}
           {flags?.canSeeCaisse || flags?.isAdmin ? <button type="button" className="btn-action btn-teal" onClick={() => void openClose()}>CLÔTURE</button> : null}
           {flags?.isAdmin ? <button type="button" className="btn-action btn-navy" onClick={() => void openAdmin()}>ADMIN</button> : null}
@@ -1505,6 +1539,14 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
 
       {flags && !flags.validationReady ? (
         <p className="hint">Double validation inactive : exécutez le SQL « caisse_double_validation » sur Supabase.</p>
+      ) : null}
+      {data && !data.purchaseRuleReady ? (
+        <p className="hint">Demandes d&apos;achat inactives : exécutez le SQL « caisse_purchase_requests » sur Supabase.</p>
+      ) : null}
+      {data?.purchaseRuleReady ? (
+        <p className="hint">
+          Achats à partir de {formatDa(data.purchaseThreshold)} DA : demande d&apos;achat acceptée obligatoire.
+        </p>
       ) : null}
 
       <div className="panel ops-wrap">
@@ -1657,6 +1699,16 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
         </table>
       </div>
 
+      {requestsOpen ? (
+        <CaissePurchaseRequests
+          onClose={() => {
+            setRequestsOpen(false);
+            void loadPurchaseRequests();
+          }}
+          onNotify={(title, text) => notify(title, text, 6000)}
+        />
+      ) : null}
+
       {opOpen ? (
         <div className="overlay">
           <div className="modal">
@@ -1698,6 +1750,49 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
                 ) : null}
               </div>
               <p className="hint">Détails des achats — 1 bon (PDF ou image) suffit. Vert = OK · Orange = date ou montant différent · Rouge = les deux différents (sans blocage).</p>
+              {(() => {
+                const total = items.reduce((sum, item) => sum + (Number(item.qte) || 0) * (Number(item.price) || 0), 0);
+                const needed = purchaseRequestRequired({
+                  ready: !!data.purchaseRuleReady,
+                  kind: "ACHAT",
+                  createdAt: editId ? editCreatedAt : new Date().toISOString(),
+                  activeFrom: data.purchaseRuleActiveFrom,
+                  total,
+                  threshold: data.purchaseThreshold,
+                });
+                if (!needed) return null;
+                const buyerName = flags?.isMaster || flags?.isAdmin ? buyer : flags?.userName || "";
+                const choices = purchaseRequests.filter(
+                  (row) =>
+                    row.buyer === buyerName &&
+                    purchaseRequestUsable({
+                      status: row.status,
+                      notifyEmailOk: row.notifyEmailOk,
+                      notifyTelegramOk: row.notifyTelegramOk,
+                      buyer: row.buyer,
+                      estimatedTotal: row.estimatedTotal,
+                      purchaseTotal: total,
+                      usedOperationId: row.usedOperationId,
+                      operationId: editId || null,
+                    }),
+                );
+                return (
+                  <div className="purchase-request-box">
+                    <label>Demande d&apos;achat acceptée</label>
+                    <select value={purchaseRequestId} onChange={(event) => setPurchaseRequestId(event.target.value)}>
+                      <option value="">-- Choisir une demande --</option>
+                      {choices.map((row) => (
+                        <option key={row.id} value={row.id}>
+                          N° {row.requestNumber} · {formatDa(row.estimatedTotal)} DA · {row.affectation}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="hint">
+                      Total {formatDa(total)} DA. Créez la demande dans DEMANDES, puis attendez l&apos;accord du super-admin.
+                    </p>
+                  </div>
+                );
+              })()}
               <table>
                 <thead><tr><th>Désignation</th><th>Item</th><th>Unité</th><th>Qté</th><th>Prix</th><th>Bon</th><th></th></tr></thead>
                 <tbody>
