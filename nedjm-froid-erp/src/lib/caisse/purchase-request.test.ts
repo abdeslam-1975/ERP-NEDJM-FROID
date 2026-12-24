@@ -4,6 +4,7 @@ import {
   purchaseRequestStatusLabel,
   purchaseRequestUsable,
 } from "./purchase-request";
+import { PURCHASE_REQUEST_EMAIL } from "./purchase-request";
 
 describe("demande d'achat caisse", () => {
   const activeFrom = "2026-12-24T09:00:00.000Z";
@@ -86,5 +87,9 @@ describe("demande d'achat caisse", () => {
       }),
     ).toBe(false);
     expect(purchaseRequestStatusLabel("sent", false)).toBe("Envoyée — avis incomplet");
+  });
+
+  it("envoie la demande uniquement au compte A.YAHIA CHERIF", () => {
+    expect(PURCHASE_REQUEST_EMAIL).toBe("abdeslam@nedjm-froid.com");
   });
 });
