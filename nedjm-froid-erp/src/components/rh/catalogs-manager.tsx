@@ -132,6 +132,7 @@ export function CatalogsManager({
             >
               Modifier
             </Button>
+            {row.kind === "salary_tax_class" ? null : (
             <Button
               variant="ghost"
               size="sm"
@@ -151,6 +152,7 @@ export function CatalogsManager({
             >
               {row.is_active ? "Archiver" : "Réactiver"}
             </Button>
+            )}
           </div>
         ),
       }),
@@ -247,6 +249,7 @@ export function CatalogsManager({
             className={rhInput}
             placeholder="Code"
             value={form.code}
+            readOnly={kind === "salary_tax_class"}
             onChange={(e) => setForm({ ...form, code: e.target.value })}
           />
           <input
@@ -282,7 +285,7 @@ export function CatalogsManager({
             />
           )}
           <Button
-            disabled={pending}
+            disabled={pending || (kind === "salary_tax_class" && !form.id)}
             onClick={() => {
               setError(null);
               let extra: Record<string, unknown> = {};
@@ -345,6 +348,14 @@ export function CatalogsManager({
             Enregistrer
           </Button>
         </div>
+        {kind === "salary_tax_class" ? (
+          <p className="mt-2 text-xs text-foreground/65">
+            {bi(
+              "Le super administrateur change ici le nom de chaque classe (libellé FR et AR), puis Enregistrer. Le code 1 à 5 reste fixe : c’est lui qui décide du calcul (CNAS, IRG, retenue). Le nouveau nom apparaît dans les rubriques, les contrats et la paie.",
+              "يغيّر المشرف هنا اسم كل صنف (بالفرنسية والعربية) ثم يحفظ. الرمز من 1 إلى 5 ثابت لأنه يحدد الحساب. يظهر الاسم الجديد في البنود والعقود والأجر.",
+            )}
+          </p>
+        ) : null}
         {extraHint ? (
           <p className="mt-2 font-mono text-xs text-foreground/60" dir="ltr">
             {bi("Clés extra", "مفاتيح extra")} : {extraHint}

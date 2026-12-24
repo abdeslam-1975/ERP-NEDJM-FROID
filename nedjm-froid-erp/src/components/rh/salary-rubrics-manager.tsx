@@ -30,6 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
+import { classOptionLabel, useSalaryClasses } from "@/components/rh/contract-salary-fields";
 import { RhAlert, RhField, RhPageHeader, RhPanel, RhTabs, RhToolbar, bi, rhInput } from "@/components/rh/rh-ui";
 
 type Scope = SalaryRubrique["apply_scope"];
@@ -190,6 +191,7 @@ export function SalaryRubricsManager({
   contracts: SalaryTarget[];
   postes?: SalaryTarget[];
 }) {
+  const classes = useSalaryClasses();
   const [panel, setPanel] = useState<"dict" | "values" | "import">("dict");
   const [rows, setRows] = useState(rubriques);
   const [values, setValues] = useState(assignments);
@@ -250,7 +252,10 @@ export function SalaryRubricsManager({
     rubriqueCol.accessor("label_ar", { header: "AR", cell: (i) => <span dir="rtl">{i.getValue()}</span> }),
     rubriqueCol.accessor((row) => scopeLabel(row.apply_scope), { id: "apply_scope", header: bi("Application", "التطبيق") }),
     rubriqueCol.accessor((row) => unitLabel(row.unit), { id: "unit", header: bi("Unité", "الوحدة") }),
-    rubriqueCol.accessor("category", { header: bi("Classe", "الصنف") }),
+    rubriqueCol.accessor("category", {
+      header: bi("Classe", "الصنف"),
+      cell: (info) => classOptionLabel(classes.find((row) => row.id === info.getValue()) ?? { id: info.getValue(), fr: "", ar: "" }),
+    }),
     rubriqueCol.accessor("default_amount", { header: bi("Défaut", "افتراضي"), meta: { className: "tabular-nums" } }),
     rubriqueCol.display({
       id: "actions",
@@ -802,11 +807,11 @@ export function SalaryRubricsManager({
                     setForm({ ...form, ...classPatch(category, form.nature) });
                   }}
                 >
-                  <option value="1">1 · CNAS + IRG</option>
-                  <option value="2">2 · CNAS</option>
-                  <option value="3">3 · IRG</option>
-                  <option value="4">4 · {bi("Ni CNAS ni IRG", "لا ضمان ولا ضريبة")}</option>
-                  <option value="5">5 · {bi("Retenues", "الاقتطاعات")}</option>
+                  {classes.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {classOptionLabel(row)}
+                    </option>
+                  ))}
                 </select>
               </RhField>
               <RhField

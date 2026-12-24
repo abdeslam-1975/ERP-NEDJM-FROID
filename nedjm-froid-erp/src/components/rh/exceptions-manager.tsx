@@ -23,7 +23,7 @@ import {
   bi,
   rhInput,
 } from "@/components/rh/rh-ui";
-import { SALARY_CLASSES, classTitle } from "@/components/rh/contract-salary-fields";
+import { classTitle, useSalaryClasses } from "@/components/rh/contract-salary-fields";
 import {
   VALUE_MODES,
   applyValueMode,
@@ -100,6 +100,7 @@ export function ExceptionsManager({
   month: number;
   loadError?: string;
 }) {
+  const classes = useSalaryClasses();
   const [rows, setRows] = useState(initialRows);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FormState>(() => emptyForm(year, month));
@@ -233,7 +234,7 @@ export function ExceptionsManager({
           <span className="mt-0.5 block text-xs" dir="rtl">
             {row.rubrique_label_ar}
           </span>
-          <span className="text-[11px] text-foreground/55">{classTitle(row.category)}</span>
+          <span className="text-[11px] text-foreground/55">{classTitle(row.category, classes)}</span>
         </>
       ),
     }),
@@ -432,9 +433,9 @@ export function ExceptionsManager({
                   })
                 }
               >
-                {SALARY_CLASSES.map((c) => (
+                {classes.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {classTitle(c.id)}
+                    {classTitle(c.id, classes)}
                   </option>
                 ))}
               </select>

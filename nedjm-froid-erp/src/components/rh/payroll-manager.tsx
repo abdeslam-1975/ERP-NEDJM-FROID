@@ -40,7 +40,7 @@ import {
   slipToBulletin,
   type BulletinModel,
 } from "@/components/rh/bulletin-print";
-import { classTitle } from "@/components/rh/contract-salary-fields";
+import { classTitle, useSalaryClasses } from "@/components/rh/contract-salary-fields";
 import { isSalaryCategory, sortBySalaryClass, type SalaryCategory } from "@/lib/hr/payroll-calc";
 import { DEFAULT_CNAS_REGIME } from "@/lib/hr/compliance";
 import { unverifiedRules } from "@/lib/hr/legal-vars-as-of";
@@ -202,6 +202,7 @@ export function PayrollManager({
   bulletinArchives?: Record<string, string>;
   loadError?: string;
 }) {
+  const classes = useSalaryClasses();
   const [slips, setSlips] = useState(initialSlips);
   const [archives, setArchives] = useState(bulletinArchives);
   const [seenArchives, setSeenArchives] = useState(bulletinArchives);
@@ -1008,7 +1009,7 @@ export function PayrollManager({
                   className="border-l border-border px-3.5 py-3 text-center"
                   colSpan={group.cols.length}
                 >
-                  {classTitle(group.category)}
+                  {classTitle(group.category, classes)}
                 </th>
               ))}
               {view === "all" ? (

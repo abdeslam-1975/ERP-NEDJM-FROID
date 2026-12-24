@@ -20,12 +20,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SALARY_CLASSES, type SelectedSalaryLine } from "@/components/rh/contract-salary-fields";
+import { useSalaryClasses, type SelectedSalaryLine } from "@/components/rh/contract-salary-fields";
 import { rhInput } from "@/components/rh/rh-ui";
-
-const PICKABLE_CLASSES = SALARY_CLASSES.map((c) =>
-  c.id === RETENUE_CATEGORY ? { ...c, fr: "RETENUE DE GARANTIE" } : c,
-);
 
 function crpHint(line: SelectedSalaryLine) {
   const value = line.amount.trim() || "0";
@@ -63,6 +59,7 @@ export function ContractRubriquesField({
   /** CRP = rubriques paid only on récupération days. */
   scope?: "WORK" | "CRP";
 }) {
+  const classes = useSalaryClasses();
   const hint = scope === "CRP" ? crpHint : computeHint;
   const confirmDelete = useDeleteConfirm();
   const lines = sortBySalaryClass(rubriques.filter((r) => selected[r.id]));
@@ -94,7 +91,7 @@ export function ContractRubriquesField({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-64">
-          {PICKABLE_CLASSES.map((cls) => {
+          {classes.map((cls) => {
             const ofClass = sortBySalaryClass(
               rubriques.filter((r) => r.is_active && r.category === cls.id && r.apply_scope !== "site"),
             );
