@@ -56,8 +56,9 @@ export function truncateQuotient(numerator: number, denominator: number, places 
   const num = decimalUnits(numerator);
   const den = decimalUnits(denominator);
   if (num && den) {
-    const top = BigInt(num.units) * 10n ** BigInt(den.places + places);
-    const bottom = BigInt(den.units) * 10n ** BigInt(num.places);
+    const ten = BigInt(10);
+    const top = BigInt(num.units) * ten ** BigInt(den.places + places);
+    const bottom = BigInt(den.units) * ten ** BigInt(num.places);
     return sign * Number(top / bottom) / 10 ** places;
   }
   return sign * truncateAbs(Math.abs(numerator / denominator), places);
