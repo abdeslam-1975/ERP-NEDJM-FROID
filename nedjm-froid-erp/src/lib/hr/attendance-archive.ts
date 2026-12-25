@@ -40,9 +40,6 @@ export type LineStatus = (typeof LINE_STATUSES)[number];
 
 export const HOUR_CODES = ["HS50", "HS75", "HS100"] as const;
 
-export const ARCHIVE_NOTICE =
-  "Un import d'archives ne crée aucune paie et ne recalcule rien. Les présences importées restent proposées jusqu'à leur validation, faite séparément par une personne qui en a le droit. Les mois de janvier à août 2026 sont une reprise (reconstitution interne) : une présence importée n'atteste ni un paiement ni une déclaration.";
-
 export const HOURS_NOTICE =
   "Les heures supplémentaires lues dans le fichier sont contrôlées et conservées avec le lot ; elles ne sont pas reportées sur la feuille de pointage.";
 

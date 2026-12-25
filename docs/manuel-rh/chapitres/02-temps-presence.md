@@ -97,7 +97,6 @@ Un encadré d'avertissement s'affiche alors au-dessus de la grille. Pour modifie
 ### La page « Imports de présences » (`/rh/presence/imports`)
 
 - En-tête « Imports d'archives de présence », avec à droite le lien « Modèle « une ligne par jour » » et le bouton « Déposer un fichier ».
-- Un encadré permanent rappelle qu'un import ne crée ni ne recalcule aucune paie, que les lignes restent des propositions jusqu'à leur validation, et que janvier à août 2026 est la période de reprise.
 - Quatre onglets : « Lots (N) », « À valider (N) », « Correspondances de codes (N à confirmer) », « Politique de validation ».
 - Le tableau des lots : Lot (numéro « IMP-AAAA-NNNN » et format « Grille » ou « Lignes »), Période (et nature « Opérationnel », « Reprise » ou « Reprise et opérationnel »), Chantier(s), Provenance, Lignes (« x lues · y acceptées · z rejetées · w en conflit »), Statut, Déposé (par, date). Un champ « Rechercher un lot, un chantier… » filtre la liste. Un clic sur un lot ouvre son détail (fiche 2.11).
 

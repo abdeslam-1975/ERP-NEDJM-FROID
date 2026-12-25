@@ -105,9 +105,8 @@ fuseau Africa/Algiers.
 
 ### 1.2 Page « Imports de présences » — `/rh/presence/imports`
 
-- **Titre de la barre RH** : « Imports de présences ». **En-tête** : « Imports d'archives de présence », avec une phrase d'explication.
+- **Titre de la barre RH** : « Imports de présences ». **En-tête** : « Imports d'archives de présence ».
 - **Barre d'outils** : lien « Modèle « une ligne par jour » » et bouton « **Déposer un fichier** » (si droit de création).
-- **Encadré d'information permanent** : un import ne crée ni ne recalcule aucune paie ; les lignes restent des propositions jusqu'à validation ; janvier–août 2026 = période de reprise.
 - **Onglets** (paramètre `vue`) :
   - « **Lots (N)** » (`vue=lots`) ;
   - « **À valider (N)** » (`vue=validation`, lots au statut « Importé, à valider ») ;
