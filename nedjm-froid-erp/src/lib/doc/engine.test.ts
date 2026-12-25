@@ -46,7 +46,7 @@ describe("formats", () => {
     expect(formatValue(2774.22, "dec")).toBe("2 774,22");
     expect(formatValue(8241.76, "dec")).toBe("8 241,76");
     expect(formatValue(132.225, "dec")).toBe("132,225");
-    expect(formatValue(5000 * 20 / 31, "dec")).toBe("100 000 / 31");
+    expect(formatValue(5000 * 20 / 31, "dec")).toBe("3 225,80");
     expect(formatValue(null, "dec")).toBe("");
     expect(formatValue(9, "rate")).toBe("9,00");
     expect(formatValue(0.375, "rate")).toBe("0,375");

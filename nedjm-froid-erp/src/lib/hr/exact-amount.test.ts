@@ -9,10 +9,11 @@ describe("exact payslip amounts", () => {
     expect(formatExactAmount(26445 * 0.255)).toBe("6 743,475");
   });
 
-  it("prints a daily rate and a partial month as fractions when the division does not terminate", () => {
-    expect(formatExactDailyRate(20500, 31)).toBe("20 500 / 31");
-    expect(formatExactDailyRate(935.05, 31)).toBe("935,05 / 31");
-    expect(formatExactAmount(5000 * 20 / 31)).toBe("100 000 / 31");
+  it("cuts a non-terminating division to two decimals without rounding up", () => {
+    expect(formatExactDailyRate(20500, 31)).toBe("661,29");
+    expect(formatExactDailyRate(935.05, 31)).toBe("30,16");
+    expect(formatExactDailyRate(40000, 30)).toBe("1 333,33");
+    expect(formatExactAmount(5000 * 20 / 31)).toBe("3 225,80");
     expect(formatExactAmount(21000)).toBe("21 000,00");
   });
 });

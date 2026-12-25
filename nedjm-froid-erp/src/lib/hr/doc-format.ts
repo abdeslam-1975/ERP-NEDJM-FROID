@@ -1,5 +1,7 @@
 /** Dates and amounts as printed on HR documents. */
 
+import { displayedPayslipAmount } from "@/lib/hr/exact-amount";
+
 export function slashDateIso(iso: string) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
   return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso ?? "");
@@ -64,27 +66,7 @@ export function frenchAmountWords(value: number): string {
   return out.charAt(0).toUpperCase() + out.slice(1);
 }
 
-/** Payslip net in words. Centimes stay spoken; a finer exact remainder is written as printed. */
+/** Payslip net in words, using the same printed amount: two cut decimals when the division does not terminate. */
 export function frenchExactAmountWords(value: number): string {
-  const abs = Math.abs(value);
-  const cents = Math.round(abs * 100);
-  if (Math.abs(abs * 100 - cents) < 1e-8) return frenchAmountWords(value);
-  const dinars = Math.floor(abs + 1e-12);
-  const rest = abs - dinars;
-  const head = `${frenchNumberWords(dinars)} ${dinars > 1 ? "dinars algériens" : "dinar algérien"}`;
-  const printed = formatExactRemainder(rest);
-  const out = rest > 0 ? `${head} et ${printed}` : head;
-  return out.charAt(0).toUpperCase() + out.slice(1);
-}
-
-function formatExactRemainder(rest: number) {
-  const places = (() => {
-    for (let d = 1; d <= 12; d += 1) {
-      const scaled = rest * 10 ** d;
-      if (Math.abs(scaled - Math.round(scaled)) < 1e-8) return d;
-    }
-    return null;
-  })();
-  if (places == null) return String(rest).replace(".", ",");
-  return rest.toFixed(places).replace(".", ",");
+  return frenchAmountWords(displayedPayslipAmount(value));
 }

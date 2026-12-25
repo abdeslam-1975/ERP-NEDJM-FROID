@@ -16,17 +16,6 @@ function groupInt(digits: string) {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
-function gcd(a: number, b: number): number {
-  let x = Math.abs(a);
-  let y = Math.abs(b);
-  while (y) {
-    const next = x % y;
-    x = y;
-    y = next;
-  }
-  return x || 1;
-}
-
 function terminatingPlaces(abs: number) {
   for (let places = 0; places <= 12; places += 1) {
     const scaled = abs * 10 ** places;
@@ -46,14 +35,47 @@ function formatFraction(abs: number) {
   for (let den = 2; den <= 366; den += 1) {
     const num = abs * den;
     if (!nearly(num, Math.round(num), 1e-6)) continue;
-    const rounded = Math.round(num);
-    const divisor = gcd(rounded, den);
-    return `${groupInt(String(rounded / divisor))} / ${den / divisor}`;
+    return { num: Math.round(num), den };
   }
   return null;
 }
 
-/** French payslip amount: terminating decimals, otherwise a reduced fraction. */
+function decimalUnits(n: number) {
+  const abs = exactAmount(Math.abs(n));
+  for (let places = 0; places <= 6; places += 1) {
+    const scaled = abs * 10 ** places;
+    if (nearly(scaled, Math.round(scaled), 1e-7)) return { units: Math.round(scaled), places };
+  }
+  return null;
+}
+
+/** Cut a quotient to `places` decimals. Digits after that place are dropped, never rounded up. */
+export function truncateQuotient(numerator: number, denominator: number, places = 2) {
+  if (!(denominator > 0) || !Number.isFinite(numerator) || !Number.isFinite(denominator)) return 0;
+  const sign = numerator < 0 ? -1 : 1;
+  const num = decimalUnits(numerator);
+  const den = decimalUnits(denominator);
+  if (num && den) {
+    const top = BigInt(num.units) * 10n ** BigInt(den.places + places);
+    const bottom = BigInt(den.units) * 10n ** BigInt(num.places);
+    return sign * Number(top / bottom) / 10 ** places;
+  }
+  return sign * truncateAbs(Math.abs(numerator / denominator), places);
+}
+
+function truncateAbs(abs: number, places: number) {
+  const text = exactAmount(abs).toFixed(places + 10);
+  const [int, dec = ""] = text.split(".");
+  return Number(`${int}.${dec.slice(0, places)}`);
+}
+
+function formatTruncated(abs: number) {
+  const fraction = formatFraction(abs);
+  const cut = fraction ? truncateQuotient(fraction.num, fraction.den, 2) : truncateAbs(abs, 2);
+  return formatTerminating(cut, 2);
+}
+
+/** French payslip amount. A terminating value keeps every decimal. A division that does not terminate is cut to two decimals. */
 export function formatExactAmount(n: number) {
   if (!Number.isFinite(n)) return "";
   const cleaned = exactAmount(n);
@@ -61,24 +83,28 @@ export function formatExactAmount(n: number) {
   const abs = Math.abs(cleaned);
   const places = terminatingPlaces(abs);
   const fraction = formatFraction(abs);
-  // A repeating division becomes a long float. Prefer the fraction over that truncated decimal.
   if (places != null && (places <= 6 || !fraction)) return `${sign}${formatTerminating(abs, places)}`;
-  if (fraction) return `${sign}${fraction}`;
-  const raw = abs.toPrecision(12).replace(/\.?0+$/, "");
-  const [int, dec] = raw.split(".");
-  return `${sign}${groupInt(int)}${dec ? `,${dec}` : ""}`;
+  return `${sign}${formatTruncated(abs)}`;
 }
 
-/** Daily rate printed as the monthly amount over the days of the month when the division does not terminate. */
+/** Daily rate. When the monthly amount does not divide evenly, the rate is cut to two decimals. */
 export function formatExactDailyRate(monthly: number, days: number) {
   if (!(days > 0) || !Number.isFinite(monthly)) return "";
   const daily = exactAmount(monthly / days);
   const dailyPlaces = terminatingPlaces(Math.abs(daily));
   if (dailyPlaces != null && dailyPlaces <= 6) return formatExactAmount(daily);
-  const cleaned = exactAmount(monthly);
-  const sign = cleaned < 0 ? "-" : "";
+  const cut = truncateQuotient(monthly, days, 2);
+  return formatExactAmount(cut);
+}
+
+/** Amount used when the payslip writes a non-terminating value: two decimals, cut and not rounded. */
+export function displayedPayslipAmount(n: number) {
+  if (!Number.isFinite(n)) return 0;
+  const cleaned = exactAmount(n);
   const abs = Math.abs(cleaned);
   const places = terminatingPlaces(abs);
-  const head = places == null ? formatExactAmount(abs) : formatTerminating(abs, places).replace(/,00$/, "");
-  return `${sign}${head} / ${days}`;
+  const fraction = formatFraction(abs);
+  if (places != null && (places <= 6 || !fraction)) return cleaned;
+  const cut = fraction ? truncateQuotient(fraction.num, fraction.den, 2) : truncateAbs(abs, 2);
+  return cleaned < 0 ? -cut : cut;
 }
