@@ -15,6 +15,7 @@ import { legacyRuleCount, proposalStatusLabel, ruleFamilyLabel } from "@/lib/dec
 import { Button } from "@/components/ui/button";
 import { DataTable, dataColumns } from "@/components/ui/data-table";
 import { RhAlert, RhChip, RhPageHeader, RhPanel, RhSectionTitle, RhStat, rhInput } from "@/components/rh/rh-ui";
+import { formatExactAmount } from "@/lib/hr/exact-amount";
 
 const LEVEL: Record<PreparationLevel, { label: string; tone: "success" | "neutral" | "warning" | "danger" }> = {
   ok: { label: "Conforme", tone: "success" },
@@ -23,7 +24,7 @@ const LEVEL: Record<PreparationLevel, { label: string; tone: "success" | "neutra
   blocking: { label: "Bloquant", tone: "danger" },
 };
 
-const money = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (n: number) => formatExactAmount(n);
 const monthLabel = (iso: string | null) => (iso ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "—");
 
 const blockerCol = dataColumns<MonthPreparation["blockers"][number]>();

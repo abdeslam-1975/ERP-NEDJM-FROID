@@ -142,5 +142,5 @@ export function daysInMonth(year: number, month: number) {
 export function baseDailyTaux(baseMonthly: number, year: number, month: number) {
   const days = daysInMonth(year, month);
   if (days <= 0 || baseMonthly <= 0) return 0;
-  return Math.round((baseMonthly / days + Number.EPSILON) * 100) / 100;
+  return baseMonthly / days;
 }

@@ -66,7 +66,7 @@ describe("official payslip template (modèle fiche de paie)", () => {
     const doc = new DOMParser().parseFromString(printed, "text/html");
     const base = [...doc.querySelectorAll("tr")].find((tr) => tr.textContent?.includes("SALAIRE DE BASE"));
     const cells = [...(base?.querySelectorAll("td") ?? [])].map((td) => td.textContent?.trim());
-    expect(cells).toEqual(["100", "SALAIRE DE BASE", "28,00 j", "1 333,33", "40 000,00", ""]);
+    expect(cells).toEqual(["100", "SALAIRE DE BASE", "28,00 j", "40 000 / 30", "40 000,00", ""]);
     expect(printed).toContain("NET À PAYER");
     expect(printed).toContain("123 450,67");
     expect(printed).toContain("Cent vingt-trois mille quatre cent cinquante dinars algériens et soixante-sept centimes");

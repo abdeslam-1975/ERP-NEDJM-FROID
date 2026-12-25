@@ -1,5 +1,6 @@
 import { HTMLElement, TextNode, parse, type Node } from "node-html-parser";
 import { bindMovementLabels } from "@/lib/doc/movement-labels";
+import { formatExactAmount } from "@/lib/hr/exact-amount";
 
 /**
  * Document templates are plain HTML documents whose dynamic parts are declared with attributes, so that
@@ -24,7 +25,7 @@ export const DOC_FORMATS = [
   { id: "", label: "Texte" },
   { id: "da", label: "Montant (1.234,56)" },
   { id: "da0", label: "Montant sans ,00" },
-  { id: "dec", label: "Montant (1 234,56)" },
+  { id: "dec", label: "Montant exact" },
   { id: "rate", label: "Taux (9,00 · 0,375)" },
   { id: "num", label: "Nombre brut" },
   { id: "days", label: "Jours (vide si 0)" },
@@ -47,14 +48,6 @@ export function formatDa(n: number) {
   return `${sign}${grouped},${dec}`;
 }
 
-/** Payslip amounts: space thousands, comma decimals (2 774,22). */
-export function formatSpacedDecimal(n: number, digits: number) {
-  const sign = n < 0 ? "-" : "";
-  const [int, dec] = Math.abs(n).toFixed(digits).split(".");
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  return `${sign}${grouped},${dec}`;
-}
-
 function isoParts(value: unknown) {
   const s = String(value ?? "").slice(0, 10);
   const [y, m, d] = s.split("-");
@@ -73,7 +66,7 @@ export function formatValue(value: unknown, format = ""): string {
     }
     case "dec": {
       const n = Number(value);
-      return Number.isFinite(n) ? formatSpacedDecimal(n, 2) : "";
+      return Number.isFinite(n) ? formatExactAmount(n) : "";
     }
     case "rate": {
       const n = Number(value);

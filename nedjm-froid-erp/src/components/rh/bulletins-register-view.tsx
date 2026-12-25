@@ -20,9 +20,10 @@ import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { RhAlert, RhChip, RhField, RhModal, RhPageHeader, bi, rhInput } from "@/components/rh/rh-ui";
 import { DocumentScroll } from "@/components/ui/document-scroll";
+import { formatExactAmount } from "@/lib/hr/exact-amount";
 
 function money(n: number) {
-  return new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: 2 }).format(n);
+  return formatExactAmount(n);
 }
 
 function periodLabel(year: number, month: number) {
