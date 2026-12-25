@@ -37,7 +37,6 @@ import {
 } from "@/lib/actions/hr-attendance-archive";
 import {
   ARCHIVE_BUCKET,
-  ARCHIVE_NOTICE,
   ARCHIVE_PIECE_MAX_BYTES,
   ARCHIVE_PIECE_MIME,
   ARCHIVE_SOURCE_MAX_BYTES,
@@ -162,7 +161,6 @@ export function AttendanceImportsManager({
     <div className="space-y-5">
       <RhPageHeader
         title="Imports d'archives de présence"
-        description="Reprise des présences tenues hors de l'application (registres, logiciels, fichiers transmis). Chaque fichier devient un lot contrôlé : rien n'est enregistré avant votre confirmation, rien n'est remplacé sans décision, et les présences importées restent proposées jusqu'à leur validation."
         actionsTabset="btn_rh_attendance_imports"
         actions={
           <>
@@ -179,7 +177,6 @@ export function AttendanceImportsManager({
           </>
         }
       />
-      <RhAlert tone="info">{ARCHIVE_NOTICE}</RhAlert>
       {info ? <RhAlert tone="success">{info}</RhAlert> : null}
       {detailError ? <RhAlert tone="danger">{detailError}</RhAlert> : null}
 
