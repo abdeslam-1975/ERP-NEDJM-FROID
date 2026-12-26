@@ -42,7 +42,7 @@ Scripts des tutoriels vidéo du chapitre 2. Narration en arabe simple ; libellé
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
 | 1 | Écran d'accueil, clic sur « Ressources Humaines », puis section « Présence » | في هذا الفيديو سنتعلم كيف نفتح جدول الحضور الشهري لورشة، وكيف نقرأه. نفتح « Ressources Humaines » ثم قسم « Présence ». | 0:00–0:20 |
-| 2 | Survol de l'en-tête « Temps & présence » et des boutons « Importer pointeuse » et « Nouveau congé » | في أعلى الصفحة نجد زرين: « Importer pointeuse » لاستيراد أرشيف الحضور، و« Nouveau congé » لتسجيل عطلة. سنشرحهما في فيديوهات لاحقة. | 0:20–0:35 |
+| 2 | Survol de l'en-tête et du bouton « Nouveau congé » | في أعلى الصفحة نجد زر « Nouveau congé » لتسجيل عطلة. استيراد الأرشيف يتم من « Plus d'actions » ثم « Imports d'archives ». | 0:20–0:35 |
 | 3 | Zoom sur les quatre cartes « Présents », « Absents », « En congé », « En mission » et la ligne « Dernier jour pointé » | هذه البطاقات الأربع تعطي صورة سريعة عن آخر يوم تم تسجيله: عدد الحاضرين، والغائبين، ومن هم في عطلة، ومن هم في مهمة. | 0:35–0:55 |
 | 4 | Grille du chantier déjà ouverte, choix de « Chantier Démo HMD » dans la liste « Chantier » | الشبكة مفتوحة مباشرة، ثم نختار الورشة من القائمة « Chantier ». | 0:55–1:10 |
 | 5 | Clic sur ◀ « Mois précédent » puis ▶ « Mois suivant » ; clic sur le mois, fenêtre « Choisir le mois », changement d'année, clic sur un mois | للتنقل بين الأشهر نستعمل السهمين. ويمكن الضغط على اسم الشهر لفتح نافذة « Choisir le mois » واختيار السنة ثم الشهر مباشرة. | 1:10–1:35 |
@@ -166,7 +166,7 @@ Scripts des tutoriels vidéo du chapitre 2. Narration en arabe simple ; libellé
 
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
-| 1 | Grille du chantier, ouverture de « Plus d'actions » | لتحميل جدول الشهر نفتح « Plus d'actions ». لاستيراد ملف حضور نستخدم « Importer pointeuse ». | 0:00–0:20 |
+| 1 | Grille du chantier, ouverture de « Plus d'actions » | لتحميل جدول الشهر نفتح « Plus d'actions ». لاستيراد ملف حضور نختار « Imports d'archives ». | 0:00–0:20 |
 | 2 | Clic sur « Modèle Excel » ; ouverture du fichier : feuille « Pointage », feuille « Codes » | نضغط « Modèle Excel ». الملف يحتوي ورقة « Pointage » بالأعمدة: رقم التسجيل، اللقب، الاسم، أيام الشهر، والساعات الإضافية؛ وورقة « Codes » فيها الرموز المسموحة. | 0:20–0:50 |
 | 3 | « Plus d'actions » › interrupteur « Totaux par code » désactivé | قبل الطباعة، يمكن إخفاء أعمدة المجاميع. | 0:50–1:10 |
 | 4 | Clic sur « Imprimer / archiver le mois » ; fenêtre d'impression avec l'en-tête « Pointage · Mois Année · Chantier » | نضغط « Imprimer / archiver le mois ». تفتح نافذة الطباعة مع عنوان الورشة والشهر. | 1:10–1:40 |
@@ -184,7 +184,7 @@ Scripts des tutoriels vidéo du chapitre 2. Narration en arabe simple ; libellé
 
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
-| 1 | Section « Temps & présence », onglet « Imports de présences » | لاسترجاع حضور قديم من سجل ورقي أو برنامج سابق، نستعمل صفحة « Imports de présences ». | 0:00–0:15 |
+| 1 | Grille de présence, « Plus d'actions » › « Imports d'archives » | لاسترجاع حضور قديم من سجل ورقي أو برنامج سابق، نفتح « Plus d'actions » ثم « Imports d'archives ». | 0:00–0:15 |
 | 2 | Zoom sur l'encadré d'information | هذا الإطار يذكرنا: الاستيراد لا ينشئ أي أجرة ولا يعيد حسابها، والأسطر تبقى مقترحة حتى اعتمادها. | 0:15–0:35 |
 | 3 | Clic sur « Modèle « une ligne par jour » » ; ouverture du fichier : feuilles « Presences », « Mode d'emploi », « Codes », « Chantiers » | هذا النموذج مفيد عندما يغطي الملف عدة ورشات أو عدة أشهر: سطر لكل عامل ولكل يوم، مع التاريخ والرمز والورشة. | 0:35–1:05 |
 | 4 | Clic sur « Déposer un fichier » ; fenêtre « Déposer un fichier d'archives de présence » | نضغط « Déposer un fichier ». الملف سيُحفظ مع بصمته ولا يمكن استبداله. | 1:05–1:20 |

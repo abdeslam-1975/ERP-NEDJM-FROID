@@ -416,7 +416,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 <tr>
 <td dir="auto">« Présence »</td>
 <td dir="auto">الحضور</td>
-<td dir="auto">« Présence », « Imports de présences », « Congés »</td>
+<td dir="auto">« Congés ». La grille s&#39;ouvre par la section « Présence ». Les imports d&#39;archives s&#39;ouvrent par « Plus d&#39;actions » › « Imports d&#39;archives ».</td>
 </tr>
 <tr>
 <td dir="auto">« Paie »</td>
@@ -2224,12 +2224,11 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 </tbody></table>
 <hr>
 <h2 id="m-2-0-l-39-ecran-en-un-coup-d-39-il" dir="auto">2.0 L&#39;écran en un coup d&#39;œil</h2>
-<p dir="auto">La section « Présence » de la barre RH ouvre la grille de pointage. Sous cette barre restent les onglets « Congés » et « Imports de présences ». Vous y accédez aussi par la recherche globale (« Présence / pointage · الحضور », « Congés · العطل ») et par les raccourcis « Pointage » et « Congé » du tableau de bord RH. Votre administrateur peut avoir renommé, masqué ou réordonné ces onglets : les libellés ci-dessous sont ceux d&#39;origine.</p>
+<p dir="auto">La section « Présence » de la barre RH ouvre la grille de pointage. Sous cette barre reste l&#39;onglet « Congés ». La page des imports d&#39;archives s&#39;ouvre par « Plus d&#39;actions » › « Imports d&#39;archives ». Vous y accédez aussi par la recherche globale (« Présence / pointage · الحضور », « Congés · العطل ») et par les raccourcis « Pointage » et « Congé » du tableau de bord RH. Votre administrateur peut avoir renommé, masqué ou réordonné ces onglets : les libellés ci-dessous sont ceux d&#39;origine.</p>
 <h3 id="m-la-page-temps-amp-presence-onglet-presence-rh-presence" dir="auto">La page de pointage (<code>/rh/presence</code>)</h3>
 <p dir="auto">De haut en bas :</p>
 <ul>
-<li dir="auto"><strong>En-tête</strong> : à droite, deux boutons :<ul>
-<li dir="auto">« Importer pointeuse » : ouvre la page des imports d&#39;archives (fiches 2.9 à 2.20) ;</li>
+<li dir="auto"><strong>En-tête</strong> : à droite, le bouton « Nouveau congé » :<ul>
 <li dir="auto">« Nouveau congé » : ouvre la page des congés (fiche 2.21).</li>
 </ul>
 </li>
@@ -2304,7 +2303,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 </tbody></table>
 <p dir="auto">Un encadré d&#39;avertissement s&#39;affiche alors au-dessus de la grille. Pour modifier un mois figé, il faut demander la réouverture de la paie : décision D7 (Réouverture d&#39;une paie), prise par le SUPER_ADMIN (chapitre 3).</p>
 <p dir="auto"><strong>Week-end</strong> — Le vendredi et le samedi sont ombrés. Les dates « aujourd&#39;hui » suivent l&#39;heure d&#39;Algérie.</p>
-<h3 id="m-la-page-imports-de-presences-rh-presence-imports" dir="auto">La page « Imports de présences » (<code>/rh/presence/imports</code>)</h3>
+<h3 id="m-la-page-imports-de-presences-rh-presence-imports" dir="auto">La page des imports d&#39;archives (<code>/rh/presence/imports</code>)</h3>
 <ul>
 <li dir="auto">En-tête « Imports d&#39;archives de présence », avec à droite le lien « Modèle « une ligne par jour » » et le bouton « Déposer un fichier ».</li>
 <li dir="auto">Quatre onglets : « Lots (N) », « À valider (N) », « Correspondances de codes (N à confirmer) », « Politique de validation ».</li>
@@ -2592,7 +2591,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.7</strong> · durée estimée 4 min (avec la fiche 2.8) · Public : ADMIN_RH, GERANT, CHEF_CHANTIER</p>
 </blockquote>
 <p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Présence › « Plus d&#39;actions » › « Modèle Excel » (<code>/rh/presence</code>).</p>
-<p dir="auto" class="label"><strong>À quoi ça sert</strong> — Télécharger le classeur du chantier et du mois affichés. Pour importer un fichier de présences, utilisez « Importer pointeuse » (fiches 2.9 à 2.20).</p>
+<p dir="auto" class="label"><strong>À quoi ça sert</strong> — Télécharger le classeur du chantier et du mois affichés. Pour importer un fichier de présences, ouvrez « Plus d&#39;actions » › « Imports d&#39;archives » (fiches 2.9 à 2.20).</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
 <li dir="auto"><input disabled="" type="checkbox"> Un chantier et un mois sont choisis dans la grille.</li>
@@ -2634,7 +2633,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-9-telecharger-le-modele-d-39-archives-une-ligne-par-jour" dir="auto">2.9 Télécharger le modèle d&#39;archives « une ligne par jour »</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.9</strong> · durée estimée 5 min (avec la fiche 2.10) · Public : SUPER_ADMIN (ou rôle autorisé à importer)</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Imports de présences › lien « Modèle « une ligne par jour » » (<code>/rh/presence/imports</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › lien « Modèle « une ligne par jour » » (<code>/rh/presence/imports</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Préparer un fichier d&#39;archives au bon format quand les présences couvrent plusieurs chantiers ou plusieurs mois.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -2662,7 +2661,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-10-deposer-un-fichier-d-39-archives-de-presence" dir="auto">2.10 Déposer un fichier d&#39;archives de présence</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.9</strong> · durée estimée 5 min (avec la fiche 2.9) · Public : SUPER_ADMIN (ou rôle autorisé à importer)</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Imports de présences › bouton « Déposer un fichier » (<code>/rh/presence/imports</code>). Le bouton « Importer pointeuse » de la page Présence mène aussi ici.</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › bouton « Déposer un fichier » (<code>/rh/presence/imports</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Reprendre dans l&#39;application des présences tenues ailleurs (registre papier, ancien logiciel, fichier transmis), en conservant le fichier source et sa provenance. Le dépôt lance automatiquement l&#39;analyse ; rien n&#39;est encore écrit dans la grille.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -2706,7 +2705,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-11-lire-le-rapport-d-39-analyse-d-39-un-lot" dir="auto">2.11 Lire le rapport d&#39;analyse d&#39;un lot</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.11</strong> · durée estimée 5 min (avec la fiche 2.12) · Public : SUPER_ADMIN (ou rôle autorisé à consulter les imports)</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Imports de présences › onglet « Lots » › clic sur un lot (<code>/rh/presence/imports</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › onglet « Lots » › clic sur un lot (<code>/rh/presence/imports</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Savoir, avant tout import, quelles lignes du fichier sont acceptées, rejetées, en conflit ou déjà présentes, et pourquoi.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -2778,7 +2777,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-12-rapprocher-les-noms-non-reconnus" dir="auto">2.12 Rapprocher les noms non reconnus</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.11</strong> · durée estimée 5 min (avec la fiche 2.11) · Public : SUPER_ADMIN (ou rôle autorisé à importer)</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Imports de présences › détail du lot › bloc « Noms à rapprocher · مطابقة الأسماء » (<code>/rh/presence/imports</code>). Le bloc apparaît quand des lignes n&#39;ont pas pu être reliées à un employé.</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › détail du lot › bloc « Noms à rapprocher · مطابقة الأسماء » (<code>/rh/presence/imports</code>). Le bloc apparaît quand des lignes n&#39;ont pas pu être reliées à un employé.</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Indiquer à quel employé correspond un nom écrit autrement dans le fichier (orthographe, prénom inversé, nom en arabe…).</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -2800,7 +2799,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-13-demander-une-correspondance-pour-des-codes-inconnus-d11" dir="auto">2.13 Demander une correspondance pour des codes inconnus (D11)</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.13</strong> · durée estimée 5 min (avec la fiche 2.14) · Public : SUPER_ADMIN (ou rôle autorisé à importer)</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Imports de présences › détail du lot › « Codes inconnus : demander une correspondance » (<code>/rh/presence/imports</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › détail du lot › « Codes inconnus : demander une correspondance » (<code>/rh/presence/imports</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Un fichier d&#39;archives utilise parfois des codes qui n&#39;existent pas dans l&#39;application (par exemple « R » pour repos, « M » pour malade). Vous proposez la conversion vers un code de l&#39;application ; la conversion s&#39;applique après la décision D11 (Correspondance des codes d&#39;un import).</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -2831,7 +2830,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-14-confirmer-refuser-ou-revoquer-une-correspondance-de-codes" dir="auto">2.14 Confirmer, refuser ou révoquer une correspondance de codes</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.13</strong> · durée estimée 5 min (avec la fiche 2.13) · Public : détenteur du droit de décision D11</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Imports de présences › onglet « Correspondances de codes (N à confirmer) » (<code>/rh/presence/imports</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › onglet « Correspondances de codes (N à confirmer) » (<code>/rh/presence/imports</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Transformer une correspondance accordée « comme politique » en règle permanente pour les futurs imports, ou l&#39;arrêter.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -2856,7 +2855,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-15-trancher-les-conflits-d-39-un-lot-d5" dir="auto">2.15 Trancher les conflits d&#39;un lot (D5)</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.15</strong> · durée estimée 4 min · Public : SUPER_ADMIN</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Imports de présences › détail du lot › alerte de conflit › lien « ouvrir la décision » ; puis, si vous tranchez ligne par ligne, l&#39;outil de résolution dans le détail du lot (<code>/rh/presence/imports</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › détail du lot › alerte de conflit › lien « ouvrir la décision » ; puis, si vous tranchez ligne par ligne, l&#39;outil de résolution dans le détail du lot (<code>/rh/presence/imports</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Décider quoi faire quand le fichier contredit ce qui est déjà enregistré : autre code sur le même chantier, présence sur un autre chantier le même jour, ou congé approuvé. C&#39;est la décision D5 (Conflit d&#39;un import de présences), réservée au SUPER_ADMIN.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -2892,7 +2891,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-16-importer-les-presences-acceptees" dir="auto">2.16 Importer les présences acceptées</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.16</strong> · durée estimée 5 min (avec la fiche 2.17) · Public : SUPER_ADMIN (ou rôle autorisé à importer)</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Imports de présences › détail du lot › « Importer les présences acceptées » (<code>/rh/presence/imports</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › détail du lot › « Importer les présences acceptées » (<code>/rh/presence/imports</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Écrire dans la grille, comme propositions, les lignes acceptées du lot.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -2921,7 +2920,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-17-valider-les-presences-importees" dir="auto">2.17 Valider les présences importées</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.16</strong> · durée estimée 5 min (avec la fiche 2.16) · Public : valideur des imports (autre personne que l&#39;auteur du dépôt)</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Imports de présences › onglet « À valider » › lot › « Valider les présences importées » (<code>/rh/presence/imports</code>). La pastille bleue « N importée(s) » de la grille mène aussi à cet onglet.</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › onglet « À valider » › lot › « Valider les présences importées » (<code>/rh/presence/imports</code>). La pastille bleue « N importée(s) » de la grille mène aussi à cet onglet.</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Rendre définitives, pour la paie, les présences importées des archives. Cette validation se fait ici et non par le bouton « Valider » de la grille.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -2947,7 +2946,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-18-rejeter-un-lot-ou-annuler-un-import" dir="auto">2.18 Rejeter un lot ou annuler un import</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.18</strong> · durée estimée 4 min (avec la fiche 2.19) · Public : SUPER_ADMIN (ou rôle autorisé à annuler)</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Imports de présences › détail du lot › « Rejeter le lot » (avant import) ou « Annuler l&#39;import » (après import ou validation) (<code>/rh/presence/imports</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › détail du lot › « Rejeter le lot » (avant import) ou « Annuler l&#39;import » (après import ou validation) (<code>/rh/presence/imports</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Écarter un fichier faux ou incomplet avant import, ou retirer de la grille des présences importées par erreur.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -2982,7 +2981,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-19-joindre-une-piece-justificative-a-un-lot" dir="auto">2.19 Joindre une pièce justificative à un lot</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.18</strong> · durée estimée 4 min (avec la fiche 2.18) · Public : SUPER_ADMIN (ou rôle autorisé à importer)</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Imports de présences › détail du lot › « Joindre une pièce » (<code>/rh/presence/imports</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › détail du lot › « Joindre une pièce » (<code>/rh/presence/imports</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Conserver avec le lot la preuve de la source : photo ou scan du registre papier, courrier d&#39;envoi, etc.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -3002,7 +3001,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-20-definir-la-politique-de-validation-par-l-39-auteur-d12" dir="auto">2.20 Définir la politique de validation par l&#39;auteur (D12)</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.20</strong> · durée estimée 2 min · Public : SUPER_ADMIN</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Imports de présences › onglet « Politique de validation » (<code>/rh/presence/imports</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › onglet « Politique de validation » (<code>/rh/presence/imports</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Décider si la personne qui a déposé un lot peut aussi le valider. Par défaut, tant qu&#39;aucune décision n&#39;a été prise, l&#39;auteur ne peut pas valider son propre lot (séparation des tâches).</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -8569,7 +8568,7 @@ Le demandeur reçoit la notification « Décision prise : {type} ».</li>
 <p dir="auto"><strong>Qui</strong> — Une personne dépose et importe le lot ; <strong>une autre personne</strong> le valide (séparation des tâches, sauf décision D12 contraire). Les droits d&#39;import et de validation sont distincts et accordés dans la matrice.</p>
 <p dir="auto"><strong>À faire</strong></p>
 <ul>
-<li dir="auto"><input disabled="" type="checkbox"> Temps &amp; présence › Imports de présences › « Déposer un fichier » : choisir le format, le mois, le chantier, la provenance, puis « Déposer et analyser ».</li>
+<li dir="auto"><input disabled="" type="checkbox"> Présence › « Plus d&#39;actions » › « Imports d&#39;archives » › « Déposer un fichier » : choisir le format, le mois, le chantier, la provenance, puis « Déposer et analyser ».</li>
 <li dir="auto"><input disabled="" type="checkbox"> Lire le rapport du lot : lignes rejetées, en conflit, identiques. Rapprocher les noms inconnus.</li>
 <li dir="auto"><input disabled="" type="checkbox"> Codes inconnus : demander une correspondance (décision D11). Conflits avec des présences déjà saisies : décision D5 (SUPER_ADMIN uniquement).</li>
 <li dir="auto"><input disabled="" type="checkbox"> « Importer les présences acceptées » : le lot passe « Importé, à valider ».</li>

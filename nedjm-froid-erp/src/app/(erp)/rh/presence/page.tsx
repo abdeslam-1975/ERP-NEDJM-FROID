@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarPlus, Upload } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 import { AttendanceManager } from "@/components/rh/attendance-manager";
 import { RhPage, RhPageHeader } from "@/components/rh/rh-ui";
 import { listAttendanceRoster } from "@/lib/actions/hr-ops";
@@ -35,13 +35,6 @@ export default async function PresencePage({
         <RhPageHeader
           actions={
             <>
-              <Link
-                href="/rh/presence/imports"
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-border/80 bg-surface px-4 text-sm font-medium text-foreground/75 transition hover:border-brand/35 hover:text-brand"
-              >
-                <Upload className="h-4 w-4" aria-hidden />
-                Importer pointeuse
-              </Link>
               <Link
                 href="/rh/conges"
                 className="ui-btn ui-btn-primary inline-flex h-10 items-center gap-2 px-4 text-sm font-medium transition hover:-translate-y-px"
