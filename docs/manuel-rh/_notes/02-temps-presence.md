@@ -17,7 +17,7 @@ Section « temps » du module RH (registre d'interface `src/lib/ui/registry.ts`)
 |---|---|
 | Présence (bouton de section, sans onglet « Présence ») | `/rh/presence` |
 | Imports d'archives (menu « Plus d'actions », sans onglet visible) | `/rh/presence/imports` |
-| Congés | `/rh/conges` |
+| Congés (recherche globale et raccourci « Congé », sans onglet visible) | `/rh/conges` |
 
 Autres écrans utilisés dans ce périmètre :
 
@@ -66,10 +66,7 @@ fuseau Africa/Algiers.
 
 ### 1.1 Page « Temps & présence » — `/rh/presence`
 
-- **En-tête** : sans sur-titre ni titre. Le bouton « Nouveau congé » reste à droite.
-- **Boutons d'en-tête** :
-  - « Nouveau congé » (bouton principal) : lien vers `/rh/conges`.
-  - La page des imports d'archives s'ouvre par « Plus d'actions » › « Imports d'archives ».
+- **En-tête** : aucun. La page des imports d'archives s'ouvre par « Plus d'actions » › « Imports d'archives ».
 - **Indicateurs (KPI)**, 4 cartes : « Présents », « Absents », « En congé », « En mission ».
   - Elles portent sur le **dernier jour pointé des 31 derniers jours** (au plus 1000 présences lues).
   - Une ligne sous les cartes indique « Dernier jour pointé : {jour} », ou « Aucun pointage enregistré ces 30 derniers jours ».
@@ -624,7 +621,7 @@ fuseau Africa/Algiers.
 ### 4.1 Saisir une demande de congé
 
 - **Titre** : « Nouvelle demande de congé · طلب عطلة جديد ».
-- **Où** : RH → Congés → onglet « Demandes ». Aussi via le bouton « Nouveau congé » de la page Présence.
+- **Où** : tableau de bord RH → raccourci « Congé », ou recherche globale « Congés · العطل » → onglet « Demandes ».
 - **Prérequis** :
   - utilisateur connecté (formulaire affiché pour tous) ;
   - la base exige le droit de modification « Présence » ou un droit d'écriture des valeurs de salaire (⚠ à vérifier selon les rôles).

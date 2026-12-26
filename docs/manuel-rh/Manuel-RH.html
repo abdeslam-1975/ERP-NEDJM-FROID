@@ -416,7 +416,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 <tr>
 <td dir="auto">« Présence »</td>
 <td dir="auto">الحضور</td>
-<td dir="auto">« Congés ». La grille s&#39;ouvre par la section « Présence ». Les imports d&#39;archives s&#39;ouvrent par « Plus d&#39;actions » › « Imports d&#39;archives ».</td>
+<td dir="auto">La grille s&#39;ouvre par la section « Présence ». Les congés s&#39;ouvrent par la recherche globale ou le raccourci « Congé ». Les imports d&#39;archives s&#39;ouvrent par « Plus d&#39;actions » › « Imports d&#39;archives ».</td>
 </tr>
 <tr>
 <td dir="auto">« Paie »</td>
@@ -2224,14 +2224,10 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 </tbody></table>
 <hr>
 <h2 id="m-2-0-l-39-ecran-en-un-coup-d-39-il" dir="auto">2.0 L&#39;écran en un coup d&#39;œil</h2>
-<p dir="auto">La section « Présence » de la barre RH ouvre la grille de pointage. Sous cette barre reste l&#39;onglet « Congés ». La page des imports d&#39;archives s&#39;ouvre par « Plus d&#39;actions » › « Imports d&#39;archives ». Vous y accédez aussi par la recherche globale (« Présence / pointage · الحضور », « Congés · العطل ») et par les raccourcis « Pointage » et « Congé » du tableau de bord RH. Votre administrateur peut avoir renommé, masqué ou réordonné ces onglets : les libellés ci-dessous sont ceux d&#39;origine.</p>
+<p dir="auto">La section « Présence » de la barre RH ouvre la grille de pointage. On y accède aussi par la recherche globale (« Présence / pointage · الحضور ») et par le raccourci « Pointage » du tableau de bord RH. La page des congés s&#39;ouvre par la recherche globale (« Congés · العطل ») ou par le raccourci « Congé » du tableau de bord RH. La page des imports d&#39;archives s&#39;ouvre par « Plus d&#39;actions » › « Imports d&#39;archives ». Votre administrateur peut avoir renommé, masqué ou réordonné ces onglets : les libellés ci-dessous sont ceux d&#39;origine.</p>
 <h3 id="m-la-page-temps-amp-presence-onglet-presence-rh-presence" dir="auto">La page de pointage (<code>/rh/presence</code>)</h3>
 <p dir="auto">De haut en bas :</p>
 <ul>
-<li dir="auto"><strong>En-tête</strong> : à droite, le bouton « Nouveau congé » :<ul>
-<li dir="auto">« Nouveau congé » : ouvre la page des congés (fiche 2.21).</li>
-</ul>
-</li>
 <li dir="auto"><strong>Quatre indicateurs</strong> : « Présents », « Absents », « En congé », « En mission ». Ils portent sur le dernier jour pointé des 30 derniers jours, rappelé sous les cartes (« Dernier jour pointé : … »). S&#39;il n&#39;y a rien : « Aucun pointage enregistré ces 30 derniers jours ».</li>
 <li dir="auto"><strong>Barre d&#39;outils de la grille</strong>, de gauche à droite :<ol>
 <li dir="auto">le bouton « Par employé » ; la grille du chantier reste l&#39;affichage par défaut, et un second clic sur « Par employé » y revient ;</li>
@@ -2348,7 +2344,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 </tbody></table>
 <p dir="auto">Vous pouvez joindre une pièce justificative à tout lot qui n&#39;est ni rejeté ni annulé.</p>
 <p dir="auto"><strong>Droits</strong> — Consulter, déposer et importer, annuler, et valider sont des droits distincts. Valider des présences importées est un droit à part (« Validation des présences importées »), séparé du droit d&#39;importer. Par défaut, seul le SUPER_ADMIN possède ces droits ; votre administrateur peut les attribuer à d&#39;autres rôles (chapitre 6).</p>
-<h3 id="m-la-page-conges-amp-absences-onglet-conges-rh-conges" dir="auto">La page « Congés &amp; absences » (onglet « Congés », <code>/rh/conges</code>)</h3>
+<h3 id="m-la-page-conges-amp-absences-onglet-conges-rh-conges" dir="auto">La page « Congés &amp; absences » (<code>/rh/conges</code>)</h3>
 <ul>
 <li dir="auto">Un encadré rappelle : une demande approuvée génère un titre de congé numéroté et propose les jours (CA, CRP, CM, CSS, AOP) sur la feuille de présence ; le solde annuel = jours acquis (taux mensuel × mois travaillés) + ajustements − congés annuels approuvés.</li>
 <li dir="auto">Trois onglets : « Demandes · الطلبات », « Soldes · الأرصدة », « Ajustements / reprise de solde · التعديلات ».</li>
@@ -3024,7 +3020,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-21-saisir-une-demande-de-conge" dir="auto">2.21 Saisir une demande de congé</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.21</strong> · durée estimée 3 min · Public : ADMIN_RH, GERANT, utilisateurs autorisés</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Congés › onglet « Demandes · الطلبات » › formulaire « Nouvelle demande de congé · طلب عطلة جديد » (<code>/rh/conges</code>). Aussi par le bouton « Nouveau congé » de la page Présence.</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Tableau de bord RH › raccourci « Congé », ou recherche globale « Congés · العطل », puis onglet « Demandes · الطلبات » › formulaire « Nouvelle demande de congé · طلب عطلة جديد » (<code>/rh/conges</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Enregistrer une demande de congé ou d&#39;absence autorisée. Une fois approuvée (fiche 2.22), elle produit un titre de congé et propose les jours dans la grille de présence.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -3062,7 +3058,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-22-approuver-refuser-ou-annuler-une-demande-de-conge" dir="auto">2.22 Approuver, refuser ou annuler une demande de congé</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.22</strong> · durée estimée 5 min (avec la fiche 2.23) · Public : SUPER_ADMIN, ADMIN_RH, GERANT</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Congés › onglet « Demandes · الطلبات » › tableau des demandes › boutons de ligne (<code>/rh/conges</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Tableau de bord RH › raccourci « Congé » › onglet « Demandes · الطلبات » › tableau des demandes › boutons de ligne (<code>/rh/conges</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Décider des demandes de congé. L&#39;approbation crée le titre de congé et propose les jours dans la grille de présence.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -3100,7 +3096,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-23-imprimer-le-titre-de-conge-depuis-la-liste-des-demandes" dir="auto">2.23 Imprimer le titre de congé depuis la liste des demandes</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.22</strong> · durée estimée 5 min (avec la fiche 2.22) · Public : SUPER_ADMIN, ADMIN_RH, GERANT</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Congés › onglet « Demandes » › ligne d&#39;un congé approuvé › « Titre de congé » (<code>/rh/conges</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Tableau de bord RH › raccourci « Congé » › onglet « Demandes » › ligne d&#39;un congé approuvé › « Titre de congé » (<code>/rh/conges</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Ouvrir et imprimer le titre de congé remis à l&#39;employé, sans quitter la liste des demandes.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -3128,7 +3124,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-24-consulter-les-soldes-de-conge-annuel" dir="auto">2.24 Consulter les soldes de congé annuel</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.24</strong> · durée estimée 4 min (avec la fiche 2.25) · Public : ADMIN_RH, GERANT</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Congés › onglet « Soldes · الأرصدة » (<code>/rh/conges</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Tableau de bord RH › raccourci « Congé » › onglet « Soldes · الأرصدة » (<code>/rh/conges</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Connaître, pour chaque employé, les jours de congé annuel acquis, pris, en attente et restants.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -3159,7 +3155,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-25-ajuster-un-solde-de-conge-reprise-de-solde" dir="auto">2.25 Ajuster un solde de congé (reprise de solde)</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.24</strong> · durée estimée 4 min (avec la fiche 2.24) · Public : SUPER_ADMIN, ADMIN_RH, GERANT</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Congés › onglet « Ajustements / reprise de solde · التعديلات » (<code>/rh/conges</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Tableau de bord RH › raccourci « Congé » › onglet « Ajustements / reprise de solde · التعديلات » (<code>/rh/conges</code>).</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Corriger un solde : reprendre le reliquat d&#39;avant l&#39;application, enregistrer des jours accordés ou retirés.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -8530,7 +8526,7 @@ Le demandeur reçoit la notification « Décision prise : {type} ».</li>
 <p dir="auto"><strong>Qui</strong> — ADMIN_RH pour la saisie ; approbation des congés : SUPER_ADMIN, ADMIN_RH, GERANT.</p>
 <p dir="auto"><strong>À faire</strong></p>
 <ul>
-<li dir="auto"><input disabled="" type="checkbox"> Saisir chaque demande de congé (Temps &amp; présence › Congés › « Nouvelle demande de congé ») avec sa nature : CA, CRP, CM, CSS ou AOP.</li>
+<li dir="auto"><input disabled="" type="checkbox"> Saisir chaque demande de congé (tableau de bord RH › raccourci « Congé » › « Nouvelle demande de congé ») avec sa nature : CA, CRP, CM, CSS ou AOP.</li>
 <li dir="auto"><input disabled="" type="checkbox"> Approuver ou refuser les demandes « En attente ». L&#39;approbation crée un <strong>titre de congé numéroté</strong> et propose les jours dans la grille de présence.</li>
 <li dir="auto"><input disabled="" type="checkbox"> Établir les ordres de mission (Documents › Registre › « Ordres de mission » › « Nouvel ordre de mission »). À l&#39;enregistrement, les jours du départ au retour sont proposés en « MS » dans le pointage.</li>
 <li dir="auto"><input disabled="" type="checkbox"> Imprimer les titres de congé et les ordres de mission à remettre aux salariés.</li>

@@ -62,7 +62,7 @@
 **Qui** — ADMIN_RH pour la saisie ; approbation des congés : SUPER_ADMIN, ADMIN_RH, GERANT.
 
 **À faire**
-- [ ] Saisir chaque demande de congé (Temps & présence › Congés › « Nouvelle demande de congé ») avec sa nature : CA, CRP, CM, CSS ou AOP.
+- [ ] Saisir chaque demande de congé (tableau de bord RH › raccourci « Congé » › « Nouvelle demande de congé ») avec sa nature : CA, CRP, CM, CSS ou AOP.
 - [ ] Approuver ou refuser les demandes « En attente ». L'approbation crée un **titre de congé numéroté** et propose les jours dans la grille de présence.
 - [ ] Établir les ordres de mission (Documents › Registre › « Ordres de mission » › « Nouvel ordre de mission »). À l'enregistrement, les jours du départ au retour sont proposés en « MS » dans le pointage.
 - [ ] Imprimer les titres de congé et les ordres de mission à remettre aux salariés.
