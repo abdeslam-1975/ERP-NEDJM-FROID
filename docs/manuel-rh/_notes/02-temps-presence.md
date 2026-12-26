@@ -90,7 +90,7 @@ fuseau Africa/Algiers.
      - mode Par employé : champ de recherche « Matricule ou nom de l'employé ».
   4. Pastilles d'état (voir § 2.1).
   5. « **Importer** » : import rapide d'un classeur Excel dans la grille (voir § 2.8).
-  6. Pastille de couleurs « **Légende des codes** » (popover).
+  6. Bouton « **Légende des codes** » : ouvre une fenêtre avec les codes actifs, regroupés par couleur, et leur signification. La liste n'est plus affichée sous la grille, sauf à l'impression.
   7. « … » « **Plus d'actions** » :
      - « Modèle Excel » ;
      - « Imprimer / archiver le mois » ;
@@ -283,7 +283,7 @@ fuseau Africa/Algiers.
 
 ### 2.5 Afficher la légende des codes
 
-- **Où** : barre d'outils → pastille de couleurs « Légende des codes ».
+- **Où** : barre d'outils → bouton « Légende des codes », qui ouvre une fenêtre.
 - **Résultat** :
   - liste des codes actifs, avec leur couleur et leur libellé ;
   - ligne « Proposé par ordre de mission » (style italique gris).

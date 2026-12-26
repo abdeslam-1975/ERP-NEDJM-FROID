@@ -56,7 +56,7 @@ De haut en bas :
   3. la liste « Chantier » (mode Par chantier) ou le champ « Matricule ou nom de l'employé » (mode Par employé) ;
   4. les pastilles d'état (voir plus bas) ;
   5. le bouton « Importer » (classeur Excel rapide, fiche 2.7) ;
-  6. la pastille de couleurs « Légende des codes » ;
+  6. le bouton « Légende des codes », qui ouvre une fenêtre avec les codes et leur signification ;
   7. le menu « … » « Plus d'actions » : « Modèle Excel », « Imprimer / archiver le mois », interrupteur « Totaux par code », liens « Fiche employé », « Imports d'archives », « Paramètres » ;
   8. le bouton principal « Valider ». Un point orange sur ce bouton signale des modifications non encore validées.
 - **La grille** : une ligne par employé, une colonne par jour, puis les totaux. La colonne NOM reste visible quand vous faites défiler vers la droite. Une ligne « Total » termine le tableau.
@@ -153,7 +153,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
    - une ligne par employé ayant un contrat sur ce chantier pendant au moins un jour du mois, contrats terminés compris ;
    - en-tête de chaque jour : numéro et jour abrégé (Dim, Lun, Mar, Mer, Jeu, Ven, Sam) ; le week-end est ombré et le jour courant mis en évidence ;
    - passez la souris sur une case pour lire « CODE · libellé » et son origine (voir 2.0).
-5. Cliquez sur la pastille « Légende des codes » pour afficher la liste des codes actifs avec leur couleur et leur libellé. La dernière ligne montre le style « Proposé par ordre de mission » (italique gris).
+5. Cliquez sur « Légende des codes ». La fenêtre affiche les codes actifs, regroupés par couleur, avec leur libellé. La dernière ligne montre le style « Proposé par ordre de mission » (italique gris).
 6. Contrôlez les totaux en bout de ligne :
    - « Totaux par code » : nombre de jours de chaque code pour l'employé ;
    - « NJ » : nombre de jours du mois ;
@@ -1065,7 +1065,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.28** · durée estimée 6 min · Public : tous
 
-**Où la trouver** — Liste des codes : pastille « Légende des codes » de la grille (`/rh/presence`) ; coefficients : Ressources Humaines › Paramètres › « Listes et codes » › « Légendes de présence » (`/rh/parametres`).
+**Où la trouver** — Liste des codes : bouton « Légende des codes » de la grille (`/rh/presence`) ; coefficients : Ressources Humaines › Paramètres › « Listes et codes » › « Légendes de présence » (`/rh/parametres`).
 
 **À quoi ça sert** — Chaque code pointé décide de ce que l'employé touchera. Cette fiche explique les trois compteurs que la paie calcule à partir de la grille, avec des exemples.
 
