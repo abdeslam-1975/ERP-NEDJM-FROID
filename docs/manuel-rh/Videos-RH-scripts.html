@@ -98,7 +98,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 <li class="d2"><a href="#v-v2-3-saisir-des-codes-clavier-et-carte-du-mois">V2.3 — Saisir des codes : clavier et carte du mois</a></li>
 <li class="d2"><a href="#v-v2-5-valider-le-pointage-du-mois">V2.5 — Valider le pointage du mois</a></li>
 <li class="d2"><a href="#v-v2-6-poste-occupe-commentaire-et-heures-supplementaires">V2.6 — Poste occupé, commentaire et heures supplémentaires</a></li>
-<li class="d2"><a href="#v-v2-7-importer-un-classeur-excel-dans-la-grille-et-imprimer">V2.7 — Importer un classeur Excel dans la grille et imprimer</a></li>
+<li class="d2"><a href="#v-v2-7-importer-un-classeur-excel-dans-la-grille-et-imprimer">V2.7 — Télécharger le modèle Excel du mois et imprimer</a></li>
 <li class="d2"><a href="#v-v2-9-preparer-et-deposer-un-fichier-d-39-archives">V2.9 — Préparer et déposer un fichier d&#39;archives</a></li>
 <li class="d2"><a href="#v-v2-11-lire-le-rapport-d-39-un-lot-et-rapprocher-les-noms">V2.11 — Lire le rapport d&#39;un lot et rapprocher les noms</a></li>
 <li class="d2"><a href="#v-v2-13-codes-inconnus-correspondance-d11">V2.13 — Codes inconnus : correspondance D11</a></li>
@@ -3390,7 +3390,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 </tr>
 <tr>
 <td dir="auto">V2.7</td>
-<td dir="auto">Importer un classeur Excel dans la grille et imprimer</td>
+<td dir="auto">Télécharger le modèle Excel du mois et imprimer</td>
 <td dir="auto">2.7, 2.8</td>
 <td dir="auto">4 min</td>
 </tr>
@@ -3926,11 +3926,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 <li dir="auto"><strong>Erreurs à montrer (optionnel)</strong> : compte CHEF_CHANTIER : la colonne POSTE OCCUPE n&#39;est pas modifiable.</li>
 </ul>
 <hr>
-<h2 id="v-v2-7-importer-un-classeur-excel-dans-la-grille-et-imprimer" dir="auto">V2.7 — Importer un classeur Excel dans la grille et imprimer</h2>
+<h2 id="v-v2-7-importer-un-classeur-excel-dans-la-grille-et-imprimer" dir="auto">V2.7 — Télécharger le modèle Excel du mois et imprimer</h2>
 <ul>
 <li dir="auto"><strong>Durée cible</strong> : 4 min · <strong>Public</strong> : ADMIN_RH, GERANT, CHEF_CHANTIER · <strong>Fiches du manuel</strong> : 2.7 et 2.8</li>
-<li dir="auto"><strong>Objectif</strong> : à la fin, le spectateur sait télécharger le modèle, l&#39;importer dans la grille, contrôler, valider et imprimer le mois.</li>
-<li dir="auto"><strong>À préparer avant l&#39;enregistrement</strong> : compte CHEF_CHANTIER ; « Chantier Démo HMD » ; un classeur rempli à partir du modèle avec une erreur volontaire (matricule 9999).</li>
+<li dir="auto"><strong>Objectif</strong> : à la fin, le spectateur sait télécharger le modèle du mois et imprimer la grille.</li>
+<li dir="auto"><strong>À préparer avant l&#39;enregistrement</strong> : compte CHEF_CHANTIER ; « Chantier Démo HMD ».</li>
 </ul>
 <table>
 <thead>
@@ -3944,7 +3944,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 <tbody><tr>
 <td dir="auto">1</td>
 <td dir="auto">Grille du chantier, ouverture de « Plus d&#39;actions »</td>
-<td dir="auto">إذا كان رئيس الورشة يملك جدولًا على إكسل، يمكن استيراده مباشرة في جدول الحضور. نبدأ بتحميل النموذج من « Plus d&#39;actions ».</td>
+<td dir="auto">لتحميل جدول الشهر نفتح « Plus d&#39;actions ». لاستيراد ملف حضور نستخدم « Importer pointeuse ».</td>
 <td dir="auto">0:00–0:20</td>
 </tr>
 <tr>
@@ -3955,63 +3955,31 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 </tr>
 <tr>
 <td dir="auto">3</td>
-<td dir="auto">Remplissage de quelques jours dans Excel ; une case laissée vide</td>
-<td dir="auto">نملأ الأيام بالرموز. الخانة الفارغة لا تغير شيئًا في الجدول.</td>
+<td dir="auto">« Plus d&#39;actions » › interrupteur « Totaux par code » désactivé</td>
+<td dir="auto">قبل الطباعة، يمكن إخفاء أعمدة المجاميع.</td>
 <td dir="auto">0:50–1:10</td>
 </tr>
 <tr>
 <td dir="auto">4</td>
-<td dir="auto">Retour à l&#39;application, clic sur « Importer », choix du fichier</td>
-<td dir="auto">نعود إلى التطبيق ونضغط « Importer » ثم نختار الملف.</td>
-<td dir="auto">1:10–1:25</td>
+<td dir="auto">Clic sur « Imprimer / archiver le mois » ; fenêtre d&#39;impression avec l&#39;en-tête « Pointage · Mois Année · Chantier »</td>
+<td dir="auto">نضغط « Imprimer / archiver le mois ». تفتح نافذة الطباعة مع عنوان الورشة والشهر.</td>
+<td dir="auto">1:10–1:40</td>
 </tr>
 <tr>
 <td dir="auto">5</td>
-<td dir="auto">Message « Import : N employé(s), N jour(s)… Vérifiez puis validez. » et « 1 anomalie(s) : Ligne N : matricule 9999 absent de ce chantier pour ce mois. »</td>
-<td dir="auto">تظهر رسالة بعدد العمال والأيام المستوردة، وقائمة الأخطاء إن وجدت. هنا رقم تسجيل غير موجود في هذه الورشة، فتم تجاهل سطره.</td>
-<td dir="auto">1:25–1:55</td>
+<td dir="auto">Choix de l&#39;enregistrement en PDF dans la fenêtre du navigateur</td>
+<td dir="auto">للأرشفة نختار الحفظ بصيغة PDF في نافذة المتصفح، ثم نحفظ الملف في مكانه.</td>
+<td dir="auto">1:40–2:10</td>
 </tr>
 <tr>
 <td dir="auto">6</td>
-<td dir="auto">Contrôle visuel des cases remplies (point orange sur « Valider »)</td>
-<td dir="auto">الأيام المستوردة أصبحت إدخالات يدوية غير معتمدة. نراجعها جيدًا.</td>
-<td dir="auto">1:55–2:15</td>
-</tr>
-<tr>
-<td dir="auto">7</td>
-<td dir="auto">Clic sur « Valider » ; messages</td>
-<td dir="auto">لا شيء يُحفظ قبل الضغط على « Valider ».</td>
-<td dir="auto">2:15–2:30</td>
-</tr>
-<tr>
-<td dir="auto">8</td>
-<td dir="auto">« Plus d&#39;actions » › interrupteur « Totaux par code » désactivé</td>
-<td dir="auto">قبل الطباعة، يمكن إخفاء أعمدة المجاميع.</td>
-<td dir="auto">2:30–2:45</td>
-</tr>
-<tr>
-<td dir="auto">9</td>
-<td dir="auto">Clic sur « Imprimer / archiver le mois » ; fenêtre d&#39;impression avec l&#39;en-tête « Pointage · Mois Année · Chantier »</td>
-<td dir="auto">نضغط « Imprimer / archiver le mois ». تفتح نافذة الطباعة مع عنوان الورشة والشهر.</td>
-<td dir="auto">2:45–3:10</td>
-</tr>
-<tr>
-<td dir="auto">10</td>
-<td dir="auto">Choix de l&#39;enregistrement en PDF dans la fenêtre du navigateur</td>
-<td dir="auto">للأرشفة نختار الحفظ بصيغة PDF في نافذة المتصفح، ثم نحفظ الملف في مكانه.</td>
-<td dir="auto">3:10–3:35</td>
-</tr>
-<tr>
-<td dir="auto">11</td>
 <td dir="auto">Incrustation du titre de la vidéo suivante</td>
 <td dir="auto">في الفيديو التالي سنتعرف على استيراد أرشيف الحضور مع التتبع الكامل.</td>
-<td dir="auto">3:35–4:00</td>
+<td dir="auto">2:10–2:30</td>
 </tr>
 </tbody></table>
 <ul>
-<li dir="auto"><strong>Texte à l&#39;écran (incrustations)</strong> : « Case vide = jour inchangé » · « Importer ≠ enregistrer : cliquez Valider ».</li>
-<li dir="auto"><strong>Résultat montré</strong> : grille remplie depuis Excel puis validée ; aperçu d&#39;impression.</li>
-<li dir="auto"><strong>Erreurs à montrer (optionnel)</strong> : « Ligne N, jour D : code « X » inconnu. ».</li>
+<li dir="auto"><strong>Résultat montré</strong> : classeur du mois téléchargé ; aperçu d&#39;impression.</li>
 </ul>
 <hr>
 <h2 id="v-v2-9-preparer-et-deposer-un-fichier-d-39-archives" dir="auto">V2.9 — Préparer et déposer un fichier d&#39;archives</h2>

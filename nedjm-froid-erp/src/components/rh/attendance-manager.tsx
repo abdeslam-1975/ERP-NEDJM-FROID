@@ -15,7 +15,6 @@ import Link from "next/link";
 import { listAttendanceRoster, saveAttendanceMonth, type AttendanceCell, type AttendanceLine } from "@/lib/actions/hr-ops";
 import { useScreenFilter } from "@/components/rh/screen-filter-bar";
 import type { FilterRow } from "@/lib/hr/screen-filter";
-import { parseAttendanceImport } from "@/lib/actions/hr-attendance-import";
 import { attendanceFrozenMessage, type PayrollRunStatus } from "@/lib/hr/payroll-run-status";
 import { payrollSignalNotice } from "@/lib/decisions/catalog";
 import {
@@ -249,7 +248,6 @@ const ICONS = {
   left: "M15 18l-6-6 6-6",
   right: "M9 18l6-6-6-6",
   calendar: "M8 3v3m8-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z",
-  upload: "M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
   download: "M12 4v12m0 0-4-4m4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
   print: "M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z",
   more: "M5 12h.01M12 12h.01M19 12h.01",
@@ -1040,57 +1038,6 @@ export function AttendanceManager({
     });
   }
 
-  function importExcel(file: File) {
-    const fd = new FormData();
-    fd.set("file", file);
-    fd.set("site_id", siteId);
-    fd.set("year", String(year));
-    fd.set("month", String(month));
-    setError(null);
-    start(async () => {
-      const r = await parseAttendanceImport(fd);
-      if (!r.ok) {
-        setError(r.error);
-        return;
-      }
-      const { cells: imported, hours, errors, rows } = r.data;
-      let applied = 0;
-      if (imported.length && canEditDays) {
-        setCells((prev) =>
-          imported.reduce(
-            (acc, c) =>
-              paintAttendanceCells(acc, {
-                employeeId: c.employee_id,
-                siteId,
-                dates: [c.work_date],
-                code: c.legend_code,
-              }),
-            prev,
-          ),
-        );
-        setDrafts((prev) => {
-          const copy = { ...prev };
-          for (const c of imported) copy[`${c.employee_id}|${c.work_date}`] = c.legend_code;
-          return copy;
-        });
-        setDirty(true);
-        applied = imported.length;
-      }
-      let hoursApplied = 0;
-      for (const [employeeId, values] of Object.entries(hours)) {
-        for (const [code, value] of Object.entries(values)) {
-          if (!editableValues.has(code)) continue;
-          editRowValue(employeeId, code, value);
-          hoursApplied += 1;
-        }
-      }
-      setInfo(
-        `Import : ${rows} employé(s), ${applied} jour(s)${hoursApplied ? `, ${hoursApplied} valeur(s) d'heures` : ""}. Vérifiez puis validez.`,
-      );
-      if (errors.length) setError(`${errors.length} anomalie(s) : ${errors.join(" · ")}`);
-    });
-  }
-
   function goToMonth(y: number, m: number) {
     if ((y === year && m === month) || !confirmDiscard()) return false;
     setYear(y);
@@ -1229,7 +1176,6 @@ export function AttendanceManager({
     ? people.find((p) => p.id === monthCard.employeeId)
     : null;
   const readOnly = Boolean(access) && !canEditDays && editableValues.size === 0;
-  const importDisabled = pending || !siteId || Boolean(frozenMessage) || (!canEditDays && editableValues.size === 0);
   const saveDisabled =
     pending ||
     !siteId ||
@@ -1987,24 +1933,6 @@ export function AttendanceManager({
               Tout est validé
             </StatusChip>
           ) : null}
-
-          <label
-            className={`${GHOST_BTN} cursor-pointer ${importDisabled ? "pointer-events-none opacity-50" : ""}`}
-            title="Classeur Excel : Matricule + jours 1..31 (+ HS50 / HS75 / HS100)"
-          >
-            <Icon d={ICONS.upload} />
-            Importer
-            <input
-              type="file"
-              accept=".xlsx"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (file) importExcel(file);
-              }}
-            />
-          </label>
 
           <button
             type="button"
