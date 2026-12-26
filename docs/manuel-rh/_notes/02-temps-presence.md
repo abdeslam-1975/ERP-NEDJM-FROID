@@ -89,14 +89,13 @@ fuseau Africa/Algiers.
      - mode Par chantier : liste « Chantier » (tous les chantiers visibles) ;
      - mode Par employé : champ de recherche « Matricule ou nom de l'employé ».
   4. Pastilles d'état (voir § 2.1).
-  5. « **Importer** » : import rapide d'un classeur Excel dans la grille (voir § 2.8).
-  6. Bouton « **Légende des codes** » : ouvre une fenêtre avec les codes actifs, regroupés par couleur, et leur signification. La liste n'est plus affichée sous la grille, sauf à l'impression.
-  7. « … » « **Plus d'actions** » :
+  5. Bouton « **Légende des codes** » : ouvre une fenêtre avec les codes actifs, regroupés par couleur, et leur signification. La liste n'est plus affichée sous la grille, sauf à l'impression.
+  6. « … » « **Plus d'actions** » :
      - « Modèle Excel » ;
      - « Imprimer / archiver le mois » ;
      - interrupteur « Totaux par code » ;
      - liens « Fiche employé » (`/rh/employes`), « Imports d'archives » (`/rh/presence/imports`), « Paramètres » (`/rh/parametres`).
-  8. Bouton principal « **Valider** » (infobulle « Valider les valeurs renseignées ») ; un point orange signale des modifications non validées.
+  7. Bouton principal « **Valider** » (infobulle « Valider les valeurs renseignées ») ; un point orange signale des modifications non validées.
 - **Grille** :
   - Une ligne par employé (contrat couvrant au moins un jour du mois sur le chantier).
   - Colonnes configurables (voir § 1.4) : N°, MAT, NOM (figée à gauche), PRÉNOM, POSTE OCCUPE, AFFECTATION, Début contrat, colonnes de saisie, jours 1…28/31, totaux par code, NJ, Coef.
@@ -340,42 +339,18 @@ fuseau Africa/Algiers.
 - **Règles** :
   - les valeurs sont enregistrées par employé × chantier × mois, en fusion clé par clé (seules les colonnes modifiables sont écrites) ;
   - **HS50 / HS75 / HS100** sont lues par la paie (heures supplémentaires aux taux légaux HS_TAUX_*).
-- ⚠ À vérifier : bornes de saisie des HS dans la grille (l'import rapide les limite à 0–300 h).
+- ⚠ À vérifier : bornes de saisie des HS dans la grille.
 
-### 2.8 Import rapide Excel dans la grille (« Importer ») et modèle
+### 2.8 Modèle Excel du mois
 
-- **Où** :
-  - modèle : barre d'outils → « Plus d'actions » → « **Modèle Excel** » ;
-  - import : bouton « **Importer** » (infobulle « Classeur Excel : Matricule + jours 1..31 (+ HS50 / HS75 / HS100) »).
-- **À quoi ça sert** : pré-remplir la grille du mois affiché à partir d'un classeur (pointeuse, tableau du chef de chantier).
-- **Prérequis** : un chantier choisi, mois non figé, droit de modification. Bouton désactivé sinon.
+- **Où** : barre d'outils → « Plus d'actions » → « **Modèle Excel** ».
+- **À quoi ça sert** : télécharger le classeur du chantier et du mois affichés. L'import d'un fichier passe par « Importer pointeuse ».
+- **Prérequis** : un chantier choisi.
 - **Modèle** (`/api/rh/presence/modele`, fichier `pointage_AAAA_MM.xlsx`) :
   - feuille « Pointage » : ligne 1 « POINTAGE MM/AAAA » + chantier ; en-têtes Matricule, Nom, Prénom, 1…N, HS50, HS75, HS100 ; codes déjà pointés pré-remplis ;
   - feuille « Codes » : codes et libellés + ligne HS.
-- **Étapes** :
-  1. Remplir le classeur.
-  2. « Importer » → choisir le fichier.
-  3. Contrôler les cases remplies.
-  4. Cliquer « Valider ».
-- **Validations / erreurs** :
-  - « Choisissez un fichier Excel. · اختر ملف إكسل. »
-  - « Fichier trop volumineux (2 Mo max). »
-  - « Format attendu : .xlsx · … »
-  - « Chantier ou période invalide. »
-  - « Fichier Excel illisible. · … »
-  - « Classeur sans feuille. · … »
-  - « Colonne « Matricule » introuvable. » (en-têtes acceptés : MATRICULE, MAT, MATR, الرقم التسلسلي)
-  - « Aucune colonne de jour (1..31)… »
-  - « Ligne N : matricule X absent de ce chantier pour ce mois. »
-  - « … en double, ligne ignorée. »
-  - « Ligne N, jour D : code « X » inconnu. »
-  - « Ligne N : HS50 « x » invalide. » (0 à 300)
-  - Au plus 30 erreurs listées ; zéros de tête du matricule ignorés ; **case vide = jour inchangé**.
-- **Résultat** :
-  - message « Import : N employé(s), N jour(s), N valeur(s) d'heures. Vérifiez puis validez. » ;
-  - anomalies : « N anomalie(s) : … ».
-  - Les jours importés deviennent des saisies **manuelles proposées**. **Rien n'est enregistré avant « Valider ».**
-- **Différence avec l'écran « Imports de présences »** : celui-ci gère les **archives** avec traçabilité (lots, empreinte, conflits, validation séparée) ; voir § 3.
+- **Résultat** : le fichier `pointage_AAAA_MM.xlsx` est téléchargé.
+- **Import d'un fichier** : bouton « Importer pointeuse », qui ouvre « Imports de présences » (lots, empreinte, conflits, validation séparée) ; voir § 3.
 
 ### 2.9 Imprimer / archiver le mois ; masquer les totaux
 

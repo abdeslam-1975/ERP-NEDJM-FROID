@@ -15,7 +15,7 @@ Scripts des tutoriels vidéo du chapitre 2. Narration en arabe simple ; libellé
 | V2.3 | Saisir des codes : clavier et carte du mois | 2.3, 2.4 | 5 min |
 | V2.5 | Valider le pointage du mois | 2.5 | 5 min |
 | V2.6 | Poste occupé, commentaire et heures supplémentaires | 2.6 | 3 min |
-| V2.7 | Importer un classeur Excel dans la grille et imprimer | 2.7, 2.8 | 4 min |
+| V2.7 | Télécharger le modèle Excel du mois et imprimer | 2.7, 2.8 | 4 min |
 | V2.9 | Préparer et déposer un fichier d'archives | 2.9, 2.10 | 5 min |
 | V2.11 | Lire le rapport d'un lot et rapprocher les noms | 2.11, 2.12 | 5 min |
 | V2.13 | Codes inconnus : correspondance D11 | 2.13, 2.14 | 5 min |
@@ -159,28 +159,21 @@ Scripts des tutoriels vidéo du chapitre 2. Narration en arabe simple ; libellé
 
 ---
 
-## V2.7 — Importer un classeur Excel dans la grille et imprimer
+## V2.7 — Télécharger le modèle Excel du mois et imprimer
 - **Durée cible** : 4 min · **Public** : ADMIN_RH, GERANT, CHEF_CHANTIER · **Fiches du manuel** : 2.7 et 2.8
-- **Objectif** : à la fin, le spectateur sait télécharger le modèle, l'importer dans la grille, contrôler, valider et imprimer le mois.
-- **À préparer avant l'enregistrement** : compte CHEF_CHANTIER ; « Chantier Démo HMD » ; un classeur rempli à partir du modèle avec une erreur volontaire (matricule 9999).
+- **Objectif** : à la fin, le spectateur sait télécharger le modèle du mois et imprimer la grille.
+- **À préparer avant l'enregistrement** : compte CHEF_CHANTIER ; « Chantier Démo HMD ».
 
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
-| 1 | Grille du chantier, ouverture de « Plus d'actions » | إذا كان رئيس الورشة يملك جدولًا على إكسل، يمكن استيراده مباشرة في جدول الحضور. نبدأ بتحميل النموذج من « Plus d'actions ». | 0:00–0:20 |
+| 1 | Grille du chantier, ouverture de « Plus d'actions » | لتحميل جدول الشهر نفتح « Plus d'actions ». لاستيراد ملف حضور نستخدم « Importer pointeuse ». | 0:00–0:20 |
 | 2 | Clic sur « Modèle Excel » ; ouverture du fichier : feuille « Pointage », feuille « Codes » | نضغط « Modèle Excel ». الملف يحتوي ورقة « Pointage » بالأعمدة: رقم التسجيل، اللقب، الاسم، أيام الشهر، والساعات الإضافية؛ وورقة « Codes » فيها الرموز المسموحة. | 0:20–0:50 |
-| 3 | Remplissage de quelques jours dans Excel ; une case laissée vide | نملأ الأيام بالرموز. الخانة الفارغة لا تغير شيئًا في الجدول. | 0:50–1:10 |
-| 4 | Retour à l'application, clic sur « Importer », choix du fichier | نعود إلى التطبيق ونضغط « Importer » ثم نختار الملف. | 1:10–1:25 |
-| 5 | Message « Import : N employé(s), N jour(s)… Vérifiez puis validez. » et « 1 anomalie(s) : Ligne N : matricule 9999 absent de ce chantier pour ce mois. » | تظهر رسالة بعدد العمال والأيام المستوردة، وقائمة الأخطاء إن وجدت. هنا رقم تسجيل غير موجود في هذه الورشة، فتم تجاهل سطره. | 1:25–1:55 |
-| 6 | Contrôle visuel des cases remplies (point orange sur « Valider ») | الأيام المستوردة أصبحت إدخالات يدوية غير معتمدة. نراجعها جيدًا. | 1:55–2:15 |
-| 7 | Clic sur « Valider » ; messages | لا شيء يُحفظ قبل الضغط على « Valider ». | 2:15–2:30 |
-| 8 | « Plus d'actions » › interrupteur « Totaux par code » désactivé | قبل الطباعة، يمكن إخفاء أعمدة المجاميع. | 2:30–2:45 |
-| 9 | Clic sur « Imprimer / archiver le mois » ; fenêtre d'impression avec l'en-tête « Pointage · Mois Année · Chantier » | نضغط « Imprimer / archiver le mois ». تفتح نافذة الطباعة مع عنوان الورشة والشهر. | 2:45–3:10 |
-| 10 | Choix de l'enregistrement en PDF dans la fenêtre du navigateur | للأرشفة نختار الحفظ بصيغة PDF في نافذة المتصفح، ثم نحفظ الملف في مكانه. | 3:10–3:35 |
-| 11 | Incrustation du titre de la vidéo suivante | في الفيديو التالي سنتعرف على استيراد أرشيف الحضور مع التتبع الكامل. | 3:35–4:00 |
+| 3 | « Plus d'actions » › interrupteur « Totaux par code » désactivé | قبل الطباعة، يمكن إخفاء أعمدة المجاميع. | 0:50–1:10 |
+| 4 | Clic sur « Imprimer / archiver le mois » ; fenêtre d'impression avec l'en-tête « Pointage · Mois Année · Chantier » | نضغط « Imprimer / archiver le mois ». تفتح نافذة الطباعة مع عنوان الورشة والشهر. | 1:10–1:40 |
+| 5 | Choix de l'enregistrement en PDF dans la fenêtre du navigateur | للأرشفة نختار الحفظ بصيغة PDF في نافذة المتصفح، ثم نحفظ الملف في مكانه. | 1:40–2:10 |
+| 6 | Incrustation du titre de la vidéo suivante | في الفيديو التالي سنتعرف على استيراد أرشيف الحضور مع التتبع الكامل. | 2:10–2:30 |
 
-- **Texte à l'écran (incrustations)** : « Case vide = jour inchangé » · « Importer ≠ enregistrer : cliquez Valider ».
-- **Résultat montré** : grille remplie depuis Excel puis validée ; aperçu d'impression.
-- **Erreurs à montrer (optionnel)** : « Ligne N, jour D : code « X » inconnu. ».
+- **Résultat montré** : classeur du mois téléchargé ; aperçu d'impression.
 
 ---
 

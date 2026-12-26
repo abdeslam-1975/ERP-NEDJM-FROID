@@ -28,7 +28,7 @@ Points relevés pendant la rédaction du chapitre 2 et de ses vidéos. Ils ne fi
 ## C. Droits et paramétrage à confirmer en production
 
 18. **Droits réels** — Les droits par défaut (imports réservés au SUPER_ADMIN, colonnes par rôle, onglets visibles, droit de saisir une demande de congé, droit d'établir un OM) viennent des migrations. Ils peuvent avoir été modifiés. Le manuel donne les valeurs livrées. À confirmer avant publication, en particulier : qui peut saisir une demande de congé (CHEF_CHANTIER ?), qui importe et qui valide les archives.
-19. **Bornes des heures supplémentaires dans la grille** — L'import rapide limite à 0–300 h ; les bornes de saisie directe dans les colonnes HS de la grille n'ont pas été vérifiées. Le manuel ne donne pas de borne pour la saisie directe.
+19. **Bornes des heures supplémentaires dans la grille** — Les bornes de saisie directe dans les colonnes HS de la grille n'ont pas été vérifiées. Le manuel ne donne pas de borne pour la saisie directe.
 20. **Limite de 4 000 cases par validation** — Un chantier de plus de 129 employés sur un mois de 31 jours dépasse la limite. Message affiché non vérifié ; aucun contournement documenté. À tester.
 21. **Libellés des colonnes livrées** — Les libellés FR de NOM, PRÉNOM, AFFECTATION, NJ, COMMENTAIRE, VALIDATION ont été déduits du code, non relus dans la migration. À confirmer à l'écran.
 22. **Libellés d'onglets personnalisables** — Les onglets et sections peuvent avoir été renommés par le SUPER_ADMIN ; le manuel utilise les libellés d'origine.
