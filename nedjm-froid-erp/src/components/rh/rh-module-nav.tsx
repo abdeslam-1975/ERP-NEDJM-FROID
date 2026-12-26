@@ -161,11 +161,12 @@ export function RhSubTabs() {
       </div>
     );
   }
-  if (!current || current.items.length < 2) return null;
+  const subTabs = current?.items.filter((item) => item.key !== "rh.presence") ?? [];
+  if (!current || subTabs.length === 0) return null;
 
   return (
     <ul className="flex items-center gap-0.5 overflow-x-auto border-t border-border/60 px-2 [scrollbar-width:none]">
-      {current.items.map((item) => {
+      {subTabs.map((item) => {
         const active = pending ? item.href === pending : item.key === activeKey;
         return (
           <li key={item.key}>

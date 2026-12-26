@@ -55,7 +55,7 @@ import {
 import { attendanceSnapshot } from "@/lib/hr/dashboard-stats";
 import { AttendanceKpis } from "@/components/rh/rh-kpis";
 import { Button } from "@/components/ui/button";
-import { RhAlert, RhTabs } from "@/components/rh/rh-ui";
+import { RhAlert } from "@/components/rh/rh-ui";
 
 type SiteOpt = { id: string; name_fr: string };
 type SearchMode = "site" | "employee";
@@ -1701,15 +1701,14 @@ export function AttendanceManager({
 
       <div className="space-y-2 rounded-2xl border border-border/70 bg-surface p-2 shadow-[var(--card-shadow)] print:hidden">
         <div className="flex flex-wrap items-center gap-2">
-        <RhTabs
-          uiKey="hr_attendance"
-          items={[
-            { id: "site", label: "Par chantier" },
-            { id: "employee", label: "Par employé" },
-          ]}
-          value={mode}
-          onChange={(id) => {
-            if (id === "site") {
+        <button
+          type="button"
+          className={`inline-flex h-9 items-center rounded-xl px-3.5 text-sm font-semibold ${
+            mode === "employee" ? "bg-brand text-white" : "text-foreground/65 hover:bg-surface-muted"
+          }`}
+          aria-pressed={mode === "employee"}
+          onClick={() => {
+            if (mode === "employee") {
               setMode("site");
               setRowWindow(0);
               setPickedEmployee(null);
@@ -1719,7 +1718,9 @@ export function AttendanceManager({
               setRowWindow(0);
             }
           }}
-        />
+        >
+          Par employé
+        </button>
 
         <div className="flex items-center rounded-xl border border-border/80 bg-surface">
           <button
