@@ -425,18 +425,11 @@ function LegendGroups({
             <span className="attendance-legend-swatch" style={{ background: group.color }} />
             <ul>
               {group.items.map((legend) => (
-                <li key={legend.id} title={legend.label_ar ?? legend.label_fr}>
+                <li key={legend.id} title={legend.label_fr}>
                   <span className="attendance-legend-code" style={softTone(legend.color_bg) ?? undefined}>
                     {legend.code}
                   </span>
-                  <span className="attendance-legend-label">
-                    {legend.label_fr}
-                    {legend.label_ar ? (
-                      <span className="mt-0.5 block text-xs font-medium text-foreground/55" dir="rtl">
-                        {legend.label_ar}
-                      </span>
-                    ) : null}
-                  </span>
+                  <span className="attendance-legend-label">{legend.label_fr}</span>
                 </li>
               ))}
             </ul>
@@ -486,13 +479,8 @@ function LegendDialog({
         aria-labelledby="attendance-legend-title"
         className="attendance-legend flex max-h-[min(40rem,90dvh)] w-full max-w-3xl flex-col overflow-hidden"
       >
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <div>
-            <h3 id="attendance-legend-title">Légende des codes</h3>
-            <p className="mt-1 text-sm text-foreground/60">
-              {legends.length} codes actifs, regroupés par couleur, avec leur signification.
-            </p>
-          </div>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h3 id="attendance-legend-title">Légende des codes</h3>
           <button
             type="button"
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/70 text-foreground/60 transition hover:bg-surface-muted hover:text-foreground"
