@@ -108,7 +108,7 @@
 **Qui** — Une personne dépose et importe le lot ; **une autre personne** le valide (séparation des tâches, sauf décision D12 contraire). Les droits d'import et de validation sont distincts et accordés dans la matrice.
 
 **À faire**
-- [ ] Temps & présence › Imports de présences › « Déposer un fichier » : choisir le format, le mois, le chantier, la provenance, puis « Déposer et analyser ».
+- [ ] Présence › « Plus d'actions » › « Imports d'archives » › « Déposer un fichier » : choisir le format, le mois, le chantier, la provenance, puis « Déposer et analyser ».
 - [ ] Lire le rapport du lot : lignes rejetées, en conflit, identiques. Rapprocher les noms inconnus.
 - [ ] Codes inconnus : demander une correspondance (décision D11). Conflits avec des présences déjà saisies : décision D5 (SUPER_ADMIN uniquement).
 - [ ] « Importer les présences acceptées » : le lot passe « Importé, à valider ».

@@ -161,7 +161,7 @@ export function RhSubTabs() {
       </div>
     );
   }
-  const subTabs = current?.items.filter((item) => item.key !== "rh.presence") ?? [];
+  const subTabs = current?.items.filter((item) => item.key !== "rh.presence" && item.key !== "rh.presence_imports") ?? [];
   if (!current || subTabs.length === 0) return null;
 
   return (
