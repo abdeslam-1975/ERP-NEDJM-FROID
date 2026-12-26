@@ -1,5 +1,7 @@
 /** Dates and amounts as printed on HR documents. */
 
+import { displayedPayslipAmount } from "@/lib/hr/exact-amount";
+
 export function slashDateIso(iso: string) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
   return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso ?? "");
@@ -62,4 +64,9 @@ export function frenchAmountWords(value: number): string {
   let out = `${frenchNumberWords(dinars)} ${dinars > 1 ? "dinars algériens" : "dinar algérien"}`;
   if (cents) out += ` et ${frenchNumberWords(cents)} ${cents > 1 ? "centimes" : "centime"}`;
   return out.charAt(0).toUpperCase() + out.slice(1);
+}
+
+/** Payslip net in words, using the same printed amount: two cut decimals when the division does not terminate. */
+export function frenchExactAmountWords(value: number): string {
+  return frenchAmountWords(displayedPayslipAmount(value));
 }

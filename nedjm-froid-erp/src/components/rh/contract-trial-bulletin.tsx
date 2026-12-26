@@ -5,8 +5,9 @@ import { previewContractTrial, type TrialRequest } from "@/lib/actions/hr-contra
 import type { TrialSlipView } from "@/lib/hr/contract-trial";
 import { bi } from "@/components/rh/rh-ui";
 import { Button } from "@/components/ui/button";
+import { formatExactAmount } from "@/lib/hr/exact-amount";
 
-const money = new Intl.NumberFormat("fr-DZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = { format: (n: number) => formatExactAmount(n) };
 
 function SlipCard({
   slip,

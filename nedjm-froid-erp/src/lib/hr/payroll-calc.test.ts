@@ -143,7 +143,7 @@ describe("payroll calc", () => {
       }).find((l) => l.code === "303");
     expect(at(2026, 1, 31)).toMatchObject({ unit: "month_days", quantity: 31, unit_amount: 5000, amount: 5000 });
     expect(at(2026, 2, 28)?.amount).toBe(5000);
-    expect(at(2026, 1, 20)?.amount).toBe(3225.81);
+    expect(at(2026, 1, 20)?.amount).toBeCloseTo(5000 * 20 / 31, 10);
     expect(at(2026, 1, 40)?.amount).toBe(5000);
     expect(
       computeLineAmount({ unit: "month_days", unitAmount: 3000, quantity: 15, baseMonthly: 0, nature: "prime", category: "5", calendarDays: 30 }),
@@ -283,7 +283,8 @@ describe("payroll calc", () => {
     }
     expect(build(31).find((l) => l.code === "921")).toMatchObject({ unit: "month_days", quantity: 0 });
     expect(build(31).find((l) => l.code === "921")?.amount).toBeCloseTo(0);
-    expect(build(10).find((l) => l.code === "921")).toMatchObject({ quantity: 21, amount: -6096.77 });
+    expect(build(10).find((l) => l.code === "921")).toMatchObject({ quantity: 21 });
+    expect(build(10).find((l) => l.code === "921")?.amount).toBeCloseTo(-9000 * 21 / 31, 10);
     expect(build(0).find((l) => l.code === "921")).toMatchObject({ quantity: 31, amount: -9000 });
   });
 

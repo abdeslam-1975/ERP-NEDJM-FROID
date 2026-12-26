@@ -13,12 +13,13 @@ import { DataTable, dataColumns } from "@/components/ui/data-table";
 import { RhAlert, RhChip, RhField, rhInput } from "@/components/rh/rh-ui";
 import { QuickDialog } from "@/components/rules/rule-ui";
 import { runStatusLabel } from "@/lib/hr/payroll-run-status";
+import { formatExactAmount } from "@/lib/hr/exact-amount";
 
 const REASON_MIN = 10;
 const REASON_MAX = 500;
 
 function money(n: number) {
-  return new Intl.NumberFormat("fr-DZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  return formatExactAmount(n);
 }
 
 function dateTime(iso: string) {

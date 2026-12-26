@@ -1,5 +1,5 @@
 import { computeMonthlyIrg, type IrgBracket, type IrgRule } from "@/lib/hr/irg-calc";
-import { roundMoney } from "@/lib/hr/payroll-calc";
+import { exactAmount } from "@/lib/hr/exact-amount";
 
 export const COMPLIANCE_DOMAINS = ["IRG", "CNAS", "CACOBATPH"] as const;
 export type ComplianceDomain = (typeof COMPLIANCE_DOMAINS)[number];
@@ -319,12 +319,12 @@ export function computeResolvedIrg(input: {
   const base = Math.max(0, input.irgBase);
   const { irg } = input;
   if (irg.option === "EXEMPT") return 0;
-  if (irg.fixed_rate != null) return roundMoney(base * irg.fixed_rate);
+  if (irg.fixed_rate != null) return exactAmount(base * irg.fixed_rate);
   const rules = input.rulesByCategory[irg.category] ?? input.rulesByCategory.STANDARD ?? [];
   const taxedBase = irg.zone_applies_to === "BASE" ? base * (1 - irg.zone_rate) : base;
   const tax = computeMonthlyIrg({ irgBaseMonthly: taxedBase, brackets: input.brackets, rules });
   if (irg.zone_applies_to === "TAX" && irg.zone_rate > 0) {
-    return roundMoney(tax * (1 - irg.zone_rate));
+    return exactAmount(tax * (1 - irg.zone_rate));
   }
   return tax;
 }

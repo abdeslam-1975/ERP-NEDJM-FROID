@@ -1,4 +1,4 @@
-import { roundMoney } from "@/lib/hr/payroll-calc";
+import { exactAmount } from "@/lib/hr/exact-amount";
 
 export type IrgBracket = {
   min_annual: number;
@@ -100,11 +100,11 @@ export function explainMonthlyIrg(input: {
   }
   return {
     exempt: false,
-    rawMonthly: roundMoney(rawMonthly),
-    abatement: roundMoney(abatement),
-    afterAbatement: roundMoney(Math.max(0, rawMonthly - abatement)),
+    rawMonthly: exactAmount(rawMonthly),
+    abatement: exactAmount(abatement),
+    afterAbatement: exactAmount(Math.max(0, rawMonthly - abatement)),
     lissageApplied,
-    final: roundMoney(Math.max(0, after)),
+    final: exactAmount(Math.max(0, after)),
   };
 }
 

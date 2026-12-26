@@ -7,14 +7,14 @@ import {
 } from "@/lib/hr/bulletin-settings";
 import QRCode from "qrcode";
 import { formatDa, renderTemplate } from "@/lib/doc/engine";
-import { frenchAmountWords } from "@/lib/hr/doc-format";
+import { frenchExactAmountWords } from "@/lib/hr/doc-format";
+import { exactAmount, formatExactAmount, formatExactDailyRate } from "@/lib/hr/exact-amount";
 import { movementCounts } from "@/lib/doc/movement-labels";
 import {
   PAYSLIP_CNAS_SECTION,
   PAYSLIP_IRG_SECTION,
   class5Withheld,
   mergeSameWorkAndCrpLines,
-  roundMoney,
   sortForPayslip,
 } from "@/lib/hr/payroll-calc";
 import { baseDailyTaux, daysInMonth, legendCrpShare } from "@/lib/hr/attendance-movements";
@@ -441,7 +441,7 @@ export function buildBulletinLines(input: {
 }
 
 function qtyText(n: number) {
-  return formatSpaced(n);
+  return formatExactAmount(n);
 }
 
 function baseQteCell(row: BulletinLineDraft, baseCode: string) {
@@ -451,18 +451,24 @@ function baseQteCell(row: BulletinLineDraft, baseCode: string) {
     if (isDayNbr(row, baseCode)) return `${qty} j`;
     return qty;
   }
-  if (row.base != null) return formatSpaced(row.base);
+  if (row.base != null) return formatExactAmount(row.base);
   return "—";
 }
 
 function tauxPrintCell(row: BulletinLineDraft) {
   if (row.hideTaux || row.category === PAYSLIP_IRG_SECTION) return "Barème";
+  if ((row.unit === "month_days" || row.source_code === "base") && row.base != null && row.taux) {
+    const days = row.base / row.taux;
+    if (Math.abs(days - Math.round(days)) < 1e-6 && Math.round(days) > 0) {
+      return formatExactDailyRate(row.base, Math.round(days));
+    }
+  }
   if (row.rate != null) {
     if (row.rateSuffix.includes("%")) return pctCell(row.rate);
-    return formatSpaced(row.rate);
+    return formatExactAmount(row.rate);
   }
-  if (/\bRELÈVE\b/.test(row.label) && row.taux) return formatSpaced(row.taux);
-  if (row.nbr != null && row.taux) return formatSpaced(row.taux);
+  if (/\bRELÈVE\b/.test(row.label) && row.taux) return formatExactAmount(row.taux);
+  if (row.nbr != null && row.taux) return formatExactAmount(row.taux);
   return "";
 }
 
@@ -477,17 +483,17 @@ function pctCell(n: number | null | undefined) {
 }
 
 function moneyCell(n: number) {
-  return formatSpaced(n);
+  return formatExactAmount(n);
 }
 
 function dayCell(n: number) {
   const value = Number.isFinite(n) ? n : 0;
-  return Number.isInteger(value) ? `${value} j` : `${formatSpaced(value)} j`;
+  return Number.isInteger(value) ? `${value} j` : `${formatExactAmount(value)} j`;
 }
 
 function formatRotation(n: number) {
   if (!Number.isFinite(n)) return "0";
-  return Number.isInteger(n) ? String(n) : formatSpaced(n);
+  return Number.isInteger(n) ? String(n) : formatExactAmount(n);
 }
 
 function cotisationRows(input: {
@@ -633,13 +639,7 @@ function nbrCell(row: BulletinLineDraft, baseCode: string) {
 }
 
 function moneyDa(n: number) {
-  return `${formatSpaced(n)} DA`;
-}
-
-function formatSpaced(n: number) {
-  const sign = n < 0 ? "-" : "";
-  const [int, dec] = Math.abs(n).toFixed(2).split(".");
-  return `${sign}${int.replace(/\B(?=(\d{3})+(?!\d))/g, " ")},${dec}`;
+  return `${formatExactAmount(n)} DA`;
 }
 
 function dayCountText(n: number) {
@@ -827,7 +827,7 @@ function irgData(slip: BulletinSlipInput, scales: PayrollIrgScales | null | unde
   if (data.mode === "BAREME") {
     let base = slip.irg_base ?? 0;
     if (irg?.zone_applies_to === "BASE" && (irg.zone_rate ?? 0) > 0) {
-      base = roundMoney(base * (1 - (irg.zone_rate ?? 0)));
+      base = exactAmount(base * (1 - (irg.zone_rate ?? 0)));
     }
     const steps = explainMonthlyIrg({ irgBaseMonthly: base, brackets: scales.brackets, rules });
     data.raw = steps.rawMonthly;
@@ -880,10 +880,10 @@ export function slipToBulletin(
   const totalRetenue = lines.reduce((s, l) => s + (l.retenue ?? 0), 0);
   const fosPct = rates.fos_pct ?? null;
   const fosAmount =
-    fosPct != null && fosPct > 0 ? Math.round(slip.gross_amount * (fosPct / 100) * 100) / 100 : 0;
+    fosPct != null && fosPct > 0 ? exactAmount(slip.gross_amount * (fosPct / 100)) : 0;
   const fosInEmployer = fosAmount > 0 && fosAmount <= slip.employer_ss + 0.001;
   const employerWithoutFos = fosInEmployer
-    ? Math.round((slip.employer_ss - fosAmount) * 100) / 100
+    ? exactAmount(slip.employer_ss - fosAmount)
     : slip.employer_ss;
   const chargesSalariales = slip.employee_ss + intempSal + (slip.extra_employee ?? 0);
   const chargesPatronales = slip.employer_ss + slip.cacobatph + intempPat + (slip.extra_employer ?? 0);
@@ -897,7 +897,7 @@ export function slipToBulletin(
   const releveQty = lines.find((line) => /\bRELÈVE\b/.test(line.label))?.nbr ?? 0;
   const pat = rates.pat_pct;
   const fos = rates.fos_pct;
-  const cnasPat = pat != null && fos != null ? Math.round((pat - fos) * 100) / 100 : pat;
+  const cnasPat = pat != null && fos != null ? exactAmount(pat - fos) : pat;
   const cotisations = cotisationRows({
     year: slip.period_year,
     base: slip.gross_amount,
@@ -1001,7 +1001,7 @@ export function slipToBulletin(
         : treasuryAmount(slip.treasury_previous_amount + slip.net_payable - slip.treasury_transfer_amount, true),
     bulletin_ref: bulletinRef,
     qr_src: qrDataUrl(bulletinRef),
-    net_words: frenchAmountWords(slip.net_payable),
+    net_words: frenchExactAmountWords(slip.net_payable),
     edited_at: slip.edited_at?.trim() || "",
     sha256: slip.sha256?.trim() || sha256Hex(bulletinRef),
     footer_note: reviewOnly

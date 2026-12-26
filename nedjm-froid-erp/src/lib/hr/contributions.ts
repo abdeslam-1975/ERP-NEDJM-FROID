@@ -1,6 +1,6 @@
 import { complianceGroupOf, type ComplianceGroup } from "@/lib/hr/compliance-keys";
 
-const roundMoney = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+import { exactAmount } from "@/lib/hr/exact-amount";
 
 export type ContributionPart = "EMPLOYEE" | "EMPLOYER";
 export type ContributionBase = "COTISABLE" | "TAXABLE";
@@ -75,7 +75,7 @@ export function applyContributions(
   bases: { cotisable: number; taxable: number },
 ): AppliedContribution[] {
   return rates.map((r) => {
-    const baseAmount = roundMoney(Math.max(0, r.base === "TAXABLE" ? bases.taxable : bases.cotisable));
+    const baseAmount = exactAmount(Math.max(0, r.base === "TAXABLE" ? bases.taxable : bases.cotisable));
     return {
       key: r.key,
       code: r.code,
@@ -87,7 +87,7 @@ export function applyContributions(
       reduces_irg: r.reduces_irg,
       rate: r.rate,
       base_amount: baseAmount,
-      amount: roundMoney(baseAmount * r.rate),
+      amount: exactAmount(baseAmount * r.rate),
     };
   });
 }
@@ -120,5 +120,5 @@ export function parseAppliedContributions(raw: unknown): AppliedContribution[] {
 }
 
 export function sumContributions(list: readonly AppliedContribution[], part: ContributionPart) {
-  return roundMoney(list.filter((c) => c.part === part).reduce((s, c) => s + c.amount, 0));
+  return exactAmount(list.filter((c) => c.part === part).reduce((s, c) => s + c.amount, 0));
 }

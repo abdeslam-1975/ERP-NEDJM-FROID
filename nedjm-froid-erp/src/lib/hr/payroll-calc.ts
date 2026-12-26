@@ -4,6 +4,7 @@ import {
   type AppliedContribution,
   type ContributionRate,
 } from "@/lib/hr/contributions";
+import { exactAmount } from "@/lib/hr/exact-amount";
 
 export const SALARY_CATEGORIES = ["1", "2", "3", "4", "5"] as const;
 export type SalaryCategory = (typeof SALARY_CATEGORIES)[number];
@@ -174,6 +175,7 @@ export function suggestSalaryClass(code: string): SalaryCategory | null {
   return isSalaryCategory(first) ? first : null;
 }
 
+/** Centime rounding kept for modules outside the payslip, such as the attendance net. */
 export function roundMoney(n: number) {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
@@ -424,7 +426,7 @@ export function overtimeLines(input: {
   for (const spec of input.specs) {
     const qty = input.hours[spec.code] ?? 0;
     if (!(qty > 0)) continue;
-    const unitAmount = roundMoney(hourly * (1 + spec.rate));
+    const unitAmount = exactAmount(hourly * (1 + spec.rate));
     lines.push({
       rubrique_id: null,
       exception_id: null,
@@ -438,9 +440,9 @@ export function overtimeLines(input: {
       unit: "hour",
       cotisable: true,
       taxable: true,
-      quantity: roundMoney(qty),
+      quantity: exactAmount(qty),
       unit_amount: unitAmount,
-      amount: roundMoney(qty * hourly * (1 + spec.rate)),
+      amount: exactAmount(qty * hourly * (1 + spec.rate)),
       sort_order: 0,
     });
   }
@@ -473,7 +475,7 @@ export function advanceDeductionLines(input: {
   settleAll?: boolean;
 }): { lines: PayrollLine[]; capped: boolean } {
   const period = ymIndex(input.year, input.month);
-  let available = Math.max(0, roundMoney(input.availableNet));
+  let available = Math.max(0, exactAmount(input.availableNet));
   let capped = false;
   const lines: PayrollLine[] = [];
   const due = input.advances
@@ -485,13 +487,13 @@ export function advanceDeductionLines(input: {
     )
     .sort((a, b) => ymIndex(a.start_year, a.start_month) - ymIndex(b.start_year, b.start_month));
   for (const adv of due) {
-    const remaining = roundMoney(adv.principal_amount - (input.deductedElsewhere.get(adv.id) ?? 0));
+    const remaining = exactAmount(adv.principal_amount - (input.deductedElsewhere.get(adv.id) ?? 0));
     if (remaining <= 0) continue;
     const wanted = input.settleAll ? remaining : Math.min(adv.installment_amount, remaining);
-    const amount = roundMoney(Math.min(wanted, available));
+    const amount = exactAmount(Math.min(wanted, available));
     if (amount < wanted) capped = true;
     if (amount <= 0) continue;
-    available = roundMoney(available - amount);
+    available = exactAmount(available - amount);
     const loan = adv.kind === "LOAN";
     lines.push({
       rubrique_id: null,
@@ -535,8 +537,8 @@ export function exitSettlementLines(
       unit: "month" as const,
       ...salaryClassFlags(l.category),
       quantity: 1,
-      unit_amount: roundMoney(Math.abs(l.amount)),
-      amount: roundMoney(l.amount),
+      unit_amount: exactAmount(Math.abs(l.amount)),
+      amount: exactAmount(l.amount),
       sort_order: 0,
     }));
 }
@@ -555,21 +557,21 @@ export function computeLineAmount(input: {
     const cal = input.calendarDays && input.calendarDays > 0 ? input.calendarDays : 30;
     const raw = (input.unitAmount * Math.min(Math.max(input.quantity, 0), cal)) / cal;
     const negative = class5Withheld(input.category, input.nature) || input.nature === "retenue";
-    return roundMoney(negative ? -Math.abs(raw) : raw);
+    return exactAmount(negative ? -Math.abs(raw) : raw);
   }
   const qty = input.quantity;
   if (class5Withheld(input.category, input.nature)) {
     const raw =
       input.unit === "percent" ? input.baseMonthly * (input.unitAmount / 100) * qty : input.unitAmount * qty;
-    return roundMoney(-Math.abs(raw));
+    return exactAmount(-Math.abs(raw));
   }
   if (input.unit === "percent") {
     const signed = input.nature === "retenue" ? -Math.abs(input.unitAmount) : input.unitAmount;
-    return roundMoney(input.baseMonthly * (signed / 100) * qty);
+    return exactAmount(input.baseMonthly * (signed / 100) * qty);
   }
   const raw = input.unitAmount * qty;
-  if (input.nature === "retenue") return roundMoney(-Math.abs(raw));
-  return roundMoney(raw);
+  if (input.nature === "retenue") return exactAmount(-Math.abs(raw));
+  return exactAmount(raw);
 }
 
 export function resolvePermanentAssignment(
@@ -619,7 +621,7 @@ function isCrpPayslipLine(line: MergeablePayslipLine) {
 
 /**
  * The same rubrique, unit and amount on work days and récupération days is one entitlement.
- * The payslip shows it once, and the amount is rounded once for the days it covers.
+ * The payslip shows it once, and the amount is the exact share of the days it covers.
  * Already stored slips are merged the same way when the bulletin is printed.
  */
 export function mergeSameWorkAndCrpLines<T extends MergeablePayslipLine>(lines: T[], calendarDays: number): T[] {
@@ -637,7 +639,7 @@ export function mergeSameWorkAndCrpLines<T extends MergeablePayslipLine>(lines: 
       return;
     }
     consumed.add(match);
-    const quantity = roundMoney(line.quantity + lines[match].quantity);
+    const quantity = exactAmount(line.quantity + lines[match].quantity);
     const unit = line.unit === "hour" ? null : line.unit;
     const amount =
       unit === "day" || unit === "presence_day" || unit === "month_days"
@@ -650,15 +652,15 @@ export function mergeSameWorkAndCrpLines<T extends MergeablePayslipLine>(lines: 
             category: isSalaryCategory(line.category) ? line.category : undefined,
             calendarDays,
           })
-        : roundMoney(line.amount + lines[match].amount);
+        : exactAmount(line.amount + lines[match].amount);
     merged.push({ ...line, quantity, amount });
   });
   return merged;
 }
 
 /**
- * Work days and récupération days of one monthly amount are rounded apart, so 0.005 + 0.005
- * becomes two centimes. The slices must add up to the monthly amount for the days they cover.
+ * Work days and récupération days of one monthly amount are computed apart.
+ * The slices must add up to the exact monthly amount for the days they cover.
  */
 export function settleSplitMonthDays(lines: PayrollLine[], calendarDays: number): PayrollLine[] {
   const cal = calendarDays > 0 ? calendarDays : 30;
@@ -675,14 +677,14 @@ export function settleSplitMonthDays(lines: PayrollLine[], calendarDays: number)
     if (indexes.length < 2) continue;
     const qty = indexes.reduce((sum, i) => sum + next[i].quantity, 0);
     const capped = Math.min(Math.max(qty, 0), cal);
-    const expectedAbs = roundMoney((Math.abs(next[indexes[0]].unit_amount) * capped) / cal);
+    const expectedAbs = exactAmount((Math.abs(next[indexes[0]].unit_amount) * capped) / cal);
     const negative = next[indexes[0]].amount < 0;
     const expected = negative ? -expectedAbs : expectedAbs;
-    const actual = roundMoney(indexes.reduce((sum, i) => sum + next[i].amount, 0));
-    const drift = roundMoney(actual - expected);
+    const actual = exactAmount(indexes.reduce((sum, i) => sum + next[i].amount, 0));
+    const drift = exactAmount(actual - expected);
     if (drift === 0) continue;
     const last = indexes[indexes.length - 1];
-    next[last] = { ...next[last], amount: roundMoney(next[last].amount - drift) };
+    next[last] = { ...next[last], amount: exactAmount(next[last].amount - drift) };
   }
   return next;
 }
@@ -707,7 +709,7 @@ function toLine(
     nature: class5Withheld(rubrique.category, rubrique.nature) ? "retenue" : rubrique.nature,
     unit: rubrique.unit,
     ...salaryClassFlags(rubrique.category),
-    quantity: roundMoney(quantity),
+    quantity: exactAmount(quantity),
     unit_amount: unitAmount,
     amount,
     sort_order: sortOrder,
@@ -801,8 +803,8 @@ export function buildPayrollLines(input: {
 
   if (input.baseMonthly > 0) {
     const workShare = daysCrp > 0 && input.daysPaid > 0 ? workDaysPaid / input.daysPaid : 1;
-    const qty = Math.round(input.monthFraction * workShare * 10_000) / 10_000;
-    const amount = roundMoney(input.baseMonthly * input.monthFraction * workShare);
+    const qty = exactAmount(input.monthFraction * workShare);
+    const amount = exactAmount(input.baseMonthly * input.monthFraction * workShare);
     lines.push({
       rubrique_id: null,
       exception_id: null,
@@ -815,7 +817,7 @@ export function buildPayrollLines(input: {
       unit: "month",
       cotisable: true,
       taxable: true,
-      quantity: roundMoney(qty),
+      quantity: exactAmount(qty),
       unit_amount: input.baseMonthly,
       amount,
       sort_order: 1,
@@ -946,30 +948,30 @@ export function sortBySalaryClass<T extends { category: string; code: string; so
 }
 
 export function summarizeLines(lines: PayrollLine[], rates: LegalPayrollRates): PayrollSummary {
-  const grossCotisable = roundMoney(
+  const grossCotisable = exactAmount(
     lines.filter((l) => l.cotisable).reduce((s, l) => s + l.amount, 0),
   );
-  const taxableGross = roundMoney(
+  const taxableGross = exactAmount(
     lines.filter((l) => l.taxable).reduce((s, l) => s + l.amount, 0),
   );
-  const gains = roundMoney(
+  const gains = exactAmount(
     lines.filter((l) => l.nature !== "retenue").reduce((s, l) => s + l.amount, 0),
   );
-  const retenues = roundMoney(
+  const retenues = exactAmount(
     lines
       .filter((l) => l.nature === "retenue" || class5Withheld(l.category, l.nature))
       .reduce((s, l) => s + (class5Withheld(l.category, l.nature) ? -Math.abs(l.amount) : l.amount), 0),
   );
   const baseSs = Math.max(0, grossCotisable);
-  const employeeSs = roundMoney(baseSs * rates.cnasEmployee);
+  const employeeSs = exactAmount(baseSs * rates.cnasEmployee);
   // Décret 15-236: 25 % employer and 0.5 % FOS are separate. FOS must not be folded into cnasEmployer.
-  const employerSs = roundMoney(baseSs * (rates.cnasEmployer + rates.cnasFos));
-  const cacobatph = rates.appliesCacobatph ? roundMoney(baseSs * rates.cacobatph) : 0;
+  const employerSs = exactAmount(baseSs * (rates.cnasEmployer + rates.cnasFos));
+  const cacobatph = rates.appliesCacobatph ? exactAmount(baseSs * rates.cacobatph) : 0;
   const intemperiesEmployee = rates.appliesIntemperies
-    ? roundMoney(baseSs * rates.intemperiesEmployee)
+    ? exactAmount(baseSs * rates.intemperiesEmployee)
     : 0;
   const intemperiesEmployer = rates.appliesIntemperies
-    ? roundMoney(baseSs * rates.intemperiesEmployer)
+    ? exactAmount(baseSs * rates.intemperiesEmployer)
     : 0;
   const extra = applyContributions(rates.extraContributions ?? [], {
     cotisable: grossCotisable,
@@ -977,12 +979,12 @@ export function summarizeLines(lines: PayrollLine[], rates: LegalPayrollRates): 
   });
   const extraEmployee = sumContributions(extra, "EMPLOYEE");
   const extraEmployer = sumContributions(extra, "EMPLOYER");
-  const extraIrgRelief = roundMoney(
+  const extraIrgRelief = exactAmount(
     extra.filter((c) => c.part === "EMPLOYEE" && c.reduces_irg).reduce((s, c) => s + c.amount, 0),
   );
-  const irgBase = roundMoney(Math.max(0, taxableGross - employeeSs - extraIrgRelief));
-  const irgAmount = roundMoney(Math.max(0, rates.irgAmount));
-  const netPayable = roundMoney(
+  const irgBase = exactAmount(Math.max(0, taxableGross - employeeSs - extraIrgRelief));
+  const irgAmount = exactAmount(Math.max(0, rates.irgAmount));
+  const netPayable = exactAmount(
     gains + retenues - employeeSs - intemperiesEmployee - extraEmployee - irgAmount,
   );
   return {

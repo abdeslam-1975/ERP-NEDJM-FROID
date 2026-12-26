@@ -88,7 +88,7 @@ describe("bulletin GAS layout helpers", () => {
     });
     expect(rows[0]?.code).toBe(DEFAULT_BULLETIN_SETTINGS.base_code);
     expect(rows[0]?.nombre).toBe(31);
-    expect(rows[0]?.taux).toBeCloseTo(21000 / 31, 2);
+    expect(rows[0]?.taux).toBe(21000 / 31);
     expect(rows[0]?.tauxSuffix).toBe(" DA/j");
     expect(rows.find((r) => r.code === DEFAULT_BULLETIN_SETTINGS.ss_code)?.retenue).toBe(2457);
     expect(rows.find((r) => r.code === DEFAULT_BULLETIN_SETTINGS.irg_code)).toBeUndefined();
@@ -420,7 +420,7 @@ describe("bulletin GAS layout helpers", () => {
     ]);
     const base = rows.find((r) => r.code === "100");
     expect(base?.nombre).toBe(20);
-    expect(base?.taux).toBeCloseTo(40000 / 31, 2);
+    expect(base?.taux).toBe(40000 / 31);
     expect(base?.tauxSuffix).toBe(" DA/j");
     const panier = rows.find((r) => r.code === "302");
     expect(panier?.nombre).toBe(20);

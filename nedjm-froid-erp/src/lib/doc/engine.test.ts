@@ -42,9 +42,11 @@ describe("formats", () => {
     expect(formatValue(null, "num")).toBe("");
     expect(formatValue("abc", "upper")).toBe("ABC");
     expect(formatValue(undefined)).toBe("");
-    expect(formatValue(123450.674, "dec")).toBe("123 450,67");
+    expect(formatValue(123450.674, "dec")).toBe("123 450,674");
     expect(formatValue(2774.22, "dec")).toBe("2 774,22");
     expect(formatValue(8241.76, "dec")).toBe("8 241,76");
+    expect(formatValue(132.225, "dec")).toBe("132,225");
+    expect(formatValue(5000 * 20 / 31, "dec")).toBe("3 225,80");
     expect(formatValue(null, "dec")).toBe("");
     expect(formatValue(9, "rate")).toBe("9,00");
     expect(formatValue(0.375, "rate")).toBe("0,375");

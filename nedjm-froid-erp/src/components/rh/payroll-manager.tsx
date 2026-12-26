@@ -17,6 +17,7 @@ import {
   type PayrollSlipRow,
 } from "@/lib/actions/hr-ops";
 import { runStatusLabel, canRequestReopen, type PayrollRunAction } from "@/lib/hr/payroll-run-status";
+import { formatExactAmount } from "@/lib/hr/exact-amount";
 import { ReopenRequestDialog, SlipVersionsDialog } from "@/components/rh/payroll-reopen-dialogs";
 import { DeclarationExportDialog, type DeclarationExportTarget } from "@/components/rh/declaration-export-dialog";
 import { periodNatureOf, type DeclarationKind } from "@/lib/hr/external-operations";
@@ -65,9 +66,7 @@ function printBulletins(template: string, models: BulletinModel[]) {
 }
 
 function money(n: number) {
-  return new Intl.NumberFormat("fr-DZ", {
-    maximumFractionDigits: 2,
-  }).format(n);
+  return formatExactAmount(n);
 }
 
 function rubricColumns(slips: PayrollSlipRow[], hideZero: boolean) {
