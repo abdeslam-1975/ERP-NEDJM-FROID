@@ -1,5 +1,6 @@
+import { pickBuyerMailbox } from "@/lib/caisse/buyer-mailbox";
 import { PURCHASE_REQUEST_EMAIL } from "@/lib/caisse/purchase-request";
-import { sendMail } from "@/lib/mail/send";
+import { sendDelegatedGmail } from "@/lib/mail/gmail-delegated";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export type PurchaseRequestNotice = {
@@ -56,6 +57,41 @@ async function purchaseRequestRecipient(): Promise<string | null> {
   }
 }
 
+async function buyerMailbox(buyer: string): Promise<string | null> {
+  try {
+    const service = createServiceClient();
+    const [users, journal] = await Promise.all([
+      service.from("sys_users").select("full_name, email, status").eq("status", "ACTIVE"),
+      service.from("caisse_journal_buyers").select("name, email, user_id, active").eq("active", true),
+    ]);
+    if (users.error || journal.error) return null;
+    const userIds = (journal.data ?? [])
+      .map((row) => row.user_id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0);
+    const linked = userIds.length
+      ? await service.from("sys_users").select("id, email").in("id", userIds)
+      : { data: [], error: null };
+    if (linked.error) return null;
+    const emailById = new Map((linked.data ?? []).map((row) => [row.id as string, String(row.email || "")]));
+    return pickBuyerMailbox(
+      buyer,
+      (users.data ?? []).map((row) => ({
+        fullName: String(row.full_name || ""),
+        email: String(row.email || ""),
+        status: String(row.status || ""),
+      })),
+      (journal.data ?? []).map((row) => ({
+        name: String(row.name || ""),
+        email: String(row.email || ""),
+        userEmail: row.user_id ? emailById.get(String(row.user_id)) || null : null,
+        active: !!row.active,
+      })),
+    );
+  } catch {
+    return null;
+  }
+}
+
 async function sendTelegram(text: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
@@ -89,13 +125,19 @@ export async function notifyPurchaseRequest(notice: PurchaseRequestNotice): Prom
   if (!recipient) {
     errors.push("Compte destinataire de la demande d'achat introuvable.");
   } else {
-    const sent = await sendMail({
-      to: recipient,
-      subject: `Demande d'achat N° ${notice.requestNumber} — ${notice.estimatedTotal.toFixed(2)} DA`,
-      text,
-    });
-    emailOk = sent.ok;
-    if (!sent.ok) errors.push(sent.error);
+    const from = await buyerMailbox(notice.buyer);
+    if (!from) {
+      errors.push("E-mail de l'acheteur introuvable.");
+    } else {
+      const sent = await sendDelegatedGmail({
+        from,
+        to: recipient,
+        subject: `Demande d'achat N° ${notice.requestNumber} — ${notice.estimatedTotal.toFixed(2)} DA`,
+        text,
+      });
+      emailOk = sent.ok;
+      if (!sent.ok) errors.push(sent.error);
+    }
   }
   const telegram = await sendTelegram(text);
   if (!telegram.ok) errors.push(telegram.error);
