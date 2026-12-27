@@ -6,4 +6,8 @@ if [[ "$ref" == "ykjqtprxgvdgkwzqxjky" ]]; then
   echo "Refus : db push vers la production est interdit. Utiliser le projet Staging."
   exit 1
 fi
-echo "Projet lié : ${ref:-inconnu}. Poursuivre seulement s'il s'agit du Staging."
+if grep -R --include='*.yml' -nE 'supabase[[:space:]]+db[[:space:]]+push' .github/workflows; then
+  echo "Un workflow ne doit pas pousser la base."
+  exit 1
+fi
+echo "Aucun push de base en production dans la CI."

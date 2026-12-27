@@ -30,15 +30,7 @@ jobs:
 
       - name: Refuse a production database push
         working-directory: .
-        run: |
-          if grep -R --include='*.yml' -nE 'supabase[[:space:]]+db[[:space:]]+push' .github/workflows; then
-            echo "A workflow must not push the database."
-            exit 1
-          fi
-          if grep -R --include='*.yml' -n 'ykjqtprxgvdgkwzqxjky' .github/workflows; then
-            echo "CI must not target the production project."
-            exit 1
-          fi
+        run: bash scripts/refuse-prod-db-push.sh
 
       - name: Setup Node
         uses: actions/setup-node@v4
