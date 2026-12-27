@@ -31,7 +31,7 @@ jobs:
       - name: Refuse a production database push
         working-directory: .
         run: |
-          if grep -R --include='*.yml' -n 'db push' .github/workflows; then
+          if grep -R --include='*.yml' -nE 'supabase[[:space:]]+db[[:space:]]+push' .github/workflows; then
             echo "A workflow must not push the database."
             exit 1
           fi
