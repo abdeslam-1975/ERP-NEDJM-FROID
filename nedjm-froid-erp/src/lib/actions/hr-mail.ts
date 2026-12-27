@@ -256,19 +256,5 @@ export async function saveHrMail(form: FormData): Promise<ActionResult<{ id: str
 
 export async function deleteHrMail(id: string): Promise<ActionResult> {
   if (!z.string().uuid().safeParse(id).success) return { ok: false, error: "Courrier introuvable." };
-  const supabase = await createClient();
-  const existing = await supabase.from("hr_mail").select("id, storage_path").eq("id", id).maybeSingle();
-  if (existing.error) return { ok: false, error: dbError(existing.error.message) };
-  if (!existing.data) return { ok: false, error: "Courrier introuvable." };
-  const { error } = await supabase.from("hr_mail").delete().eq("id", id);
-  if (error) {
-    const linked = /foreign key|violates/i.test(error.message);
-    return {
-      ok: false,
-      error: linked ? "Ce courrier est lié à une réponse. Retirez le lien avant de le supprimer." : error.message,
-    };
-  }
-  if (existing.data.storage_path) await supabase.storage.from(HR_DOCS_BUCKET).remove([existing.data.storage_path]);
-  revalidatePath("/rh/courrier");
-  return { ok: true, data: undefined };
+  return { ok: false, error: "La suppression du courrier est désactivée. Le numéro reste conservé." };
 }

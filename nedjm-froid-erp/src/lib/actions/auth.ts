@@ -1,9 +1,10 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ACTIVE_SITE_COOKIE } from "@/lib/auth/get-workspace";
+import { assignmentsRequireMfa, MFA_PATH } from "@/lib/auth/mfa";
 import { safeInternalPath } from "@/lib/auth/safe-path";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -23,8 +24,8 @@ const changePasswordSchema = z
     current_password: z.string().min(8, "Mot de passe actuel requis"),
     new_password: z
       .string()
-      .min(10, "Le nouveau mot de passe doit contenir au moins 10 caractères"),
-    confirm_password: z.string().min(10),
+      .min(12, "Le nouveau mot de passe doit contenir au moins 12 caractères"),
+    confirm_password: z.string().min(12),
   })
   .refine((v) => v.new_password === v.confirm_password, {
     message: "La confirmation ne correspond pas",
@@ -127,6 +128,10 @@ export async function loginAction(
     );
   }
 
+  const requestHeaders = await headers();
+  const forwarded = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || requestHeaders.get("x-real-ip");
+  const userAgent = requestHeaders.get("user-agent");
+
   await ignoreSlow(supabase.rpc("sys_audit_write", {
     p_user_id: data.user.id,
     p_action: "LOGIN",
@@ -137,8 +142,8 @@ export async function loginAction(
       email: parsed.data.email.toLowerCase(),
       must_reset_password: profile.must_reset_password,
     },
-    p_ip: null,
-    p_user_agent: null,
+    p_ip: forwarded || null,
+    p_user_agent: userAgent,
     p_request_id: null,
   }));
 
@@ -147,6 +152,21 @@ export async function loginAction(
 
   if (profile.must_reset_password) {
     redirect("/compte/changer-mot-de-passe");
+  }
+
+  const roles = await supabase
+    .from("sys_user_site_roles")
+    .select("role:sys_roles(code)")
+    .eq("user_id", data.user.id);
+  if (roles.error) {
+    return { ok: false, error: "Profil ERP inaccessible." };
+  }
+  if (assignmentsRequireMfa(roles.data ?? [])) {
+    const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (assurance.data?.currentLevel !== "aal2") {
+      const next = safeInternalPath(formData.get("next"), "/");
+      redirect(`${MFA_PATH}?next=${encodeURIComponent(next)}`);
+    }
   }
 
   redirect(safeInternalPath(formData.get("next"), "/"));

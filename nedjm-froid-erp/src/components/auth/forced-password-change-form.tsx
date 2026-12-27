@@ -47,14 +47,14 @@ export function ForcedPasswordChangeForm() {
         </div>
         <div>
           <label htmlFor="new_password" className="block text-sm font-medium">
-            Nouveau mot de passe (min. 10)
+            Nouveau mot de passe (min. 12)
           </label>
           <PasswordInput
             id="new_password"
             name="new_password"
             autoComplete="new-password"
             required
-            minLength={10}
+            minLength={12}
             wrapperClassName="mt-1.5"
             className="w-full rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
           />
@@ -71,7 +71,7 @@ export function ForcedPasswordChangeForm() {
             name="confirm_password"
             autoComplete="new-password"
             required
-            minLength={10}
+            minLength={12}
             wrapperClassName="mt-1.5"
             className="w-full rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
           />

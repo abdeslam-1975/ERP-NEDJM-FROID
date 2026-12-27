@@ -59,9 +59,6 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   if (!storagePath) {
-    if (rawUrl && (rawUrl.startsWith("http://") || rawUrl.startsWith("https://"))) {
-      return NextResponse.redirect(rawUrl, 302);
-    }
     return NextResponse.json({ error: "Fichier non importé." }, { status: 404 });
   }
 

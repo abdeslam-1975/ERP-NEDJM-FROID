@@ -27,6 +27,14 @@ export function hrPdfOptions(supabase: Supabase, origin: string): PdfOptions {
   return {
     baseUrl: origin,
     resolve: async (url) => {
+      if (url.pathname === "/api/rh/doc-asset") {
+        const assetPath = url.searchParams.get("p") ?? "";
+        const { isSafeDocAssetPath } = await import("@/lib/doc/doc-asset-url");
+        if (!isSafeDocAssetPath(assetPath)) return null;
+        const { data } = await supabase.storage.from("doc-assets").download(assetPath);
+        if (!data) return null;
+        return { body: Buffer.from(await data.arrayBuffer()), contentType: data.type || "application/octet-stream" };
+      }
       if (url.pathname !== "/api/rh/fichier") return null;
       const filePath = url.searchParams.get("p") ?? "";
       if (!isSafeHrFilePath(filePath)) return null;

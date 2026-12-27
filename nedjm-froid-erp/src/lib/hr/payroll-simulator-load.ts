@@ -15,6 +15,7 @@ import {
   type ResolvedCompliance,
 } from "@/lib/hr/compliance";
 import { loadComplianceContext } from "@/lib/hr/compliance-load";
+import { loadHrSensitive } from "@/lib/hr/sensitive";
 import type { ContributionDef } from "@/lib/hr/contributions";
 import type { IrgBracket, IrgRule } from "@/lib/hr/irg-calc";
 import { loadIrgEngine } from "@/lib/hr/irg-engine-load";
@@ -317,10 +318,10 @@ async function load(
     poste,
     agency,
   ] = await Promise.all([
-    supabase.from("hr_employees").select("id, matricule, last_name, first_name, nss, irg_category, birth_date, hired_at").eq("id", empId).maybeSingle(),
+    supabase.from("hr_employees").select("id, matricule, last_name, first_name, irg_category, birth_date, hired_at").eq("id", empId).maybeSingle(),
     supabase.from("hr_employee_civil").select("marital_code").eq("employee_id", empId).maybeSingle(),
     supabase.from("hr_employee_contacts").select("address_fr, commune").eq("employee_id", empId).maybeSingle(),
-    supabase.from("hr_employee_bank").select("payment_mode_code, account_no, account_key").eq("employee_id", empId).maybeSingle(),
+    supabase.from("hr_employee_bank").select("payment_mode_code").eq("employee_id", empId).maybeSingle(),
     loadComplianceContext(supabase, { contractIds: [ctrId], siteIds: [siteId], employeeIds: [empId], asOf: start }),
     supabase
       .from("hr_attendance")
@@ -535,6 +536,7 @@ async function load(
     { label: "Modifié le", value: fmtDate(ctr.updated_at) },
   ];
 
+  const sensitive = (await loadHrSensitive(supabase, [empId])).get(empId);
   const startDate = String(ctr.start_date).slice(0, 10);
   const endDate = day(ctr.end_date);
   const subject: SimSubject = {
@@ -542,7 +544,7 @@ async function load(
       id: emp.id,
       matricule: emp.matricule,
       name: `${emp.last_name} ${emp.first_name}`.trim(),
-      nss: emp.nss ?? null,
+      nss: sensitive?.nss ?? null,
       irg_category: emp.irg_category ?? "STANDARD",
       birth_date: day(emp.birth_date),
       hired_at: day(emp.hired_at),
@@ -550,8 +552,8 @@ async function load(
       address_fr: contacts.data?.address_fr ?? null,
       commune: contacts.data?.commune ?? null,
       payment_mode_code: review ? null : (bank.data?.payment_mode_code ?? null),
-      account_no: review ? null : (bank.data?.account_no ?? null),
-      account_key: review ? null : (bank.data?.account_key ?? null),
+      account_no: review ? null : (sensitive?.account_no ?? null),
+      account_key: review ? null : (sensitive?.account_key ?? null),
     },
     contract: {
       id: ctrId,

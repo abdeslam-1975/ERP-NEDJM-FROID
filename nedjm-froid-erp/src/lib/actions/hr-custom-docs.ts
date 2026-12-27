@@ -22,6 +22,7 @@ import {
   type ListLabel,
 } from "@/lib/doc/custom-docs";
 import { docFontOptions, fontFaceCss, fontFileFormat, fontStack, withFontFaces, type UploadedFont } from "@/lib/doc/fonts";
+import { docAssetDisplayUrl } from "@/lib/doc/doc-asset-url";
 import { loadCompanyProfile } from "@/lib/doc/print-kit";
 import { getHrEmployeeFiche, listHrEmployeeFields } from "@/lib/actions/hr-employees";
 import { getHrFicheSettings } from "@/lib/actions/hr-fiche";
@@ -67,7 +68,7 @@ export type CustomDocSelection = {
 
 const DEF_COLUMNS =
   "id, code, doc_type, name_fr, name_ar, family, lang, source, inputs, page, numbering, is_active, created_at, updated_at";
-const FONT_COLUMNS = "id, family, weight, style, format, url, is_active, created_at";
+const FONT_COLUMNS = "id, family, weight, style, format, url, storage_path, is_active, created_at";
 const ASSETS_BUCKET = DOC_ASSETS_BUCKET;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -83,7 +84,10 @@ async function canEditSettings(db: Db) {
 
 async function loadFonts(db: Db): Promise<UploadedFont[]> {
   const { data } = await db.from("doc_fonts").select(FONT_COLUMNS).order("family");
-  return (data ?? []) as UploadedFont[];
+  return ((data ?? []) as Array<UploadedFont & { storage_path?: string | null }>).map((font) => ({
+    ...font,
+    url: docAssetDisplayUrl(font.url, font.storage_path),
+  }));
 }
 
 async function loadDef(db: Db, id: string): Promise<ActionResult<CustomDocDef>> {
@@ -244,7 +248,13 @@ export async function listDocFonts(): Promise<ActionResult<UploadedFont[]>> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("doc_fonts").select(FONT_COLUMNS).order("family").order("weight");
   if (error) return { ok: false, error: error.message };
-  return { ok: true, data: (data ?? []) as UploadedFont[] };
+  return {
+    ok: true,
+    data: ((data ?? []) as Array<UploadedFont & { storage_path?: string | null }>).map((font) => ({
+      ...font,
+      url: docAssetDisplayUrl(font.url, font.storage_path),
+    })),
+  };
 }
 
 const FONT_MAX_BYTES = 5 * 1024 * 1024;
@@ -281,7 +291,7 @@ export async function prepareDocAssetUpload(input: {
   const path = `${input.kind === "font" ? "fonts" : "letterheads"}/${crypto.randomUUID()}.${ext}`;
   const { data, error } = await supabase.storage.from(ASSETS_BUCKET).createSignedUploadUrl(path);
   if (error || !data) return { ok: false, error: error?.message ?? "Envoi refusé." };
-  const url = supabase.storage.from(ASSETS_BUCKET).getPublicUrl(path).data.publicUrl;
+  const url = docAssetDisplayUrl(null, path);
   return { ok: true, data: { path, token: data.token, url, contentType } };
 }
 
@@ -309,7 +319,7 @@ export async function registerDocFont(input: {
     await supabase.storage.from(ASSETS_BUCKET).remove([input.path]);
     return { ok: false, error: "Police trop volumineuse (5 Mo max)." };
   }
-  const url = supabase.storage.from(ASSETS_BUCKET).getPublicUrl(input.path).data.publicUrl;
+  const url = docAssetDisplayUrl(null, input.path);
   const { data, error } = await supabase
     .from("doc_fonts")
     .insert({ family, weight, style, format: kind.format, storage_path: input.path, url })
@@ -321,7 +331,8 @@ export async function registerDocFont(input: {
     return { ok: false, error: error?.message ?? "Enregistrement refusé (droits)." };
   }
   revalidate();
-  return { ok: true, data: data as UploadedFont };
+  const saved = data as UploadedFont & { storage_path?: string | null };
+  return { ok: true, data: { ...saved, url: docAssetDisplayUrl(saved.url, saved.storage_path) } };
 }
 
 export async function setDocFontActive(id: string, active: boolean): Promise<ActionResult> {

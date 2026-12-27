@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { upsertHrFile } from "@/lib/actions/hr-documents";
 import { SS_DOCUMENT, affiliationReady } from "@/lib/hr/candidate-cycle";
 import { HR_DOCS_BUCKET, hrFileDisplayUrl, hrFileHref } from "@/lib/hr/hr-file-url";
+import { findEmployeeByIdentity, loadHrSensitive } from "@/lib/hr/sensitive";
 
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -28,7 +29,7 @@ export async function getEmployeeAffiliation(employeeId: string): Promise<Action
   const [employee, file] = await Promise.all([
     supabase
       .from("hr_employees")
-      .select("id, affiliation_legacy, affiliation_start, hired_at, nss")
+      .select("id, affiliation_legacy, affiliation_start, hired_at")
       .eq("id", employeeId)
       .maybeSingle(),
     supabase
@@ -41,6 +42,8 @@ export async function getEmployeeAffiliation(employeeId: string): Promise<Action
   if (employee.error) return { ok: false, error: employee.error.message };
   if (!employee.data) return { ok: false, error: "Salarié introuvable." };
   if (file.error) return { ok: false, error: file.error.message };
+  const sensitive = await loadHrSensitive(supabase, [employeeId]);
+  const nss = sensitive.get(employeeId)?.nss ?? null;
   return {
     ok: true,
     data: {
@@ -50,7 +53,7 @@ export async function getEmployeeAffiliation(employeeId: string): Promise<Action
         ? String(employee.data.affiliation_start).slice(0, 10)
         : null,
       hired_at: employee.data.hired_at ? String(employee.data.hired_at).slice(0, 10) : null,
-      nss: employee.data.nss ? String(employee.data.nss) : null,
+      nss: nss ? String(nss) : null,
       file_url: file.data
         ? hrFileDisplayUrl(file.data.storage_path, file.data.file_url)
         : null,
@@ -83,12 +86,7 @@ export async function confirmSocialAffiliation(formData: FormData): Promise<Acti
     };
   }
 
-  const { data: clash } = await supabase
-    .from("hr_employees")
-    .select("id, matricule")
-    .eq("nss", nss)
-    .neq("id", employeeId)
-    .limit(1);
+  const clash = (await findEmployeeByIdentity(supabase, "nss", nss)).filter((row) => row.id !== employeeId);
   if (clash?.length) {
     return { ok: false, error: `NSS déjà porté par ${clash[0].matricule}.` };
   }

@@ -306,7 +306,7 @@ const TOOLS: AssistantTool[] = [
       if ("result" in found) return found.result;
       const e = found.employee;
       const [core, contracts] = await Promise.all([
-        supabase.from("hr_employees").select("birth_date, nss, irg_category").eq("id", e.id).maybeSingle(),
+        supabase.from("hr_employees").select("irg_category").eq("id", e.id).maybeSingle(),
         contractsOf(supabase, [e.id]),
       ]);
       const result: ToolResult = {
@@ -315,8 +315,7 @@ const TOOLS: AssistantTool[] = [
         nom_ar: `${e.last_name_ar ?? ""} ${e.first_name_ar ?? ""}`.trim() || undefined,
         statut: e.status,
         date_entree: e.hired_at,
-        date_naissance: core.data?.birth_date ?? null,
-        nss: core.data?.nss ?? null,
+        categorie_irg: core.data?.irg_category ?? null,
         contrats: contracts.map((c) => contractView(c, access)),
         lien: employeeLink(e),
       };

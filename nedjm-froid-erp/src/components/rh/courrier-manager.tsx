@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Eye, FileText, FolderOpen, HardHat, Inbox, Landmark, Pencil, Plus, Printer, Scale, Send, Shield, Stethoscope, Trash2, Users, type LucideIcon } from "lucide-react";
-import { deleteHrMail, listHrMail, listMailLookups, saveHrMail } from "@/lib/actions/hr-mail";
+import { Eye, FileText, FolderOpen, HardHat, Inbox, Landmark, Pencil, Plus, Printer, Scale, Send, Shield, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import { listHrMail, listMailLookups, saveHrMail } from "@/lib/actions/hr-mail";
 import { companyLetterheadUrl } from "@/lib/hr/company-letterhead";
 import type { MailDirection, MailKind, MailParty, MailRow, MailStatus } from "@/lib/hr/mail";
 import type { LeaveEmployee } from "@/lib/actions/hr-leave";
 import { DocumentTypeCards } from "@/components/rh/document-type-cards";
-import { useDeleteConfirm } from "@/components/rh/delete-confirm";
 import { RhAlert, RhChip, RhField, RhModal, rhInput } from "@/components/rh/rh-ui";
 import { Button } from "@/components/ui/button";
 import { DataTable, dataColumns, type DataColumn } from "@/components/ui/data-table";
@@ -50,7 +49,7 @@ function formatDay(iso: string) {
   return year && month && day ? `${day}/${month}/${year}` : iso;
 }
 
-function columnsFor(partyKey: MailParty, act: (kind: "view" | "edit" | "print" | "pdf" | "delete", row: MailRow) => void): DataColumn<MailRow>[] {
+function columnsFor(partyKey: MailParty, act: (kind: "view" | "edit" | "print" | "pdf", row: MailRow) => void): DataColumn<MailRow>[] {
   const columns: DataColumn<MailRow>[] = [
     col.accessor("number", { header: "N°", meta: { className: "whitespace-nowrap font-medium tabular-nums" } }),
     col.accessor("registered_on", {
@@ -94,9 +93,6 @@ function columnsFor(partyKey: MailParty, act: (kind: "view" | "edit" | "print" |
           </Button>
           <Button variant="secondary" size="sm" className={`${rowAction} bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-600`} onClick={() => act("pdf", row.original)}>
             <FileText aria-hidden /> PDF certifié
-          </Button>
-          <Button variant="secondary" size="sm" className={`${rowAction} bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-600`} onClick={() => act("delete", row.original)}>
-            <Trash2 aria-hidden /> Supprimer
           </Button>
         </div>
       ),
@@ -247,7 +243,6 @@ function DirectionCard({
 }
 
 export function CourrierManager({ initialRows }: { initialRows: MailRow[] }) {
-  const confirmDelete = useDeleteConfirm();
   const [mail, setMail] = useState(initialRows);
   const [direction, setDirection] = useState<MailDirection>("OUT");
   const [party, setParty] = useState<MailParty | null>(null);
@@ -290,7 +285,7 @@ export function CourrierManager({ initialRows }: { initialRows: MailRow[] }) {
     });
   }
 
-  function act(kind: "view" | "edit" | "print" | "pdf" | "delete", row: MailRow) {
+  function act(kind: "view" | "edit" | "print" | "pdf", row: MailRow) {
     if (kind === "view") {
       setView(row);
       return;
@@ -306,20 +301,7 @@ export function CourrierManager({ initialRows }: { initialRows: MailRow[] }) {
     if (kind === "pdf") {
       if (row.file_href) window.open(row.file_href, "_blank", "noopener,noreferrer");
       else setError("Aucune pièce certifiée n'est jointe à ce courrier.");
-      return;
     }
-    void confirmDelete(`Supprimer le courrier ${row.number} ? Son numéro ne sera pas réattribué.`).then((ok) => {
-      if (!ok) return;
-      setError(null);
-      startTransition(async () => {
-        const result = await deleteHrMail(row.id);
-        if (!result.ok) {
-          setError(result.error);
-          return;
-        }
-        setMail((current) => current.filter((item) => item.id !== row.id));
-      });
-    });
   }
 
   const columns = party ? columnsFor(party, act) : [];

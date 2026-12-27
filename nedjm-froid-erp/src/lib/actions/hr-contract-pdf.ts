@@ -40,6 +40,8 @@ export async function prepareContractPdfUpload(input: unknown): Promise<ActionRe
   if (!(await getWorkspaceProfile())) return { ok: false, error: "Session requise." };
   if (!geminiConfigured()) return { ok: false, error: "Lecture IA non configurée (clé GEMINI_API_KEY absente)." };
   const supabase = await createClient();
+  const allowed = await supabase.rpc("erp_has_perm", { p_screen: "contracts", p_action: "update" });
+  if (allowed.error || allowed.data !== true) return { ok: false, error: "Le droit « Contrats — modifier » est nécessaire." };
   const path = `${STAGING}/${crypto.randomUUID()}.${EXT[parsed.data.mime]}`;
   const { data, error } = await supabase.storage.from(HR_DOCS_BUCKET).createSignedUploadUrl(path);
   if (error || !data) return { ok: false, error: error?.message ?? "Envoi refusé." };
@@ -53,6 +55,8 @@ export async function readContractPdf(input: unknown): Promise<ActionResult<Cont
   if (!(await getWorkspaceProfile())) return { ok: false, error: "Session requise." };
   if (!geminiConfigured()) return { ok: false, error: "Lecture IA non configurée (clé GEMINI_API_KEY absente)." };
   const supabase = await createClient();
+  const allowed = await supabase.rpc("erp_has_perm", { p_screen: "contracts", p_action: "update" });
+  if (allowed.error || allowed.data !== true) return { ok: false, error: "Le droit « Contrats — modifier » est nécessaire." };
   const { data: blob, error } = await supabase.storage.from(HR_DOCS_BUCKET).download(parsed.data.path);
   if (error || !blob) return { ok: false, error: error?.message ?? "Fichier introuvable." };
   if (blob.size > CONTRACT_PDF_MAX_BYTES) return { ok: false, error: "Fichier supérieur à 14 Mo." };
