@@ -10,6 +10,7 @@ import {
   payrollRunActionSchema,
 } from "@/lib/validations/hr";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
+import { loadHrSensitive } from "@/lib/hr/sensitive";
 import {
   HR_PAYROLL_CLOSE_ROLES,
   HR_SALARY_VALUE_ROLES,
@@ -1085,14 +1086,17 @@ async function computePayrollSlips(
   const empIds = [...new Set(contracts.map((c) => c.employee_id))];
   const employees = empIds.length
     ? must(
-        await supabase.from("hr_employees").select("id, irg_category, nss, matricule").in("id", empIds),
+        await supabase.from("hr_employees").select("id, irg_category, matricule").in("id", empIds),
         "Employés",
       )
     : [];
   const irgCat = new Map(
     (employees ?? []).map((e) => [e.id, e.irg_category ?? "STANDARD"]),
   );
-  const empById = new Map((employees ?? []).map((e) => [e.id, e]));
+  const sensitiveById = await loadHrSensitive(supabase, empIds);
+  const empById = new Map(
+    (employees ?? []).map((e) => [e.id, { ...e, nss: sensitiveById.get(e.id)?.nss ?? null }]),
+  );
 
   const compliance = await loadComplianceContext(supabase, {
     contractIds: contracts.map((c) => c.id),
@@ -1545,7 +1549,7 @@ export async function listPayrollSlips(input: {
   const { data, error } = await supabase
     .from("hr_payroll_slips")
     .select(
-      "id, run_id, employee_id, hr_contract_id, days_worked, days_paid, days_leave, days_absence, days_weekend, days_abandon, days_rappel, days_by_code, net_target, gross_amount, employee_ss, employer_ss, cacobatph, intemperies_employee, intemperies_employer, extra_employee, extra_employer, extra_contributions, irg_base, irg_amount, net_payable, status_code, legal_snapshot, employee:hr_employees ( matricule, last_name, first_name, nss, birth_date, hired_at )",
+      "id, run_id, employee_id, hr_contract_id, days_worked, days_paid, days_leave, days_absence, days_weekend, days_abandon, days_rappel, days_by_code, net_target, gross_amount, employee_ss, employer_ss, cacobatph, intemperies_employee, intemperies_employer, extra_employee, extra_employer, extra_contributions, irg_base, irg_amount, net_payable, status_code, legal_snapshot, employee:hr_employees ( matricule, last_name, first_name, birth_date, hired_at )",
     )
     .in("run_id", runIds);
   if (error) return { ok: false, error: error.message };
@@ -1616,7 +1620,7 @@ export async function listPayrollSlips(input: {
     empIds.length
       ? supabase
           .from("hr_employee_bank")
-          .select("employee_id, payment_mode_code, account_no, account_key")
+          .select("employee_id, payment_mode_code")
           .in("employee_id", empIds)
       : {
           data: [] as Array<{
@@ -1646,7 +1650,20 @@ export async function listPayrollSlips(input: {
   }
   const civilMap = new Map((civil.data ?? []).map((r) => [r.employee_id, r]));
   const contactMap = new Map((contacts.data ?? []).map((r) => [r.employee_id, r]));
-  const bankMap = new Map((bank.data ?? []).map((r) => [r.employee_id, r]));
+  const slipSensitive = await loadHrSensitive(
+    supabase,
+    [...new Set((data ?? []).map((row) => row.employee_id))],
+  );
+  const bankMap = new Map(
+    (bank.data ?? []).map((r) => [
+      r.employee_id,
+      {
+        ...r,
+        account_no: slipSensitive.get(r.employee_id)?.account_no ?? null,
+        account_key: slipSensitive.get(r.employee_id)?.account_key ?? null,
+      },
+    ]),
+  );
   const qualMap = new Map((quals.data ?? []).map((r) => [r.employee_id, r]));
   const contractMap = new Map((contracts.data ?? []).map((r) => [r.id, r]));
   const siteMap = new Map(
@@ -1711,7 +1728,7 @@ export async function listPayrollSlips(input: {
         employee_name: `${emp?.last_name ?? ""} ${emp?.first_name ?? ""}`.trim(),
         last_name: emp?.last_name ?? "",
         first_name: emp?.first_name ?? "",
-        nss: emp?.nss ?? null,
+        nss: slipSensitive.get(row.employee_id)?.nss ?? null,
         birth_date: emp?.birth_date ?? null,
         hired_at: emp?.hired_at ?? null,
         marital_code: cv?.marital_code ?? null,
@@ -1803,7 +1820,7 @@ export async function loadPayrollSlipDetails(
     supabase.from("hr_employee_contacts").select("employee_id, address_fr, commune").in("employee_id", empIds),
     supabase
       .from("hr_employee_bank")
-      .select("employee_id, payment_mode_code, account_no, account_key")
+      .select("employee_id, payment_mode_code")
       .in("employee_id", empIds),
     supabase.from("hr_employee_qualifications").select("employee_id, level_code").in("employee_id", empIds),
     contractIds.length
@@ -1845,7 +1862,17 @@ export async function loadPayrollSlipDetails(
   }
   const civilMap = new Map((civil.data ?? []).map((r) => [r.employee_id, r]));
   const contactMap = new Map((contacts.data ?? []).map((r) => [r.employee_id, r]));
-  const bankMap = new Map((bank.data ?? []).map((r) => [r.employee_id, r]));
+  const detailSensitive = await loadHrSensitive(supabase, empIds);
+  const bankMap = new Map(
+    (bank.data ?? []).map((r) => [
+      r.employee_id,
+      {
+        ...r,
+        account_no: detailSensitive.get(r.employee_id)?.account_no ?? null,
+        account_key: detailSensitive.get(r.employee_id)?.account_key ?? null,
+      },
+    ]),
+  );
   const qualMap = new Map((quals.data ?? []).map((r) => [r.employee_id, r]));
   const contractMap = new Map((contracts.data ?? []).map((r) => [r.id, r]));
   return {

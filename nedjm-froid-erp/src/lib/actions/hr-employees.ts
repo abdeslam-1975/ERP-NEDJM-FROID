@@ -21,6 +21,7 @@ import {
   validateFicheConstraints,
 } from "@/lib/hr/employee-fiche-constraints";
 import { matriculeKey } from "@/lib/hr/contract-import";
+import { applySensitiveBank, findEmployeeByIdentity, loadHrSensitive } from "@/lib/hr/sensitive";
 import { nextMatriculeForHire } from "@/lib/hr/employee-matricule";
 import {
   collapseRegisterPeriods,
@@ -224,7 +225,7 @@ function attrText(attrs: unknown, key: string): string | null {
 }
 
 const EMP_CORE_SELECT =
-  "id, matricule, fiche_reference, last_name, first_name, last_name_ar, first_name_ar, nss, nin, birth_date, hired_at, photo_url, irg_category, status, created_at, updated_at, attrs, fiche_done_at";
+  "id, matricule, fiche_reference, last_name, first_name, last_name_ar, first_name_ar, birth_date, hired_at, photo_url, irg_category, status, created_at, updated_at, attrs, fiche_done_at";
 
 function algiersMonth(iso: string): string | null {
   const date = new Date(iso);
@@ -402,6 +403,7 @@ async function loadCardCompletion(
   const civils = mapBy(civil);
   const ks = mapBy(contacts);
   const banks = mapBy(bank);
+  applySensitiveBank([...banks.values()], await loadHrSensitive(supabase, ids));
   const socials = mapBy(social);
   const quals = mapBy(qual);
   const docs = new Map<string, string[]>();
@@ -695,6 +697,7 @@ export async function listHrEmployeeFiches(): Promise<ActionResult<HrEmployeeFic
   const civils = mapBy(civil);
   const ks = mapBy(contacts);
   const banks = mapBy(bank);
+  applySensitiveBank([...banks.values()], await loadHrSensitive(supabase, ids));
   const socials = mapBy(social);
   const quals = mapBy(qual);
 
@@ -721,11 +724,11 @@ export async function listHrEmployeeFiches(): Promise<ActionResult<HrEmployeeFic
 }
 
 const EMPLOYEE_LIST_SELECT =
-  "id, matricule, last_name, first_name, last_name_ar, first_name_ar, nss, nin, birth_date, hired_at, photo_url, irg_category, status, created_at, updated_at, fiche_done_at, attrs";
+  "id, matricule, last_name, first_name, last_name_ar, first_name_ar, birth_date, hired_at, photo_url, irg_category, status, created_at, updated_at, fiche_done_at, attrs";
 
 /** Names and identity only. Dialogs and contracts do not need the card's extra JSON. */
 const EMPLOYEE_PICKER_SELECT =
-  "id, matricule, last_name, first_name, last_name_ar, first_name_ar, nss, nin, birth_date, hired_at, photo_url, irg_category, status, created_at, updated_at, fiche_done_at";
+  "id, matricule, last_name, first_name, last_name_ar, first_name_ar, birth_date, hired_at, photo_url, irg_category, status, created_at, updated_at, fiche_done_at";
 
 /** PostgREST returns at most 1000 rows. A single limit drops workers past that cut. */
 async function loadEmployeeSource(
@@ -744,6 +747,12 @@ async function loadEmployeeSource(
     const { data, error } = await (completedOnly ? query.not("fiche_done_at", "is", null) : query);
     if (error) return { error };
     const page = (data ?? []) as unknown as Array<HrEmployeeRow & { attrs?: unknown }>;
+    const sensitive = await loadHrSensitive(supabase, page.map((row) => row.id));
+    for (const row of page) {
+      const hit = sensitive.get(row.id);
+      row.nss = hit?.nss ?? null;
+      row.nin = hit?.nin ?? null;
+    }
     source.push(...page);
     if (page.length < pageSize) return { source };
   }
@@ -835,16 +844,25 @@ export async function getHrEmployeeFiche(
   ]);
   if (files.error) return { ok: false, error: files.error.message };
 
+  const sensitive = (await loadHrSensitive(supabase, [id])).get(id);
+  const bankRow = (bank.data as Record<string, unknown> | null) ?? null;
+  if (bankRow) {
+    bankRow.account_no = sensitive?.account_no ?? null;
+    bankRow.account_key = sensitive?.account_key ?? null;
+  }
+
   return {
     ok: true,
     data: mergeFiche(
       {
         ...emp,
+        nss: sensitive?.nss ?? null,
+        nin: sensitive?.nin ?? null,
         irg_category: emp.irg_category as HrEmployeeRow["irg_category"],
       },
       (civil.data as Record<string, unknown> | null) ?? null,
       (contacts.data as Record<string, unknown> | null) ?? null,
-      (bank.data as Record<string, unknown> | null) ?? null,
+      bankRow,
       (social.data as Record<string, unknown> | null) ?? null,
       (qual.data as Record<string, unknown> | null) ?? null,
       ((files.data ?? []) as Array<{ doc_type_code: string }>).map((file) => file.doc_type_code),
@@ -860,12 +878,8 @@ async function sameEmployeeElsewhere(
   const nss = person.nss.replace(/\D/g, "");
   const load = async (column: "nin" | "nss", value: string) => {
     if (!value) return [];
-    const { data } = await supabase
-      .from("hr_employees")
-      .select("id, matricule, last_name, first_name")
-      .eq(column, value)
-      .limit(5);
-    return (data ?? []).filter((row) => row.id !== person.id);
+    const data = await findEmployeeByIdentity(supabase, column, value);
+    return data.filter((row) => row.id !== person.id);
   };
   const [byNin, byNss] = await Promise.all([
     load("nin", nin.length === 18 ? nin : ""),

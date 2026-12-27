@@ -158,6 +158,10 @@ async function ocrDataUrl(
   mode: "auto" | "sparse" = "auto",
 ): Promise<string> {
   const worker = await createWorker("fra", 1, {
+    workerPath: "/ocr/worker.min.js",
+    corePath: "/ocr",
+    langPath: "/ocr",
+    gzip: true,
     logger: (m) => {
       if (m.status === "recognizing text" && typeof m.progress === "number") {
         const base = mode === "auto" ? 0 : 50;

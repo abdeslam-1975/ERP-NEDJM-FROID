@@ -75,7 +75,7 @@ export function fontFaceCss(uploaded: readonly UploadedFont[]): string {
     }
   }
   for (const f of uploaded) {
-    if (!f.is_active || !/^https?:\/\//i.test(f.url)) continue;
+    if (!f.is_active || !/^(https?:\/\/|\/api\/rh\/doc-asset\?)/i.test(f.url)) continue;
     rules.push(
       `@font-face { font-family: ${quote(f.family)}; font-style: ${f.style}; font-weight: ${f.weight}; font-display: swap; src: url("${f.url.replace(/["\\)]/g, "")}") format("${f.format}"); }`,
     );

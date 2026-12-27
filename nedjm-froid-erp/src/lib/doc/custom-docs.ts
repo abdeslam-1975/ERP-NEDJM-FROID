@@ -5,6 +5,7 @@ import type { DocField, DocList } from "@/lib/doc/registry";
 import type { HrCompanyProfile } from "@/lib/hr/company-profile";
 import { formatAmount, frenchAmountWords } from "@/lib/hr/doc-format";
 import { arabicLongDate, arabicNumberWords } from "@/lib/hr/work-contract";
+import { docAssetDisplayUrl } from "@/lib/doc/doc-asset-url";
 
 /**
  * Documents created from Paramètres RH › Documents › Créer un document. A definition says where the
@@ -631,7 +632,7 @@ export function customDocData(
 /** Letterhead printed by a definition (company one, its own image, or none). */
 export function customLetterhead(page: PageSetup, companyLetterhead: string) {
   if (page.letterhead === "none") return "";
-  if (page.letterhead === "custom") return page.letterhead_url;
+  if (page.letterhead === "custom") return docAssetDisplayUrl(page.letterhead_url);
   return companyLetterhead;
 }
 
