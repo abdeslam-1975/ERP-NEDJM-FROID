@@ -905,7 +905,15 @@ export async function saveCaissePurchase(input: PurchaseInput): Promise<ActionRe
     if (requestProblem) return fail(requestProblem);
     const rule = await readPurchaseRule(supabase);
     const requestId =
-      rule.ready && grand >= rule.threshold ? input.purchaseRequestId?.trim() || null : null;
+      purchaseRequestRequired({
+        ready: rule.ready,
+        kind: "ACHAT",
+        activeFrom: rule.activeFrom,
+        total: grand,
+        threshold: rule.threshold,
+      })
+        ? input.purchaseRequestId?.trim() || null
+        : null;
     const inserted = await supabase
       .from("caisse_operations")
       .insert({ ...header, created_by: userId, ...(requestId ? { purchase_request_id: requestId } : {}) })

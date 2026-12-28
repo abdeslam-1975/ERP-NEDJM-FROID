@@ -33,7 +33,12 @@ import {
 import { CaisseBulkBonsPanel } from "@/components/caisse/caisse-bulk-bons";
 import { CaissePurchaseRequests } from "@/components/caisse/caisse-purchase-requests";
 import { getCaissePurchaseBoard, type PurchaseRequestRow } from "@/lib/actions/caisse-purchase-requests";
-import { purchaseRequestRequired, purchaseRequestUsable } from "@/lib/caisse/purchase-request";
+import {
+  purchaseRequestRequired,
+  purchaseRequestUsable,
+  purchaseRuleStarted,
+  purchaseRuleStartLabel,
+} from "@/lib/caisse/purchase-request";
 import { bonExtractNeedsAi, evaluateBonMatch, type BonCheckStatus } from "@/lib/caisse/bon-check";
 import { prepareBonDataUrl, readBonFromDataUrl } from "@/lib/caisse/bon-ocr";
 import { readCaisseBonWithAi } from "@/lib/actions/caisse";
@@ -348,6 +353,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
   }
 
   async function loadPurchaseRequests() {
+    if (!data?.purchaseRuleReady || !purchaseRuleStarted(data.purchaseRuleActiveFrom)) return;
     const result = await getCaissePurchaseBoard();
     if (result.ok) setPurchaseRequests(result.data.requests);
   }
@@ -1462,7 +1468,9 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
       <div className="panel action-bar">
         <div className="toolbar">
           <button type="button" className="btn-action btn-green" onClick={openOperation}>OPÉRATION</button>
-          <button type="button" className="btn-action btn-teal" onClick={() => setRequestsOpen(true)}>DEMANDES</button>
+          {!data.purchaseRuleReady || purchaseRuleStarted(data.purchaseRuleActiveFrom) ? (
+            <button type="button" className="btn-action btn-teal" onClick={() => setRequestsOpen(true)}>DEMANDES</button>
+          ) : null}
           {flags?.canSeeCaisse || flags?.isAdmin ? <button type="button" className="btn-action btn-purple" onClick={() => void openFinance()}>CAISSE</button> : null}
           {flags?.canSeeCaisse || flags?.isAdmin ? <button type="button" className="btn-action btn-teal" onClick={() => void openClose()}>CLÔTURE</button> : null}
           {flags?.isAdmin ? <button type="button" className="btn-action btn-navy" onClick={() => void openAdmin()}>ADMIN</button> : null}
@@ -1543,9 +1551,11 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
       {data && !data.purchaseRuleReady ? (
         <p className="hint">Demandes d&apos;achat inactives : exécutez le SQL « caisse_purchase_requests » sur Supabase.</p>
       ) : null}
-      {data?.purchaseRuleReady ? (
+      {data?.purchaseRuleReady && data.purchaseRuleActiveFrom ? (
         <p className="hint">
-          Achats à partir de {formatDa(data.purchaseThreshold)} DA : demande d&apos;achat acceptée obligatoire.
+          {purchaseRuleStarted(data.purchaseRuleActiveFrom)
+            ? `Achats à partir de ${formatDa(data.purchaseThreshold)} DA : demande d'achat acceptée obligatoire.`
+            : `Demandes d'achat : démarrage le ${purchaseRuleStartLabel(data.purchaseRuleActiveFrom)} pour les achats à partir de ${formatDa(data.purchaseThreshold)} DA.`}
         </p>
       ) : null}
 

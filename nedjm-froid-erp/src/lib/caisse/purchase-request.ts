@@ -9,6 +9,24 @@ export type PurchaseRule = {
   activeFrom: string | null;
 };
 
+/** True once the purchase-request feature has reached its start date. */
+export function purchaseRuleStarted(activeFrom: string | null | undefined, at: string | number = Date.now()): boolean {
+  if (!activeFrom) return false;
+  const start = Date.parse(activeFrom);
+  const moment = typeof at === "number" ? at : Date.parse(at);
+  return Number.isFinite(start) && Number.isFinite(moment) && moment >= start;
+}
+
+/** Start date of the purchase-request feature, shown in Algiers time (jj/mm/aaaa). */
+export function purchaseRuleStartLabel(activeFrom: string): string {
+  return new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Africa/Algiers",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(activeFrom));
+}
+
 export function purchaseRequestRequired(input: {
   ready: boolean;
   kind?: string;
@@ -19,8 +37,7 @@ export function purchaseRequestRequired(input: {
 }): boolean {
   if (!input.ready) return false;
   if (input.kind && input.kind !== "ACHAT") return false;
-  if (!input.activeFrom) return false;
-  if (input.createdAt && input.createdAt < input.activeFrom) return false;
+  if (!purchaseRuleStarted(input.activeFrom, input.createdAt || Date.now())) return false;
   return input.total >= input.threshold;
 }
 

@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { notifyPurchaseRequest } from "@/lib/caisse/notify-purchase-request";
-import type { PurchaseRequestStatus } from "@/lib/caisse/purchase-request";
+import {
+  purchaseRuleStarted,
+  purchaseRuleStartLabel,
+  type PurchaseRequestStatus,
+} from "@/lib/caisse/purchase-request";
 import { isCaissePrincipaleName } from "@/lib/caisse/soldes";
 import { createClient } from "@/lib/supabase/server";
 
@@ -76,6 +80,16 @@ async function gate() {
     isMaster: !!ctx.isMaster,
     isSuperAdmin: ctx.isSuperAdmin != null ? !!ctx.isSuperAdmin : workspace.isSuperAdmin,
   };
+}
+
+async function refuseBeforeStart(supabase: Awaited<ReturnType<typeof createClient>>): Promise<string | null> {
+  const rule = await supabase.rpc("caisse_purchase_rule");
+  if (rule.error) return rule.error.message;
+  const row = Array.isArray(rule.data) ? rule.data[0] : rule.data;
+  const activeFrom = row?.active_from ? String(row.active_from) : null;
+  if (!activeFrom) return "Demandes d'achat inactives.";
+  if (purchaseRuleStarted(activeFrom)) return null;
+  return `Les demandes d'achat démarrent le ${purchaseRuleStartLabel(activeFrom)}.`;
 }
 
 export async function getCaissePurchaseBoard(): Promise<ActionResult<PurchaseRequestBoard>> {
@@ -193,6 +207,8 @@ export async function saveCaissePurchaseRequest(input: {
 }): Promise<ActionResult<{ id: string; message: string }>> {
   const access = await gate();
   if ("ok" in access) return access;
+  const notStarted = await refuseBeforeStart(access.supabase);
+  if (notStarted) return fail(notStarted);
   const saved = await access.supabase.rpc("caisse_save_purchase_request", {
     p_id: input.id || null,
     p_buyer: input.buyer,
@@ -263,6 +279,8 @@ async function deliverNotice(
 export async function submitCaissePurchaseRequest(id: string): Promise<ActionResult<{ message: string }>> {
   const access = await gate();
   if ("ok" in access) return access;
+  const notStarted = await refuseBeforeStart(access.supabase);
+  if (notStarted) return fail(notStarted);
   const submitted = await access.supabase.rpc("caisse_submit_purchase_request", { p_id: id });
   if (submitted.error) return fail(submitted.error.message);
   return deliverNotice(access.supabase, id);
@@ -271,6 +289,8 @@ export async function submitCaissePurchaseRequest(id: string): Promise<ActionRes
 export async function retryCaissePurchaseRequestNotify(id: string): Promise<ActionResult<{ message: string }>> {
   const access = await gate();
   if ("ok" in access) return access;
+  const notStarted = await refuseBeforeStart(access.supabase);
+  if (notStarted) return fail(notStarted);
   const row = await access.supabase.from("caisse_purchase_requests").select("status").eq("id", id).maybeSingle();
   if (row.error) return fail(row.error.message);
   if (row.data?.status !== "sent") return fail("Seul un avis d'une demande envoyée peut être renvoyé.");
@@ -284,6 +304,8 @@ export async function decideCaissePurchaseRequest(input: {
 }): Promise<ActionResult<{ message: string }>> {
   const access = await gate();
   if ("ok" in access) return access;
+  const notStarted = await refuseBeforeStart(access.supabase);
+  if (notStarted) return fail(notStarted);
   if (!access.isSuperAdmin) return fail("Décision réservée au super-admin.");
   const decided = await access.supabase.rpc("caisse_decide_purchase_request", {
     p_id: input.id,

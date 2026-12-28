@@ -3,6 +3,8 @@ import {
   purchaseRequestRequired,
   purchaseRequestStatusLabel,
   purchaseRequestUsable,
+  purchaseRuleStarted,
+  purchaseRuleStartLabel,
 } from "./purchase-request";
 import { PURCHASE_REQUEST_EMAIL } from "./purchase-request";
 
@@ -53,6 +55,19 @@ describe("demande d'achat caisse", () => {
         threshold: 5000,
       }),
     ).toBe(false);
+  });
+
+  it("ne démarre qu'à la date d'activation, quel que soit le format de l'heure", () => {
+    const start = "2026-12-31T23:00:00+00:00";
+    const rule = { ready: true, kind: "ACHAT", activeFrom: start, total: 18000, threshold: 5000 };
+    expect(purchaseRuleStarted(start, "2026-12-31T22:59:59.000Z")).toBe(false);
+    expect(purchaseRuleStarted(start, "2026-12-31T23:00:00.000Z")).toBe(true);
+    expect(purchaseRuleStarted(start, "2027-01-01T00:30:00+02:00")).toBe(false);
+    expect(purchaseRuleStarted(null, "2027-01-02T00:00:00.000Z")).toBe(false);
+    expect(purchaseRequestRequired({ ...rule, createdAt: "2026-12-28T10:00:00.000Z" })).toBe(false);
+    expect(purchaseRequestRequired({ ...rule, createdAt: "2027-01-01T07:00:00.123456+00:00" })).toBe(true);
+    expect(purchaseRequestRequired({ ...rule, activeFrom: "2999-01-01T00:00:00Z" })).toBe(false);
+    expect(purchaseRuleStartLabel(start)).toBe("01/01/2027");
   });
 
   it("n'accepte une demande que notifiée, du même achat, et suffisante", () => {
