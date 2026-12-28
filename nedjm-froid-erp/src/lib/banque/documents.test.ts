@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  allowedBanqueExternalUrl,
   buildBanqueStoragePath,
   extractDriveFileId,
   parseBanqueStorageRef,
@@ -39,5 +40,33 @@ describe("banque documents helpers", () => {
       "storage://banque-docs/a/b/fac__x.pdf",
     );
     expect(href).toBe("/api/banque/documents/11111111-1111-1111-1111-111111111111/fac");
+  });
+
+  it("allows only Google Drive files as external documents", () => {
+    const canonical = "https://drive.google.com/file/d/abcXYZ12345/view";
+    expect(allowedBanqueExternalUrl("https://drive.google.com/file/d/abcXYZ12345/view?usp=drivesdk")).toBe(canonical);
+    expect(allowedBanqueExternalUrl("https://drive.google.com/open?id=abcXYZ12345")).toBe(canonical);
+    expect(allowedBanqueExternalUrl("https://docs.google.com/uc?id=abcXYZ12345")).toBe(canonical);
+    for (const url of [
+      "https://example.com/file/d/abcXYZ12345/view",
+      "https://example.com/?next=drive.google.com/file/d/abcXYZ12345",
+      "https://drive.google.com.example.com/file/d/abcXYZ12345/view",
+      "https://drive.google.com@example.com/file/d/abcXYZ12345/view",
+      "http://drive.google.com/file/d/abcXYZ12345/view",
+      "https://drive.google.com/other?id=abcXYZ12345",
+      "javascript:alert(1)",
+    ]) {
+      expect(allowedBanqueExternalUrl(url)).toBeNull();
+    }
+  });
+
+  it("routes Drive links through the API and hides other external links", () => {
+    const id = "11111111-1111-1111-1111-111111111111";
+    expect(resolveBanqueDocumentHref(id, "bc", "https://drive.google.com/file/d/abcXYZ12345/view")).toBe(
+      `/api/banque/documents/${id}/bc`,
+    );
+    expect(resolveBanqueDocumentHref(id, "bc", "https://example.com/bc.pdf")).toBeNull();
+    expect(resolveBanqueDocumentHref(id, "bc", "data:image/jpeg;base64,AAAA")).toBe("data:image/jpeg;base64,AAAA");
+    expect(resolveBanqueDocumentHref(id, "bc", "data:text/html;base64,AAAA")).toBeNull();
   });
 });

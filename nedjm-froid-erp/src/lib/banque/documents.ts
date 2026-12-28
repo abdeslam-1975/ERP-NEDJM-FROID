@@ -36,15 +36,54 @@ export function parseBanqueStorageRef(url: string | null | undefined): string | 
   return path || null;
 }
 
+const DRIVE_HOSTS = new Set(["drive.google.com", "docs.google.com"]);
+const DRIVE_ID = /^[A-Za-z0-9_-]{10,200}$/;
+const DRIVE_RESOURCE_KEY = /^[A-Za-z0-9_-]{1,100}$/;
+const SAFE_DATA_URL = /^data:(application\/pdf|image\/(png|jpe?g|webp|gif));base64,/i;
+
+/**
+ * Only archived Google Drive files may leave the app. The target is rebuilt
+ * from the file id, so no other host, path or query string is forwarded.
+ */
+export function allowedBanqueExternalUrl(url: string | null | undefined): string | null {
+  const trimmed = url?.trim();
+  if (!trimmed) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" || !DRIVE_HOSTS.has(parsed.hostname)) return null;
+  if (parsed.username || parsed.password || parsed.port) return null;
+
+  let id: string | null = null;
+  const filePath = parsed.pathname.match(/^\/file\/(?:u\/\d+\/)?d\/([^/]+)(?:\/(?:view|edit|preview))?\/?$/);
+  if (parsed.hostname === "drive.google.com" && filePath) {
+    id = filePath[1];
+  } else if (parsed.pathname === "/open" || parsed.pathname === "/uc") {
+    id = parsed.searchParams.get("id");
+  }
+  if (!id || !DRIVE_ID.test(id)) return null;
+
+  const target = new URL(`https://drive.google.com/file/d/${id}/view`);
+  const resourceKey = parsed.searchParams.get("resourcekey");
+  if (resourceKey && DRIVE_RESOURCE_KEY.test(resourceKey)) target.searchParams.set("resourcekey", resourceKey);
+  return target.toString();
+}
+
+export function isSafeBanqueDataUrl(url: string | null | undefined): boolean {
+  return SAFE_DATA_URL.test(url?.trim() ?? "");
+}
+
 export function isBanqueDocumentHref(url: string | null | undefined): boolean {
   if (!url) return false;
   const trimmed = url.trim();
   return (
     trimmed.startsWith(STORAGE_PREFIX) ||
     trimmed.startsWith("/api/banque/documents/") ||
-    trimmed.startsWith("http://") ||
-    trimmed.startsWith("https://") ||
-    trimmed.startsWith("data:")
+    Boolean(allowedBanqueExternalUrl(trimmed)) ||
+    isSafeBanqueDataUrl(trimmed)
   );
 }
 
@@ -60,16 +99,14 @@ export function resolveBanqueDocumentHref(
   if (!url) return null;
   const trimmed = url.trim();
   if (!trimmed) return null;
-  if (parseBanqueStorageRef(trimmed) || trimmed.startsWith("/api/banque/documents/")) {
+  if (
+    parseBanqueStorageRef(trimmed) ||
+    trimmed.startsWith("/api/banque/documents/") ||
+    allowedBanqueExternalUrl(trimmed)
+  ) {
     return banqueDocumentApiPath(lineId, kind);
   }
-  if (
-    trimmed.startsWith("http://") ||
-    trimmed.startsWith("https://") ||
-    trimmed.startsWith("data:")
-  ) {
-    return trimmed;
-  }
+  if (isSafeBanqueDataUrl(trimmed)) return trimmed;
   return null;
 }
 
