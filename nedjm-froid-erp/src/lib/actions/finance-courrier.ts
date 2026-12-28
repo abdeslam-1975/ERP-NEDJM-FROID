@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import {
+  allowedBanqueExternalUrl,
   BANQUE_DOCS_BUCKET,
   guessExtFromMime,
+  isSafeBanqueDataUrl,
   parseBanqueStorageRef,
   toBanqueStorageRef,
 } from "@/lib/banque/documents";
@@ -521,7 +523,8 @@ export async function getFinanceCourrierScanUrl(id: string): Promise<ActionResul
   const ref = data?.scan_url ? String(data.scan_url) : "";
   const path = parseBanqueStorageRef(ref);
   if (!path) {
-    if (/^https?:\/\//i.test(ref) || ref.startsWith("data:")) return { ok: true, data: { url: ref } };
+    const fallback = allowedBanqueExternalUrl(ref) ?? (isSafeBanqueDataUrl(ref) ? ref.trim() : null);
+    if (fallback) return { ok: true, data: { url: fallback } };
     return fail("Scan introuvable.");
   }
   const signed = await supabase.storage.from(BANQUE_DOCS_BUCKET).createSignedUrl(path, 60 * 30);

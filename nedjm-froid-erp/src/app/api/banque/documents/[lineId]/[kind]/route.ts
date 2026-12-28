@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  allowedBanqueExternalUrl,
   BANQUE_DOCS_BUCKET,
   isBanqueDocKind,
   parseBanqueStorageRef,
@@ -59,8 +60,11 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   if (!storagePath) {
-    if (rawUrl && (rawUrl.startsWith("http://") || rawUrl.startsWith("https://"))) {
-      return NextResponse.redirect(rawUrl, 302);
+    const external = allowedBanqueExternalUrl(rawUrl);
+    if (external) {
+      const res = NextResponse.redirect(external, 302);
+      res.headers.set("Cache-Control", "private, no-store");
+      return res;
     }
     return NextResponse.json({ error: "Fichier non importé." }, { status: 404 });
   }
