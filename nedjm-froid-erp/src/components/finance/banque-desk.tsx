@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import ExcelJS from "exceljs";
 import { logoutAction } from "@/lib/actions/auth";
 import {
   addBanqueListItem,
@@ -603,6 +602,7 @@ export function BanqueDesk({
 
   async function exportExcel() {
     if (!account) return;
+    const ExcelJS = (await import("exceljs")).default;
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet(account.name.slice(0, 31) || "Banque");
     ws.addRow([
@@ -661,6 +661,7 @@ export function BanqueDesk({
     }
     try {
       const buffer = await file.arrayBuffer();
+      const ExcelJS = (await import("exceljs")).default;
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(buffer);
       const sheet = wb.worksheets[0];
@@ -1974,6 +1975,7 @@ export function BanqueDesk({
                         void (async () => {
                           try {
                             const buf = await file.arrayBuffer();
+                            const ExcelJS = (await import("exceljs")).default;
                             const wb = new ExcelJS.Workbook();
                             await wb.xlsx.load(buf);
                             const parsed = await parseArchiveWorkbookFromExcelJs(wb);

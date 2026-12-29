@@ -83,16 +83,16 @@ async function clientOrError(): Promise<{ supabase: ServerClient; flags: CaisseF
   const workspace = await getWorkspaceProfile();
   if (!workspace) return fail("Session requise.");
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("caisse_my_context");
-  if (error) return fail(error.message);
-  if (!data || typeof data !== "object") return fail("Accès caisse refusé.");
-  const ctx = data as Record<string, unknown>;
-  const [manageOpenings, manageLists, manageRestore, rightsRow] = await Promise.all([
+  const [{ data, error }, manageOpenings, manageLists, manageRestore, rightsRow] = await Promise.all([
+    supabase.rpc("caisse_my_context"),
     supabase.rpc("caisse_can_manage_openings"),
     supabase.rpc("caisse_can_manage_lists"),
     supabase.rpc("caisse_can_restore_operations"),
     supabase.from("caisse_rights").select("manage_restore").eq("user_id", workspace.id).maybeSingle(),
   ]);
+  if (error) return fail(error.message);
+  if (!data || typeof data !== "object") return fail("Accès caisse refusé.");
+  const ctx = data as Record<string, unknown>;
   const restoreFromRpc = !manageRestore.error && !!manageRestore.data;
   const restoreFromRights = !!(rightsRow.data as { manage_restore?: boolean } | null)?.manage_restore;
   return {
@@ -480,7 +480,7 @@ export async function getCaisseDashboard(filter?: {
     return query;
   };
 
-  const [opsResRaw, moneyRes, openRes, listRes, buyerRes, closeRes, monthsRes, purchaseRuleRes] = await Promise.all([
+  const [opsResRaw, moneyRes, openRes, listRes, buyerRes, closeRes, monthsRes, purchaseRuleRes, settingsRes] = await Promise.all([
     readAllPages((from, to) => buildMonthOpsQuery(opsSelectValidated, from, to)),
     readAllPages((from, to) => supabase.rpc("caisse_journal_money").range(from, to)),
     supabase.from("caisse_journal_openings").select("buyer_name, amount"),
@@ -498,6 +498,7 @@ export async function getCaisseDashboard(filter?: {
         .range(from, to),
     ),
     supabase.rpc("caisse_purchase_rule"),
+    supabase.from("caisse_settings").select("opening_date").eq("id", 1).maybeSingle(),
   ]);
 
   let opsRes: { data: unknown; error: { message: string } | null } = opsResRaw;
@@ -594,10 +595,9 @@ export async function getCaisseDashboard(filter?: {
 
   const openings: Record<string, number> = {};
   for (const row of openRes.data ?? []) openings[row.buyer_name] = Number(row.amount) || 0;
-  const settings = await supabase.from("caisse_settings").select("opening_date").eq("id", 1).maybeSingle();
-  const openingDate = settings.error || !settings.data?.opening_date
+  const openingDate = settingsRes.error || !settingsRes.data?.opening_date
     ? OPENING_BALANCE_DATE
-    : String(settings.data.opening_date).slice(0, 10);
+    : String(settingsRes.data.opening_date).slice(0, 10);
   const bundle = computeSoldesBundle({
     rows: money,
     openings,

@@ -18,7 +18,6 @@ import {
   type BonExtract,
 } from "@/lib/caisse/bon-check";
 import { matchBonByOpNumber, matchBonToOperations, type BonAttachTarget } from "@/lib/caisse/bon-bulk-match";
-import { prepareAndReadBon, prepareBonDataUrl } from "@/lib/caisse/bon-ocr";
 import { formatDa, formatDateFr } from "@/lib/caisse/soldes";
 
 type MatchMode = "op-number" | "ocr";
@@ -157,6 +156,7 @@ export function CaisseBulkBonsPanel({
     const matched = matchBonByOpNumber(pool, opNumber);
     if (matched.status === "unique" && matched.matches[0]) {
       setProgress(`N° ${matched.matches[0].op} — ${file.name}`);
+      const { prepareBonDataUrl } = await import("@/lib/caisse/bon-ocr");
       const dataUrl = await prepareBonDataUrl(file);
       return attachLinked(matched.matches[0], dataUrl, pool, file.name, " · N° fichier");
     }
@@ -185,7 +185,7 @@ export function CaisseBulkBonsPanel({
         detectedAmount: matched.matches[0]?.amount ?? null,
         matches: matched.matches,
         photoDataUrl: matched.status === "none" || matched.status === "unreadable" || matched.status === "ambiguous"
-          ? await prepareBonDataUrl(file).catch(() => undefined)
+          ? await import("@/lib/caisse/bon-ocr").then((mod) => mod.prepareBonDataUrl(file)).catch(() => undefined)
           : undefined,
       },
     };
@@ -195,6 +195,7 @@ export function CaisseBulkBonsPanel({
     file: File,
     pool: BonAttachTarget[],
   ): Promise<{ row: RowResult; pool: BonAttachTarget[]; linked: boolean }> {
+    const { prepareAndReadBon } = await import("@/lib/caisse/bon-ocr");
     const prepared = await prepareAndReadBon(file);
     let fields: BonExtract = prepared.extract.rawText
       ? prepared.extract

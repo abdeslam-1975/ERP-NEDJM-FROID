@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { logoutAction } from "@/lib/actions/auth";
 import {
   addCaisseBuyer,
@@ -30,7 +31,10 @@ import {
   validateCaisseAdmin,
   validateCaisseGerant,
 } from "@/lib/actions/caisse";
-import { CaisseBulkBonsPanel } from "@/components/caisse/caisse-bulk-bons";
+const CaisseBulkBonsPanel = dynamic(
+  () => import("@/components/caisse/caisse-bulk-bons").then((mod) => mod.CaisseBulkBonsPanel),
+  { ssr: false },
+);
 import { CaissePurchaseRequests } from "@/components/caisse/caisse-purchase-requests";
 import { getCaissePurchaseBoard, type PurchaseRequestRow } from "@/lib/actions/caisse-purchase-requests";
 import {
@@ -40,7 +44,6 @@ import {
   purchaseRuleStartLabel,
 } from "@/lib/caisse/purchase-request";
 import { bonExtractNeedsAi, evaluateBonMatch, type BonCheckStatus } from "@/lib/caisse/bon-check";
-import { prepareBonDataUrl, readBonFromDataUrl } from "@/lib/caisse/bon-ocr";
 import { readCaisseBonWithAi } from "@/lib/actions/caisse";
 import { formatDa, formatDateFr, isCaissePrincipaleName, recomputePeriodFromDates } from "@/lib/caisse/soldes";
 import type {
@@ -563,6 +566,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
     if (!file) return;
     setBusy(true);
     try {
+      const { prepareBonDataUrl } = await import("@/lib/caisse/bon-ocr");
       const dataUrl = await prepareBonDataUrl(file);
       setFinPhotoDataUrl(dataUrl);
       setFinPhotoName(file.name);
@@ -1218,6 +1222,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
     });
     try {
       // 1) Attach quickly — save must work immediately, without waiting for OCR/IA.
+      const { prepareBonDataUrl } = await import("@/lib/caisse/bon-ocr");
       const dataUrl = await prepareBonDataUrl(file);
       if (!isCurrent()) return;
       updateItem(index, {
@@ -1242,6 +1247,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
           };
           let rawText = "";
           try {
+            const { readBonFromDataUrl } = await import("@/lib/caisse/bon-ocr");
             const ocr = await raceTimeout(readBonFromDataUrl(dataUrl), 14_000, "Lecture OCR trop longue");
             if (!isCurrent()) return;
             extract = ocr.extract;
