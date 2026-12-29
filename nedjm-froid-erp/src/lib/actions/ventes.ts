@@ -438,11 +438,12 @@ export async function saveSalInvoice(
     item_code: blank(line.item_code),
     designation: line.designation.trim(),
     unit: blank(line.unit),
-    qty: p.doc_kind === "SIT" ? 1 : line.qty,
+    qty: p.doc_kind === "SIT" || p.doc_kind === "RG" ? 1 : line.qty,
     unit_price_ht: line.unit_price_ht,
     pose_price_ht: p.doc_kind === "FP" ? line.pose_price_ht : 0,
-    line_ht: computeLineHt(p.doc_kind, line),
+    line_ht: computeLineHt(p.doc_kind, line, p.retention_rate),
     source_invoice_ref: blank(line.source_invoice_ref),
+    source_invoice_id: line.source_invoice_id || null,
     source_amount: line.source_amount || 0,
   }));
 

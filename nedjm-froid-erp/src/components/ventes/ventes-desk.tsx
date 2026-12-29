@@ -225,6 +225,7 @@ export function VentesDesk({
               unitPriceHt: Number(l.unit_price_ht) || 0,
               posePriceHt: Number(l.pose_price_ht) || 0,
               sourceInvoiceRef: l.source_invoice_ref || "",
+              sourceInvoiceId: l.source_invoice_id || "",
               sourceAmount: Number(l.source_amount) || 0,
             }))
           : [emptyLine(1)],
@@ -237,10 +238,6 @@ export function VentesDesk({
   }
 
   function openNew(kind: VentesDocKind) {
-    if (kind === "RG") {
-      setError("Facture RG : disponible en phase M5.");
-      return;
-    }
     if (data && !data.canCreate) {
       setError("Création refusée (droits Ventes).");
       return;
@@ -248,9 +245,11 @@ export function VentesDesk({
     setClientContracts([]);
     const draftInv = emptyInvoice(kind, today || new Date().toISOString().slice(0, 10), "");
     if (data?.defaults) {
-      draftInv.taxRate = data.defaults.tax_rate;
+      draftInv.taxRate = kind === "RG" ? 0 : data.defaults.tax_rate;
       draftInv.retentionRate = data.defaults.retention_rate;
       draftInv.stampAmount = data.defaults.stamp_amount;
+    } else if (kind === "RG") {
+      draftInv.taxRate = 0;
     }
     if (data?.banks[0]) draftInv.expectedBank = data.banks[0].label;
     setDraft(draftInv);
@@ -275,10 +274,6 @@ export function VentesDesk({
           setError(result.error);
           return;
         }
-        if (result.data.invoice.doc_kind === "RG") {
-          setError("Édition RG : disponible en phase M5.");
-          return;
-        }
         setDraft(detailToDraft(result.data));
         await loadClientContracts(result.data.invoice.client_id);
         setModal("facture");
@@ -301,6 +296,33 @@ export function VentesDesk({
       ),
     [rows],
   );
+
+  const rgSources = useMemo(
+    () =>
+      rows.filter(
+        (r) =>
+          r.source === "SAL" &&
+          r.status === "EMISE" &&
+          r.doc_kind !== "RG" &&
+          (!draft?.clientId || r.client_id === draft.clientId),
+      ),
+    [rows, draft?.clientId],
+  );
+
+  function applyRgSource(lineId: string, invoiceId: string) {
+    const src = rows.find((r) => r.id === invoiceId);
+    if (!src) {
+      updateLine(lineId, { sourceInvoiceId: "", sourceInvoiceRef: "", sourceAmount: 0 });
+      return;
+    }
+    const sourceAmount = Number(src.total_ht) + Number(src.total_tva);
+    updateLine(lineId, {
+      sourceInvoiceId: src.id,
+      sourceInvoiceRef: src.invoice_number,
+      sourceAmount,
+      designation: `Restitution RG — Facture ${src.invoice_number}`,
+    });
+  }
 
   function openPay(row?: SalesRegisterRow) {
     if (data && !data.canEncaisser) {
@@ -367,10 +389,6 @@ export function VentesDesk({
 
   async function saveDraft(asIssued: boolean) {
     if (!draft) return;
-    if (draft.docKind === "RG") {
-      setError("Facture RG : disponible en phase M5.");
-      return;
-    }
     if (!draft.clientId) {
       setError("Sélectionnez un client du référentiel.");
       return;
@@ -379,8 +397,10 @@ export function VentesDesk({
       setError("Client obligatoire.");
       return;
     }
-    const lines = draft.lines.filter(
-      (l) => l.designation.trim() || l.unitPriceHt || l.qty || l.posePriceHt,
+    const lines = draft.lines.filter((l) =>
+      draft.docKind === "RG"
+        ? l.sourceInvoiceRef.trim() || l.sourceAmount || l.designation.trim()
+        : l.designation.trim() || l.unitPriceHt || l.qty || l.posePriceHt,
     );
     if (lines.length === 0) {
       setError("Ajoutez au moins une ligne.");
@@ -415,12 +435,15 @@ export function VentesDesk({
         issue: asIssued,
         lines: lines.map((l) => ({
           item_code: l.itemCode,
-          designation: l.designation,
+          designation:
+            l.designation.trim() ||
+            (draft.docKind === "RG" ? `Restitution RG — Facture ${l.sourceInvoiceRef}` : l.designation),
           unit: l.unit,
           qty: l.qty,
           unit_price_ht: l.unitPriceHt,
           pose_price_ht: l.posePriceHt,
           source_invoice_ref: l.sourceInvoiceRef,
+          source_invoice_id: l.sourceInvoiceId || null,
           source_amount: l.sourceAmount,
         })),
       });
@@ -608,8 +631,7 @@ export function VentesDesk({
       </div>
 
       <div className="ui-live-banner">
-        Journal Ventes — factures + encaissement interne (sans lien Banque/Caisse/contrats). RG →
-        M5.
+        Journal Ventes — factures + encaissement interne (sans lien Banque/Caisse/contrats).
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
@@ -1027,15 +1049,18 @@ export function VentesDesk({
                     value={draft.docKind}
                     onChange={(e) => {
                       const k = e.target.value as VentesDocKind;
-                      if (k === "RG") {
-                        setError("Facture RG : disponible en phase M5.");
-                        return;
-                      }
-                      updateDraft("docKind", k);
+                      setDraft((d) => {
+                        if (!d) return d;
+                        return {
+                          ...d,
+                          docKind: k,
+                          taxRate: k === "RG" ? 0 : d.taxRate,
+                        };
+                      });
                     }}
                     disabled={draft.persisted}
                   >
-                    {KIND_ORDER.filter((k) => k !== "RG").map((k) => (
+                    {KIND_ORDER.map((k) => (
                       <option key={k} value={k}>
                         {k} — {kindLabel(k, kinds)}
                       </option>
@@ -1178,7 +1203,9 @@ export function VentesDesk({
                   </select>
                 </div>
                 <div>
-                  <label className="form-label">% R. Garantie</label>
+                  <label className="form-label">
+                    {draft.docKind === "RG" ? "% restitution RG" : "% R. Garantie"}
+                  </label>
                   <input
                     type="number"
                     step="0.1"
@@ -1228,6 +1255,83 @@ export function VentesDesk({
                   + Ligne
                 </button>
               </div>
+              {draft.docKind === "RG" ? (
+              <table className="lines-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 40 }}>N°</th>
+                    <th style={{ width: 180 }}>Facture source</th>
+                    <th>Désignation</th>
+                    <th style={{ width: 120 }}>Montant source</th>
+                    <th style={{ width: 110 }}>Montant RG</th>
+                    <th style={{ width: 40 }} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {draft.lines.map((line) => {
+                    const mt = lineHt(line, "RG", draft.retentionRate);
+                    return (
+                      <tr key={line.id}>
+                        <td>{line.lineNo}</td>
+                        <td>
+                          <select
+                            value={line.sourceInvoiceId}
+                            onChange={(e) => applyRgSource(line.id, e.target.value)}
+                          >
+                            <option value="">Saisie libre</option>
+                            {rgSources.map((src) => (
+                              <option key={src.id} value={src.id}>
+                                N° {src.invoice_number} — {formatDa(Number(src.total_ht) + Number(src.total_tva))}
+                              </option>
+                            ))}
+                          </select>
+                          {!line.sourceInvoiceId && (
+                            <input
+                              style={{ marginTop: 4 }}
+                              placeholder="N° facture source"
+                              value={line.sourceInvoiceRef}
+                              onChange={(e) =>
+                                updateLine(line.id, {
+                                  sourceInvoiceRef: e.target.value,
+                                  designation:
+                                    line.designation.trim() ||
+                                    `Restitution RG — Facture ${e.target.value}`,
+                                })
+                              }
+                            />
+                          )}
+                        </td>
+                        <td>
+                          <input
+                            value={line.designation}
+                            onChange={(e) => updateLine(line.id, { designation: e.target.value })}
+                          />
+                        </td>
+                        <td>
+                          <NumInput
+                            value={line.sourceAmount}
+                            onChange={(n) => updateLine(line.id, { sourceAmount: n })}
+                          />
+                        </td>
+                        <td style={{ fontWeight: 700, textAlign: "right", paddingRight: 8 }}>
+                          {formatDa(mt)}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="act-btn act-del"
+                            title="Supprimer ligne"
+                            onClick={() => removeLine(line.id)}
+                          >
+                            <span className="act-ico">×</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              ) : (
               <table className="lines-table">
                 <thead>
                   <tr>
@@ -1248,7 +1352,7 @@ export function VentesDesk({
                 </thead>
                 <tbody>
                   {draft.lines.map((line) => {
-                    const mt = lineHt(line, draft.docKind);
+                    const mt = lineHt(line, draft.docKind, draft.retentionRate);
                     return (
                       <tr key={line.id}>
                         <td>{line.lineNo}</td>
@@ -1321,6 +1425,7 @@ export function VentesDesk({
                   })}
                 </tbody>
               </table>
+              )}
 
               <div className="totals-box">
                 <div className="tot-row">

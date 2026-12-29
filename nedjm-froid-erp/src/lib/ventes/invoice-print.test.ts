@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatDa } from "@/lib/banque/ledger";
 import { buildSalInvoicePrintHtml, invoiceToPrintInput } from "@/lib/ventes/invoice-print";
 import { emptyInvoice } from "@/lib/ventes/types";
 
@@ -30,6 +31,7 @@ function sampleFp() {
       unitPriceHt: 1000,
       posePriceHt: 200,
       sourceInvoiceRef: "",
+      sourceInvoiceId: "",
       sourceAmount: 0,
     },
   ];
@@ -73,5 +75,33 @@ describe("sales invoice print", () => {
     expect(html).toContain("Situation libre");
     expect(html).toContain("Situation avril");
     expect(html).not.toContain(">Item<");
+  });
+
+  it("prints RG source invoice columns and restitution total", () => {
+    const inv = emptyInvoice("RG", "2026-05-01", "18");
+    inv.clientName = "Client RG";
+    inv.taxRate = 0;
+    inv.retentionRate = 0.05;
+    inv.status = "EMISE";
+    inv.lines = [
+      {
+        id: "l1",
+        lineNo: 1,
+        itemCode: "",
+        designation: "Restitution RG — Facture 12",
+        unit: "",
+        qty: 1,
+        unitPriceHt: 0,
+        posePriceHt: 0,
+        sourceInvoiceRef: "12",
+        sourceInvoiceId: "",
+        sourceAmount: 50_000,
+      },
+    ];
+    const html = buildSalInvoicePrintHtml(invoiceToPrintInput(inv));
+    expect(html).toContain("Retenue de garantie");
+    expect(html).toContain("Facture source");
+    expect(html).toContain(">12<");
+    expect(html).toContain(formatDa(2500));
   });
 });
