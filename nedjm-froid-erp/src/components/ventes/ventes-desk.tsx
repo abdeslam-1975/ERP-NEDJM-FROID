@@ -265,7 +265,7 @@ export function VentesDesk({
   }
 
   async function openDetail(row: SalesRegisterRow) {
-    if (row.source === "SAL" && row.status === "BROUILLON") {
+    if (row.source === "SAL") {
       setBusy(true);
       try {
         const { getSalInvoiceDetail } = await import("@/lib/actions/ventes");
@@ -956,6 +956,10 @@ export function VentesDesk({
               </button>
             </div>
             <div className="modal-body">
+              <fieldset
+                disabled={draft.persisted && draft.status !== "BROUILLON"}
+                style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}
+              >
               <div className="grid-3">
                 <div>
                   <label className="form-label">Facture N°</label>
@@ -1009,11 +1013,19 @@ export function VentesDesk({
                   </select>
                 </div>
                 <div className="span-3">
-                  <label className="form-label">Nom figé sur facture</label>
+                  <label className="form-label">Doit (nom figé sur facture)</label>
                   <input
                     value={draft.clientName}
                     onChange={(e) => updateDraft("clientName", e.target.value)}
                     placeholder="Raison sociale"
+                  />
+                </div>
+                <div className="span-3">
+                  <label className="form-label">Adresse</label>
+                  <input
+                    value={draft.clientAddress}
+                    onChange={(e) => updateDraft("clientAddress", e.target.value)}
+                    placeholder="Adresse client"
                   />
                 </div>
                 <div>
@@ -1063,7 +1075,7 @@ export function VentesDesk({
                   </select>
                 </div>
                 <div>
-                  <label className="form-label">Réf. contrat / BC</label>
+                  <label className="form-label">Contrat ou B.C N°</label>
                   <input
                     value={draft.contractRef}
                     onChange={(e) => updateDraft("contractRef", e.target.value)}
@@ -1149,6 +1161,21 @@ export function VentesDesk({
                     onChange={(e) => updateDraft("periodLabel", e.target.value)}
                   />
                 </div>
+                <div>
+                  <label className="form-label">Attes. d’exo TVA N°</label>
+                  <input
+                    value={draft.exoAttestationNo}
+                    onChange={(e) => updateDraft("exoAttestationNo", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="form-label">Date exo</label>
+                  <input
+                    type="date"
+                    value={draft.exoAttestationDate}
+                    onChange={(e) => updateDraft("exoAttestationDate", e.target.value)}
+                  />
+                </div>
               </div>
 
               <div style={{ marginTop: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -1161,7 +1188,9 @@ export function VentesDesk({
                 <thead>
                   <tr>
                     <th style={{ width: 40 }}>N°</th>
+                    {draft.docKind !== "SIT" && <th style={{ width: 70 }}>Item</th>}
                     <th>Désignation</th>
+                    {draft.docKind !== "SIT" && <th style={{ width: 50 }}>U</th>}
                     {draft.docKind !== "SIT" && <th style={{ width: 70 }}>Qté</th>}
                     {draft.docKind === "FP" && <th style={{ width: 90 }}>P. Fourn.</th>}
                     {draft.docKind === "FP" && <th style={{ width: 90 }}>P. Pose</th>}
@@ -1169,7 +1198,7 @@ export function VentesDesk({
                       <th style={{ width: 90 }}>P.U HT</th>
                     )}
                     {draft.docKind === "SIT" && <th style={{ width: 110 }}>Montant DA</th>}
-                    <th style={{ width: 100 }}>Total</th>
+                    <th style={{ width: 100 }}>Montant</th>
                     <th style={{ width: 40 }} />
                   </tr>
                 </thead>
@@ -1179,12 +1208,28 @@ export function VentesDesk({
                     return (
                       <tr key={line.id}>
                         <td>{line.lineNo}</td>
+                        {draft.docKind !== "SIT" && (
+                          <td>
+                            <input
+                              value={line.itemCode}
+                              onChange={(e) => updateLine(line.id, { itemCode: e.target.value })}
+                            />
+                          </td>
+                        )}
                         <td>
                           <input
                             value={line.designation}
                             onChange={(e) => updateLine(line.id, { designation: e.target.value })}
                           />
                         </td>
+                        {draft.docKind !== "SIT" && (
+                          <td>
+                            <input
+                              value={line.unit}
+                              onChange={(e) => updateLine(line.id, { unit: e.target.value })}
+                            />
+                          </td>
+                        )}
                         {draft.docKind !== "SIT" && (
                           <td>
                             <NumInput value={line.qty} onChange={(n) => updateLine(line.id, { qty: n })} />
@@ -1242,11 +1287,20 @@ export function VentesDesk({
                   <span>TVA</span>
                   <strong>{formatDa(draftTotals.totalTva)} DA</strong>
                 </div>
+                <div className="tot-row">
+                  <span>R. Garantie</span>
+                  <strong>{formatDa(draftTotals.retentionAmount)} DA</strong>
+                </div>
+                <div className="tot-row">
+                  <span>Timbre</span>
+                  <strong>{formatDa(draftTotals.stamp)} DA</strong>
+                </div>
                 <div className="tot-row strong">
                   <span>Net à payer</span>
                   <span>{formatDa(draftTotals.netPayable)} DA</span>
                 </div>
               </div>
+              </fieldset>
             </div>
             <div className="modal-foot">
               <button
@@ -1257,24 +1311,28 @@ export function VentesDesk({
                   setDraft(null);
                 }}
               >
-                Annuler
+                {draft.persisted && draft.status !== "BROUILLON" ? "Fermer" : "Annuler"}
               </button>
-              <button
-                type="button"
-                className="btn-action btn-admin"
-                disabled={saving}
-                onClick={() => void saveDraft(false)}
-              >
-                {saving ? "…" : "Brouillon"}
-              </button>
-              <button
-                type="button"
-                className="btn-action btn-op"
-                disabled={saving}
-                onClick={() => void saveDraft(true)}
-              >
-                {saving ? "…" : "Émettre"}
-              </button>
+              {(!draft.persisted || draft.status === "BROUILLON") && (
+                <>
+                  <button
+                    type="button"
+                    className="btn-action btn-admin"
+                    disabled={saving}
+                    onClick={() => void saveDraft(false)}
+                  >
+                    {saving ? "…" : "Brouillon"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-action btn-op"
+                    disabled={saving}
+                    onClick={() => void saveDraft(true)}
+                  >
+                    {saving ? "…" : "Émettre"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
