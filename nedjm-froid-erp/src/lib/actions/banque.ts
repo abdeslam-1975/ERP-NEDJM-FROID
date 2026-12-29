@@ -31,6 +31,7 @@ import type {
   BanqueLine,
   BanqueLists,
 } from "@/lib/banque/types";
+import { readAllPages } from "@/lib/caisse/read-pages";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import {
@@ -121,17 +122,38 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
   const accountIds = rawAccounts.map((a) => a.id as string);
   const amountsRes =
     accountIds.length === 0
-      ? { data: [] as { account_id: string; debit: number; credit: number; frais: number; reconciled: boolean }[], error: null }
-      : await supabase
-          .from("fin_bank_lines")
-          .select("account_id, debit, credit, frais, reconciled")
-          .in("account_id", accountIds)
-          .is("deleted_at", null);
+      ? {
+          data: [] as {
+            account_id: string;
+            debit: number;
+            credit: number;
+            frais: number;
+            reconciled: boolean;
+            libelle: string;
+          }[],
+          error: null,
+        }
+      : await readAllPages<{
+          account_id: string;
+          debit: number;
+          credit: number;
+          frais: number;
+          reconciled: boolean;
+          libelle: string;
+        }>((from, to) =>
+          supabase
+            .from("fin_bank_lines")
+            .select("account_id, debit, credit, frais, reconciled, libelle")
+            .in("account_id", accountIds)
+            .is("deleted_at", null)
+            .order("id", { ascending: true })
+            .range(from, to),
+        );
   if (amountsRes.error) return fail(amountsRes.error);
 
   const linesByAccount = new Map<
     string,
-    { debit: number; credit: number; frais: number; reconciled: boolean }[]
+    { debit: number; credit: number; frais: number; reconciled: boolean; libelle: string }[]
   >();
   for (const row of amountsRes.data ?? []) {
     const id = String(row.account_id);
@@ -141,6 +163,7 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
       credit: Number(row.credit),
       frais: Number(row.frais),
       reconciled: !!row.reconciled,
+      libelle: String(row.libelle ?? ""),
     });
     linesByAccount.set(id, list);
   }
@@ -238,15 +261,9 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
   const myActionPolicy = myPolicyRes.error ? null : mapActionPolicy(myPolicyRes.data);
 
   for (const account of activeBanks) {
-    const cautionRes = await supabase
-      .from("fin_bank_lines")
-      .select("libelle, credit")
-      .eq("account_id", account.id)
-      .is("deleted_at", null);
-    if (cautionRes.error) return fail(cautionRes.error);
-    const rows = (cautionRes.data ?? []).map((r) => ({
-      libelle: String(r.libelle),
-      credit: Number(r.credit),
+    const rows = (linesByAccount.get(account.id) ?? []).map((row) => ({
+      libelle: row.libelle,
+      credit: row.credit,
     }));
     totalSoum += sumCautionCredits(rows, "S-CAUTION");
     totalFin += sumCautionCredits(rows, "B-CAUTION");
