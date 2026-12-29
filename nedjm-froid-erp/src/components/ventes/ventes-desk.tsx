@@ -19,6 +19,7 @@ import {
   type VentesKindFilter,
   type VentesPayStatus,
 } from "@/lib/ventes/register";
+import { buildSalInvoicePrintHtml, invoiceToPrintInput } from "@/lib/ventes/invoice-print";
 import {
   DOC_KIND_LABELS,
   emptyInvoice,
@@ -552,12 +553,45 @@ export function VentesDesk({
         <th>N°</th><th>Date</th><th>Client</th><th>Type</th><th>HT</th><th>TVA</th><th>RG</th><th>Timbre</th><th>Net</th><th>Réglé le</th><th>Par</th><th>Statut</th>
       </tr></thead><tbody>${body}</tbody></table>
       </body></html>`;
-    const w = window.open("", "_blank", "noopener,noreferrer,width=1100,height=800");
+    const w = window.open("", "_blank", "width=1100,height=800");
     if (!w) return;
     w.document.write(html);
     w.document.close();
     w.focus();
     w.print();
+  }
+
+  function printInvoiceForm(inv: VentesInvoice) {
+    const html = buildSalInvoicePrintHtml(invoiceToPrintInput(inv));
+    const w = window.open("", "_blank", "width=900,height=1100");
+    if (!w) {
+      setError("Autorisez les fenêtres pop-up pour imprimer la facture.");
+      return;
+    }
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    w.print();
+  }
+
+  async function printRegisterRow(row: SalesRegisterRow) {
+    if (row.source !== "SAL") {
+      setError("Impression Formulaire : factures Ventes (SAL) uniquement.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const { getSalInvoiceDetail } = await import("@/lib/actions/ventes");
+      const result = await getSalInvoiceDetail(row.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      printInvoiceForm(detailToDraft(result.data));
+    } finally {
+      setBusy(false);
+    }
   }
 
   const draftTotals = draft ? invoiceTotals(draft) : null;
@@ -810,6 +844,16 @@ export function VentesDesk({
                         >
                           <span className="act-ico">✎</span>
                         </button>
+                        {row.source === "SAL" && (
+                          <button
+                            type="button"
+                            className="act-btn act-pdf"
+                            title="Imprimer facture"
+                            onClick={() => void printRegisterRow(row)}
+                          >
+                            <span className="act-ico">⎙</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="act-btn act-rapp"
@@ -1312,6 +1356,13 @@ export function VentesDesk({
                 }}
               >
                 {draft.persisted && draft.status !== "BROUILLON" ? "Fermer" : "Annuler"}
+              </button>
+              <button
+                type="button"
+                className="btn-action btn-pdf"
+                onClick={() => printInvoiceForm(draft)}
+              >
+                Imprimer
               </button>
               {(!draft.persisted || draft.status === "BROUILLON") && (
                 <>

@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { buildSalInvoicePrintHtml, invoiceToPrintInput } from "@/lib/ventes/invoice-print";
+import { emptyInvoice } from "@/lib/ventes/types";
+
+function sampleFp() {
+  const inv = emptyInvoice("FP", "2026-03-15", "42");
+  inv.clientName = "Client <Demo>";
+  inv.clientAddress = "Sétif";
+  inv.nif = "000111";
+  inv.article = "A-1";
+  inv.rc = "RC-9";
+  inv.phone = "036 00 00 00";
+  inv.contractRef = "BC-12";
+  inv.periodLabel = "Mars 2026";
+  inv.establishedBy = "Commercial";
+  inv.expectedBank = "BNA";
+  inv.exoAttestationNo = "EXO-1";
+  inv.exoAttestationDate = "2026-01-10";
+  inv.taxRate = 0.19;
+  inv.retentionRate = 0.1;
+  inv.stampAmount = 0;
+  inv.lines = [
+    {
+      id: "l1",
+      lineNo: 1,
+      itemCode: "10",
+      designation: "Pompe",
+      unit: "U",
+      qty: 2,
+      unitPriceHt: 1000,
+      posePriceHt: 200,
+      sourceInvoiceRef: "",
+      sourceAmount: 0,
+    },
+  ];
+  return inv;
+}
+
+describe("sales invoice print", () => {
+  it("renders Formulaire header, item columns and totals", () => {
+    const html = buildSalInvoicePrintHtml(invoiceToPrintInput(sampleFp()));
+    expect(html).toContain("FACTURE");
+    expect(html).toContain("Facture N°");
+    expect(html).toContain("42");
+    expect(html).toContain("Doit");
+    expect(html).toContain("Adresse");
+    expect(html).toContain("ID Fiscale NIF");
+    expect(html).toContain("Article");
+    expect(html).toContain("R.C N°");
+    expect(html).toContain("Contact Tél");
+    expect(html).toContain("Contrat ou B.C N°");
+    expect(html).toContain("Période");
+    expect(html).toContain("Établie par");
+    expect(html).toContain("Attes. d’exo TVA N°");
+    expect(html).toContain(">Item<");
+    expect(html).toContain(">U<");
+    expect(html).toContain("P. Pose");
+    expect(html).toContain("Total HT");
+    expect(html).toContain("R. Garantie");
+    expect(html).toContain("Timbre");
+    expect(html).toContain("Net à payer");
+    expect(html).toContain("Pompe");
+    expect(html).toContain("Client &lt;Demo&gt;");
+    expect(html).not.toContain("Client <Demo>");
+  });
+
+  it("uses free-amount columns for SIT", () => {
+    const inv = emptyInvoice("SIT", "2026-04-01", "7");
+    inv.clientName = "Client SIT";
+    inv.lines[0].designation = "Situation avril";
+    inv.lines[0].unitPriceHt = 15000;
+    const html = buildSalInvoicePrintHtml(invoiceToPrintInput(inv));
+    expect(html).toContain("Situation libre");
+    expect(html).toContain("Situation avril");
+    expect(html).not.toContain(">Item<");
+  });
+});
