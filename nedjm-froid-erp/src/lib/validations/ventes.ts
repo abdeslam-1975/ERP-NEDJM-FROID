@@ -12,14 +12,15 @@ export const salInvoiceLineSchema = z.object({
   unit_price_ht: money.default(0),
   pose_price_ht: money.default(0),
   source_invoice_ref: z.string().trim().max(80).optional().default(""),
+  source_invoice_id: z.string().uuid().nullable().optional(),
   source_amount: money.default(0),
 });
 
 export const salInvoiceSaveSchema = z
   .object({
     id: z.string().uuid().optional(),
-    doc_kind: z.enum(["P", "F", "FP", "SIT"], {
-      message: "Type de facture non supporté (RG = phase M5).",
+    doc_kind: z.enum(["P", "F", "FP", "RG", "SIT"], {
+      message: "Type de facture non supporté.",
     }),
     number: z.string().trim().max(40).optional().default(""),
     issue_date: isoDate,
@@ -51,6 +52,26 @@ export const salInvoiceSaveSchema = z
   })
   .superRefine((value, ctx) => {
     if (value.doc_kind === "SIT") return;
+    if (value.doc_kind === "RG") {
+      for (let i = 0; i < value.lines.length; i += 1) {
+        const line = value.lines[i];
+        if (!line.source_invoice_ref) {
+          ctx.addIssue({
+            code: "custom",
+            message: `Ligne ${i + 1}: facture source obligatoire.`,
+            path: ["lines", i, "source_invoice_ref"],
+          });
+        }
+        if (!(line.source_amount > 0)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `Ligne ${i + 1}: montant de la facture source obligatoire.`,
+            path: ["lines", i, "source_amount"],
+          });
+        }
+      }
+      return;
+    }
     for (let i = 0; i < value.lines.length; i += 1) {
       if (!(value.lines[i].qty > 0)) {
         ctx.addIssue({

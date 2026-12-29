@@ -17,13 +17,33 @@ describe("salInvoiceSaveSchema", () => {
     expect(parsed.success).toBe(true);
   });
 
-  it("rejects RG in M3", () => {
+  it("accepts an RG restitution invoice", () => {
     const parsed = salInvoiceSaveSchema.safeParse({
       doc_kind: "RG",
       issue_date: "2025-01-15",
       client_id: "11111111-1111-4111-8111-111111111111",
       client_name: "Sonatrach",
-      lines: [{ designation: "RG", qty: 1, source_amount: 1000 }],
+      tax_rate: 0,
+      retention_rate: 0.05,
+      stamp_amount: 0,
+      lines: [
+        {
+          designation: "Restitution RG — Facture 12",
+          source_invoice_ref: "12",
+          source_amount: 50_000,
+        },
+      ],
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("rejects RG without source invoice amount", () => {
+    const parsed = salInvoiceSaveSchema.safeParse({
+      doc_kind: "RG",
+      issue_date: "2025-01-15",
+      client_id: "11111111-1111-4111-8111-111111111111",
+      client_name: "Sonatrach",
+      lines: [{ designation: "RG", source_invoice_ref: "12", source_amount: 0 }],
     });
     expect(parsed.success).toBe(false);
   });

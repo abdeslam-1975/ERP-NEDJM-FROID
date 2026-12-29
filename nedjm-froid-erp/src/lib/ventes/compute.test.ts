@@ -25,4 +25,27 @@ describe("ventes compute", () => {
     expect(totals.retention_amount).toBe(119);
     expect(totals.net_payable).toBe(1071);
   });
+
+  it("releases RG as source amount times restitution rate", () => {
+    expect(
+      computeLineHt(
+        "RG",
+        { designation: "RG", qty: 1, unit_price_ht: 0, pose_price_ht: 0, source_amount: 50_000 },
+        0.05,
+      ),
+    ).toBe(2500);
+    const totals = computeInvoiceTotals({
+      doc_kind: "RG",
+      tax_rate: 0,
+      retention_rate: 0.05,
+      stamp_amount: 0,
+      lines: [
+        { designation: "a", qty: 1, unit_price_ht: 0, pose_price_ht: 0, source_amount: 50_000 },
+        { designation: "b", qty: 1, unit_price_ht: 0, pose_price_ht: 0, source_amount: 1_125_000 },
+      ],
+    });
+    expect(totals.total_ht).toBe(58_750);
+    expect(totals.retention_amount).toBe(0);
+    expect(totals.net_payable).toBe(58_750);
+  });
 });

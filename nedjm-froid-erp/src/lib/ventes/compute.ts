@@ -15,10 +15,11 @@ export function round2(n: number): number {
 export function computeLineHt(
   kind: SalDocKindCode | string,
   line: ComputeLineInput,
+  retentionRate = 0,
 ): number {
   if (kind === "SIT") return round2(line.unit_price_ht);
   if (kind === "FP") return round2(line.qty * (line.unit_price_ht + line.pose_price_ht));
-  if (kind === "RG") return round2(line.source_amount ?? 0);
+  if (kind === "RG") return round2((line.source_amount ?? 0) * (retentionRate || 0));
   return round2(line.qty * line.unit_price_ht);
 }
 
@@ -30,7 +31,10 @@ export function computeInvoiceTotals(input: {
   lines: ComputeLineInput[];
 }) {
   const totalHt = round2(
-    input.lines.reduce((sum, line) => sum + computeLineHt(input.doc_kind, line), 0),
+    input.lines.reduce(
+      (sum, line) => sum + computeLineHt(input.doc_kind, line, input.retention_rate),
+      0,
+    ),
   );
   const totalTva = round2(totalHt * (input.tax_rate || 0));
   const base = round2(totalHt + totalTva);

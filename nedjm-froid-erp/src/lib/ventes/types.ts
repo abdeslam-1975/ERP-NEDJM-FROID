@@ -15,6 +15,7 @@ export type VentesInvoiceLine = {
   posePriceHt: number;
   /** Pour RG : montant de la facture source */
   sourceInvoiceRef: string;
+  sourceInvoiceId: string;
   sourceAmount: number;
 };
 
@@ -58,8 +59,12 @@ export const DOC_KIND_LABELS: Record<VentesDocKind, string> = {
   SIT: "Situation libre",
 };
 
-export function lineHt(line: VentesInvoiceLine, kind: VentesDocKind): number {
-  if (kind === "RG") return round2(line.sourceAmount * (line.qty || 0)); // qty reused as rate if needed — see compute
+export function lineHt(
+  line: VentesInvoiceLine,
+  kind: VentesDocKind,
+  retentionRate = 0,
+): number {
+  if (kind === "RG") return round2(line.sourceAmount * (retentionRate || 0));
   if (kind === "SIT") return round2(line.unitPriceHt);
   if (kind === "FP") return round2(line.qty * (line.unitPriceHt + line.posePriceHt));
   return round2(line.qty * line.unitPriceHt);
@@ -70,14 +75,9 @@ export function round2(n: number): number {
 }
 
 export function invoiceTotals(inv: VentesInvoice) {
-  let totalHt = 0;
-  if (inv.docKind === "RG") {
-    totalHt = round2(
-      inv.lines.reduce((s, l) => s + l.sourceAmount * (inv.retentionRate || 0), 0),
-    );
-  } else {
-    totalHt = round2(inv.lines.reduce((s, l) => s + lineHt(l, inv.docKind), 0));
-  }
+  const totalHt = round2(
+    inv.lines.reduce((s, l) => s + lineHt(l, inv.docKind, inv.retentionRate), 0),
+  );
   const totalTva = round2(totalHt * (inv.taxRate || 0));
   const base = round2(totalHt + totalTva);
   const retentionAmount =
@@ -110,6 +110,7 @@ function L(
     unitPriceHt: partial.unitPriceHt ?? 0,
     posePriceHt: partial.posePriceHt ?? 0,
     sourceInvoiceRef: partial.sourceInvoiceRef ?? "",
+    sourceInvoiceId: partial.sourceInvoiceId ?? "",
     sourceAmount: partial.sourceAmount ?? 0,
   };
 }
@@ -441,6 +442,7 @@ export function emptyLine(lineNo: number): VentesInvoiceLine {
     unitPriceHt: 0,
     posePriceHt: 0,
     sourceInvoiceRef: "",
+    sourceInvoiceId: "",
     sourceAmount: 0,
   });
 }
