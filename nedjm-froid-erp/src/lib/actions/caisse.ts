@@ -28,6 +28,7 @@ import type {
 } from "@/lib/caisse/types";
 import { CAISSE_TRANSFER_AFFECTATION } from "@/lib/caisse/types";
 import { purchaseRequestRequired, purchaseRequestUsable, type PurchaseRequestStatus } from "@/lib/caisse/purchase-request";
+import { readAllPages } from "@/lib/caisse/read-pages";
 import { caisseOperationLocked } from "@/lib/caisse/validation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -463,10 +464,16 @@ export async function getCaisseDashboard(filter?: {
   const opsSelectLegacy =
     "id, op_number, kind, op_date, affectation, matricule, buyer_name, bon_label, has_photo, method, reference, lines:caisse_lines(line_no, designation, item_val, unit, qty, unit_price)";
 
-  // Nested lines only for the visible month (or a capped TOUS) — avoids 8s statement_timeout
+  // Nested lines only for the visible month (or TOUS) — avoids 8s statement_timeout
   // after archive imports. Soldes use caisse_journal_money() across all months.
-  const buildMonthOpsQuery = (select: string) => {
-    let query = supabase.from("caisse_operations").select(select).order("op_date", { ascending: false }).limit(3000);
+  // Pages of 1000: the API caps every response at 1000 rows, and the journal now exceeds it.
+  const buildMonthOpsQuery = (select: string, from: number, to: number) => {
+    let query = supabase
+      .from("caisse_operations")
+      .select(select)
+      .order("op_date", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to);
     if (monthBounds) {
       query = query.gte("op_date", monthBounds.start).lt("op_date", monthBounds.endExclusive);
     }
@@ -474,29 +481,36 @@ export async function getCaisseDashboard(filter?: {
   };
 
   const [opsResRaw, moneyRes, openRes, listRes, buyerRes, closeRes, monthsRes, purchaseRuleRes] = await Promise.all([
-    buildMonthOpsQuery(opsSelectValidated),
-    supabase.rpc("caisse_journal_money"),
+    readAllPages((from, to) => buildMonthOpsQuery(opsSelectValidated, from, to)),
+    readAllPages((from, to) => supabase.rpc("caisse_journal_money").range(from, to)),
     supabase.from("caisse_journal_openings").select("buyer_name, amount"),
     supabase.from("caisse_lists").select("list_key, label, sort_order").order("sort_order"),
     supabase.from("caisse_journal_buyers").select("name").eq("active", true),
     flags.canSeeCaisse || flags.isAdmin
       ? supabase.from("caisse_journal_closures").select("*").eq("op_date", today).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
-    supabase.from("caisse_operations").select("op_date").order("op_date", { ascending: false }).limit(3000),
+    readAllPages<{ op_date: string }>((from, to) =>
+      supabase
+        .from("caisse_operations")
+        .select("op_date")
+        .order("op_date", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
     supabase.rpc("caisse_purchase_rule"),
   ]);
 
   let opsRes: { data: unknown; error: { message: string } | null } = opsResRaw;
   let validationReady = true;
   if (opsRes.error && /purchase_request_id/i.test(opsRes.error.message)) {
-    opsRes = await buildMonthOpsQuery(opsSelectValidatedLegacyRequest);
+    opsRes = await readAllPages((from, to) => buildMonthOpsQuery(opsSelectValidatedLegacyRequest, from, to));
   }
   if (opsRes.error && /gerant_validated_at|admin_validated_at|gerant_validated_by|admin_validated_by/i.test(opsRes.error.message)) {
     validationReady = false;
-    opsRes = await buildMonthOpsQuery(opsSelectWithMatch);
+    opsRes = await readAllPages((from, to) => buildMonthOpsQuery(opsSelectWithMatch, from, to));
   }
   if (opsRes.error && /bon_match_status/i.test(opsRes.error.message)) {
-    opsRes = await buildMonthOpsQuery(opsSelectLegacy);
+    opsRes = await readAllPages((from, to) => buildMonthOpsQuery(opsSelectLegacy, from, to));
   }
   if (opsRes.error) return fail(opsRes.error.message);
   flags.validationReady = validationReady;
