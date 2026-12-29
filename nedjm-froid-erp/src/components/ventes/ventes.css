@@ -361,6 +361,11 @@
   background: #2563eb;
 }
 .ventes-app .act-edit:hover { background: #1d4ed8; }
+.ventes-app .act-pdf {
+  border-radius: 5px;
+  background: #0f766e;
+}
+.ventes-app .act-pdf:hover { background: #0d9488; }
 /* ACTIONS: carré rouge suppression */
 .ventes-app .act-del {
   border-radius: 5px;
