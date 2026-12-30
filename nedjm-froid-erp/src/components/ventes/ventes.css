@@ -661,6 +661,31 @@
 .ventes-app .kpi-rg { background: linear-gradient(135deg, #b45309, #d97706); }
 .ventes-app .kpi-net { background: linear-gradient(135deg, #5e4a8a, #7c3aed); }
 .ventes-app .kpi-due { background: linear-gradient(135deg, #991b1b, #dc2626); }
+.ventes-app .recap-ht {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: -4px 0 14px;
+}
+.ventes-app .recap-ht div {
+  background: #f8fafc;
+  border: 1px solid #dbe3ea;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+.ventes-app .recap-ht span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+.ventes-app .recap-ht strong {
+  font-size: 13px;
+  color: #1a472a;
+}
 
 .ventes-app .btn-facture { background: #16a34a; }
 .ventes-app .btn-encaisser { background: #3a87ad; }
@@ -853,4 +878,5 @@
 }
 @media (max-width: 700px) {
   .ventes-app .kpi-grid-5 { grid-template-columns: 1fr; }
+  .ventes-app .recap-ht { grid-template-columns: 1fr; }
 }

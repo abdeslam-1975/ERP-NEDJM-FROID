@@ -42,6 +42,7 @@ export function filterRegisterRows(
       row.contract_ref,
       row.doc_kind,
       row.expected_bank_label,
+      row.exo_attestation_no,
       row.source,
       row.status,
     ]
@@ -55,15 +56,20 @@ export function sumKpis(rows: SalesRegisterRow[]) {
   return rows.reduce(
     (acc, row) => {
       if (row.status === "ANNULEE") return acc;
-      acc.ht += Number(row.total_ht) || 0;
+      const ht = Number(row.total_ht) || 0;
+      acc.ht += ht;
       acc.tva += Number(row.total_tva) || 0;
       acc.rg += Number(row.retention_amount) || 0;
       acc.net += Number(row.net_payable) || 0;
       acc.due += Number(row.due_ttc) || 0;
       acc.paid += Number(row.paid_ttc) || 0;
+      const pay = payStatusOf(row);
+      if (pay === "PAYE") acc.htPayees += ht;
+      else if (pay === "PARTIEL") acc.htPartielles += ht;
+      else acc.htImpayees += ht;
       return acc;
     },
-    { ht: 0, tva: 0, rg: 0, net: 0, due: 0, paid: 0 },
+    { ht: 0, tva: 0, rg: 0, net: 0, due: 0, paid: 0, htPayees: 0, htPartielles: 0, htImpayees: 0 },
   );
 }
 
