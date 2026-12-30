@@ -526,6 +526,31 @@ export async function saveSalInvoice(
   };
 }
 
+export async function cancelSalInvoice(
+  invoiceId: string,
+): Promise<ActionResult<{ id: string; number: string; status: string }>> {
+  const workspace = await getWorkspaceProfile();
+  if (!workspace) return fail("Session requise.");
+  if (!(await can("delete"))) return fail("Annulation refusée (droits Ventes).");
+  if (!/^[0-9a-f-]{36}$/i.test(invoiceId)) return fail("Facture invalide.");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("sal_invoice_cancel", {
+    p_invoice_id: invoiceId,
+  });
+  if (error) return fail(error);
+  const row = (data ?? {}) as { id?: string; number?: string; status?: string };
+  refresh();
+  return {
+    ok: true,
+    data: {
+      id: String(row.id ?? invoiceId),
+      number: String(row.number ?? ""),
+      status: String(row.status ?? "ANNULEE"),
+    },
+  };
+}
+
 export async function deleteSalInvoiceDraft(
   invoiceId: string,
 ): Promise<ActionResult<{ id: string }>> {

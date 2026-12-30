@@ -274,7 +274,9 @@ export function VentesDesk({
           setError(result.error);
           return;
         }
-        setDraft(detailToDraft(result.data));
+        const opened = detailToDraft(result.data);
+        opened.paidAmount = Number(row.paid_ttc) || 0;
+        setDraft(opened);
         await loadClientContracts(result.data.invoice.client_id);
         setModal("facture");
       } finally {
@@ -331,6 +333,10 @@ export function VentesDesk({
     }
     if (row && row.source !== "SAL") {
       setError("Facture hors module Ventes — encaissement non géré ici pour l’instant.");
+      return;
+    }
+    if (row && row.status === "ANNULEE") {
+      setError("Facture annulée — encaissement impossible.");
       return;
     }
     if (row && row.status !== "EMISE") {
@@ -464,6 +470,37 @@ export function VentesDesk({
     }
   }
 
+  async function cancelIssued() {
+    if (!draft?.persisted || draft.status !== "EMISE") return;
+    if (data && !data.canDelete) {
+      setError("Annulation refusée (droits Ventes).");
+      return;
+    }
+    if (Number(draft.paidAmount) > 0.005) {
+      setError("Annulez d’abord les encaissements de cette facture.");
+      return;
+    }
+    if (!window.confirm(`Annuler la facture N° ${draft.number} ? Elle restera visible comme annulée.`)) {
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      const { cancelSalInvoice } = await import("@/lib/actions/ventes");
+      const result = await cancelSalInvoice(draft.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setModal(null);
+      setDraft(null);
+      flash(`Facture N° ${result.data.number || draft.number} annulée.`);
+      await refresh();
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function applyPayment() {
     const amount = Number(String(payForm.amount).replace(",", "."));
     if (!payForm.invoiceId || !(amount > 0)) {
@@ -530,7 +567,7 @@ export function VentesDesk({
       row.due_ttc,
       row.last_payment_date ?? "",
       row.expected_bank_label ?? "",
-      payLabel(payStatusOf(row)),
+      row.status === "ANNULEE" ? "Annulée" : payLabel(payStatusOf(row)),
     ]);
     const csv = [header, ...body]
       .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";"))
@@ -559,10 +596,11 @@ export function VentesDesk({
           <td>${formatDa(row.net_payable)}</td>
           <td>${formatDateFr(row.last_payment_date) || "—"}</td>
           <td>${row.expected_bank_label || "—"}</td>
-          <td>${payLabel(payStatusOf(row))}</td>
+          <td>${row.status === "ANNULEE" ? "Annulée" : payLabel(payStatusOf(row))}</td>
         </tr>`;
       })
       .join("");
+    const totals = sumKpis(visible);
     const html = `<!doctype html><html><head><title>RECAP VENTES</title>
       <style>
         body{font-family:Segoe UI,sans-serif;padding:24px;color:#111}
@@ -575,6 +613,7 @@ export function VentesDesk({
       <table><thead><tr>
         <th>N°</th><th>Date</th><th>Client</th><th>Type</th><th>HT</th><th>TVA</th><th>RG</th><th>Timbre</th><th>Net</th><th>Réglé le</th><th>Par</th><th>Statut</th>
       </tr></thead><tbody>${body}</tbody></table>
+      <p>Total HT : ${formatDa(totals.ht)} · TVA : ${formatDa(totals.tva)} · R.G : ${formatDa(totals.rg)} · Net : ${formatDa(totals.net)} · Payé : ${formatDa(totals.paid)} · Reste dû : ${formatDa(totals.due)}</p>
       </body></html>`;
     const w = window.open("", "_blank", "width=1100,height=800");
     if (!w) return;
@@ -851,10 +890,16 @@ export function VentesDesk({
                       <td>
                         <span
                           className={`badge-pay ${
-                            pay === "PAYE" ? "paye" : pay === "PARTIEL" ? "partiel" : "impaye"
+                            row.status === "ANNULEE"
+                              ? "impaye"
+                              : pay === "PAYE"
+                                ? "paye"
+                                : pay === "PARTIEL"
+                                  ? "partiel"
+                                  : "impaye"
                           }`}
                         >
-                          {payLabel(pay)}
+                          {row.status === "ANNULEE" ? "Annulée" : payLabel(pay)}
                         </span>
                       </td>
                       <td className="actions-cell">
@@ -1448,6 +1493,12 @@ export function VentesDesk({
                   <span>Net à payer</span>
                   <span>{formatDa(draftTotals.netPayable)} DA</span>
                 </div>
+                {draft.status === "ANNULEE" && (
+                  <div className="tot-row">
+                    <span>Statut</span>
+                    <strong>Annulée</strong>
+                  </div>
+                )}
               </div>
               </fieldset>
             </div>
@@ -1469,6 +1520,16 @@ export function VentesDesk({
               >
                 Imprimer
               </button>
+              {draft.persisted && draft.status === "EMISE" && data?.canDelete && (
+                <button
+                  type="button"
+                  className="btn-action btn-admin"
+                  disabled={saving}
+                  onClick={() => void cancelIssued()}
+                >
+                  {saving ? "…" : "Annuler la facture"}
+                </button>
+              )}
               {(!draft.persisted || draft.status === "BROUILLON") && (
                 <>
                   <button

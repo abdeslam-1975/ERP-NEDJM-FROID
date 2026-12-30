@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { formatDa } from "@/lib/banque/ledger";
-import { buildSalInvoicePrintHtml, invoiceToPrintInput } from "@/lib/ventes/invoice-print";
+import {
+  buildSalInvoicePrintHtml,
+  invoiceToPrintInput,
+  paginateInvoiceLines,
+} from "@/lib/ventes/invoice-print";
 import { emptyInvoice } from "@/lib/ventes/types";
 
 function sampleFp() {
@@ -103,5 +107,33 @@ describe("sales invoice print", () => {
     expect(html).toContain("Facture source");
     expect(html).toContain(">12<");
     expect(html).toContain(formatDa(2500));
+  });
+
+  it("splits a long invoice across pages with Reporter", () => {
+    const inv = sampleFp();
+    inv.lines = Array.from({ length: 16 }, (_, i) => ({
+      id: `l${i + 1}`,
+      lineNo: i + 1,
+      itemCode: String(i + 1),
+      designation: `Article ${i + 1}`,
+      unit: "U",
+      qty: 1,
+      unitPriceHt: 100,
+      posePriceHt: 0,
+      sourceInvoiceRef: "",
+      sourceInvoiceId: "",
+      sourceAmount: 0,
+    }));
+    const input = invoiceToPrintInput(inv);
+    const pages = paginateInvoiceLines(input.lines);
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages[0]?.last).toBe(false);
+    expect(pages.at(-1)?.last).toBe(true);
+    const html = buildSalInvoicePrintHtml(input);
+    expect(html).toContain("À reporter");
+    expect(html).toContain("Report");
+    expect(html).toContain(`1/${pages.length}`);
+    expect(html).toContain("Article 16");
+    expect(html).toContain("Net à payer");
   });
 });
