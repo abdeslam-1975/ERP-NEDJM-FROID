@@ -8,6 +8,13 @@ import type {
   VentesContractOption,
   VentesDashboard,
 } from "@/lib/actions/ventes";
+import {
+  archiveStatusLabel,
+  filterArchiveClients,
+  filterArchiveInvoices,
+  type SalArchiveClient,
+  type SalArchiveInvoice,
+} from "@/lib/ventes/archive";
 import { formatDa, formatDateFr } from "@/lib/banque/ledger";
 import type { SalesRegisterRow } from "@/lib/ventes/db-types";
 import {
@@ -106,6 +113,16 @@ export function VentesDesk({
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [clientContracts, setClientContracts] = useState<VentesContractOption[]>([]);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiveRows, setArchiveRows] = useState<SalArchiveInvoice[]>([]);
+  const [archiveQuery, setArchiveQuery] = useState("");
+  const [archiveKind, setArchiveKind] = useState("TOUS");
+  const [archiveYear, setArchiveYear] = useState("");
+  const [archiveStatus, setArchiveStatus] = useState("TOUS");
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const [clientArchiveOpen, setClientArchiveOpen] = useState(false);
+  const [archiveClients, setArchiveClients] = useState<SalArchiveClient[]>([]);
+  const [archiveClientQuery, setArchiveClientQuery] = useState("");
   const [payForm, setPayForm] = useState({
     invoiceId: "",
     paymentDate: initial?.today ?? "",
@@ -287,6 +304,113 @@ export function VentesDesk({
     setDetail(row);
     setModal("detail");
   }
+
+  async function openArchive() {
+    setArchiveBusy(true);
+    setError(null);
+    try {
+      const { searchSalArchive } = await import("@/lib/actions/ventes");
+      const result = await searchSalArchive();
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setArchiveRows(result.data);
+      setArchiveQuery("");
+      setArchiveKind("TOUS");
+      setArchiveYear("");
+      setArchiveStatus("TOUS");
+      setArchiveOpen(true);
+    } finally {
+      setArchiveBusy(false);
+    }
+  }
+
+  async function restoreArchiveInvoice(invoiceId: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      const { getSalInvoiceDetail } = await import("@/lib/actions/ventes");
+      const result = await getSalInvoiceDetail(invoiceId);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const opened = detailToDraft(result.data);
+      const registerRow = rows.find((r) => r.source === "SAL" && r.id === invoiceId);
+      opened.paidAmount = Number(registerRow?.paid_ttc) || 0;
+      setDraft(opened);
+      await loadClientContracts(result.data.invoice.client_id);
+      setArchiveOpen(false);
+      setClientArchiveOpen(false);
+      setModal("facture");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openClientArchive() {
+    if (!draft || (draft.persisted && draft.status !== "BROUILLON")) return;
+    setArchiveBusy(true);
+    setError(null);
+    try {
+      const { listSalArchiveClients } = await import("@/lib/actions/ventes");
+      const result = await listSalArchiveClients();
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setArchiveClients(result.data);
+      setArchiveClientQuery("");
+      setClientArchiveOpen(true);
+    } finally {
+      setArchiveBusy(false);
+    }
+  }
+
+  function applyArchiveClient(client: SalArchiveClient) {
+    const inReferential = clients.some((c) => c.id === client.client_id);
+    setDraft((d) =>
+      d
+        ? {
+            ...d,
+            clientId: inReferential ? client.client_id : d.clientId,
+            clientName: client.client_name,
+            clientAddress: client.client_address,
+            nif: client.client_nif,
+            article: client.client_article,
+            rc: client.client_rc,
+            phone: client.client_phone,
+          }
+        : d,
+    );
+    if (inReferential) void loadClientContracts(client.client_id);
+    setClientArchiveOpen(false);
+    if (!inReferential) {
+      setError("Client repris de l'archive, mais absent du référentiel. Choisissez le client avant d'enregistrer.");
+    }
+  }
+
+  const visibleArchiveRows = useMemo(
+    () =>
+      filterArchiveInvoices(archiveRows, {
+        query: archiveQuery,
+        kind: archiveKind,
+        year: archiveYear,
+        status: archiveStatus,
+      }),
+    [archiveRows, archiveQuery, archiveKind, archiveYear, archiveStatus],
+  );
+
+  const visibleArchiveClients = useMemo(
+    () => filterArchiveClients(archiveClients, archiveClientQuery),
+    [archiveClients, archiveClientQuery],
+  );
+
+  const archiveYears = useMemo(() => {
+    const years = new Set(archiveRows.map((r) => String(r.fiscal_year)).filter(Boolean));
+    return [...years].sort((a, b) => b.localeCompare(a));
+  }, [archiveRows]);
 
   const payableRows = useMemo(
     () =>
@@ -740,6 +864,14 @@ export function VentesDesk({
         <button type="button" className="btn-action btn-encaisser" onClick={() => openPay()}>
           ENCAISSEMENT
         </button>
+        <button
+          type="button"
+          className="btn-action btn-archive"
+          disabled={archiveBusy || busy}
+          onClick={() => void openArchive()}
+        >
+          ARCHIVE
+        </button>
         <button type="button" className="btn-action btn-import" onClick={() => setModal("import")}>
           IMPORT
         </button>
@@ -1114,6 +1246,7 @@ export function VentesDesk({
                 </div>
                 <div className="span-3">
                   <label className="form-label">Client (référentiel)</label>
+                  <div className="client-pick">
                   <select
                     value={draft.clientId}
                     onChange={(e) => applyClientToDraft(e.target.value)}
@@ -1125,6 +1258,15 @@ export function VentesDesk({
                       </option>
                     ))}
                   </select>
+                  <button
+                    type="button"
+                    className="btn-light"
+                    disabled={archiveBusy}
+                    onClick={() => void openClientArchive()}
+                  >
+                    Clients de l’archive
+                  </button>
+                  </div>
                 </div>
                 <div className="span-3">
                   <label className="form-label">Doit (nom figé sur facture)</label>
@@ -1657,6 +1799,166 @@ export function VentesDesk({
                 onClick={() => void applyPayment()}
               >
                 {saving ? "…" : "Valider"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {archiveOpen && (
+        <div className="overlay overlay-archive">
+          <div className="modal wide">
+            <div className="modal-head navy">
+              <span>Archive des factures</span>
+              <button type="button" className="modal-close" onClick={() => setArchiveOpen(false)}>
+                ×
+              </button>
+            </div>
+            <div className="modal-body">
+              <div className="archive-filters">
+                <input
+                  placeholder="N°, client, contrat…"
+                  value={archiveQuery}
+                  onChange={(e) => setArchiveQuery(e.target.value)}
+                />
+                <select value={archiveKind} onChange={(e) => setArchiveKind(e.target.value)}>
+                  <option value="TOUS">Tous les types</option>
+                  {KIND_ORDER.map((k) => (
+                    <option key={k} value={k}>
+                      {k}
+                    </option>
+                  ))}
+                </select>
+                <select value={archiveYear} onChange={(e) => setArchiveYear(e.target.value)}>
+                  <option value="">Toutes les années</option>
+                  {archiveYears.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+                <select value={archiveStatus} onChange={(e) => setArchiveStatus(e.target.value)}>
+                  <option value="TOUS">Tous les statuts</option>
+                  <option value="BROUILLON">Brouillon</option>
+                  <option value="EMISE">Émise</option>
+                  <option value="ANNULEE">Annulée</option>
+                </select>
+              </div>
+              <div className="table-wrap archive-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>N°</th>
+                      <th>Date</th>
+                      <th>Client</th>
+                      <th>Type</th>
+                      <th>Statut</th>
+                      <th>Net</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleArchiveRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={7}>Aucune facture dans l’archive.</td>
+                      </tr>
+                    ) : (
+                      visibleArchiveRows.map((row) => (
+                        <tr key={row.id}>
+                          <td>{row.number}</td>
+                          <td>{formatDateFr(row.issue_date)}</td>
+                          <td>{row.client_name}</td>
+                          <td>{row.doc_kind}</td>
+                          <td>{archiveStatusLabel(row.status)}</td>
+                          <td>{formatDa(row.net_payable)}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn-light"
+                              disabled={busy}
+                              onClick={() => void restoreArchiveInvoice(row.id)}
+                            >
+                              Afficher
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="modal-foot">
+              <button type="button" className="btn-light" onClick={() => setArchiveOpen(false)}>
+                Fermer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {clientArchiveOpen && (
+        <div className="overlay overlay-archive">
+          <div className="modal wide">
+            <div className="modal-head teal">
+              <span>Clients de l’archive</span>
+              <button type="button" className="modal-close" onClick={() => setClientArchiveOpen(false)}>
+                ×
+              </button>
+            </div>
+            <div className="modal-body">
+              <div className="archive-filters">
+                <input
+                  placeholder="Nom, NIF, R.C, téléphone…"
+                  value={archiveClientQuery}
+                  onChange={(e) => setArchiveClientQuery(e.target.value)}
+                />
+              </div>
+              <div className="table-wrap archive-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Client</th>
+                      <th>Adresse</th>
+                      <th>NIF</th>
+                      <th>Dernière facture</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleArchiveClients.length === 0 ? (
+                      <tr>
+                        <td colSpan={5}>Aucun client dans l’archive.</td>
+                      </tr>
+                    ) : (
+                      visibleArchiveClients.map((client) => (
+                        <tr key={client.client_id}>
+                          <td>{client.client_name}</td>
+                          <td>{client.client_address || "—"}</td>
+                          <td>{client.client_nif || "—"}</td>
+                          <td>
+                            {client.last_invoice_number || "—"}
+                            {client.last_issue_date ? ` · ${formatDateFr(client.last_issue_date)}` : ""}
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn-light"
+                              onClick={() => applyArchiveClient(client)}
+                            >
+                              Reprendre
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="modal-foot">
+              <button type="button" className="btn-light" onClick={() => setClientArchiveOpen(false)}>
+                Fermer
               </button>
             </div>
           </div>

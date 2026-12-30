@@ -3,6 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { createClient } from "@/lib/supabase/server";
+import {
+  latestArchiveClients,
+  sanitizeArchiveQuery,
+  type SalArchiveClient,
+  type SalArchiveInvoice,
+} from "@/lib/ventes/archive";
 import { computeInvoiceTotals, computeLineHt } from "@/lib/ventes/compute";
 import type {
   SalDocKindRow,
@@ -763,4 +769,77 @@ export async function reverseSalPayment(
 
   refresh();
   return { ok: true, data: { id: String(ins.data.id) } };
+}
+
+export async function searchSalArchive(input?: {
+  query?: string;
+  kind?: string;
+  year?: string;
+  status?: string;
+}): Promise<ActionResult<SalArchiveInvoice[]>> {
+  const workspace = await getWorkspaceProfile();
+  if (!workspace) return fail("Session requise.");
+  if (!(await can("read"))) return fail("Accès refusé (droits Ventes / Finance).");
+
+  const supabase = await createClient();
+  let request = supabase
+    .from("sal_invoices")
+    .select(
+      "id, number, issue_date, doc_kind, status, client_id, client_name, contract_ref, total_ht, net_payable, fiscal_year",
+    )
+    .order("issue_date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(2000);
+
+  const kind = (input?.kind ?? "").trim().toUpperCase();
+  if (kind && kind !== "TOUS") request = request.eq("doc_kind", kind);
+  const status = (input?.status ?? "").trim().toUpperCase();
+  if (status && status !== "TOUS") request = request.eq("status", status);
+  const year = Number(input?.year);
+  if (Number.isInteger(year) && year >= 1990 && year <= 2100) {
+    request = request.eq("fiscal_year", year);
+  }
+  const query = sanitizeArchiveQuery(input?.query ?? "");
+  if (query) {
+    request = request.or(
+      `number.ilike.%${query}%,client_name.ilike.%${query}%,contract_ref.ilike.%${query}%`,
+    );
+  }
+
+  const { data, error } = await request;
+  if (error) return fail(error);
+  return {
+    ok: true,
+    data: (data ?? []).map((row) => ({
+      id: String(row.id),
+      number: String(row.number ?? ""),
+      issue_date: String(row.issue_date ?? "").slice(0, 10),
+      doc_kind: String(row.doc_kind ?? ""),
+      status: String(row.status ?? ""),
+      client_id: row.client_id ? String(row.client_id) : null,
+      client_name: String(row.client_name ?? ""),
+      contract_ref: row.contract_ref ? String(row.contract_ref) : null,
+      total_ht: num(row.total_ht),
+      net_payable: num(row.net_payable),
+      fiscal_year: Math.trunc(num(row.fiscal_year)),
+    })),
+  };
+}
+
+export async function listSalArchiveClients(): Promise<ActionResult<SalArchiveClient[]>> {
+  const workspace = await getWorkspaceProfile();
+  if (!workspace) return fail("Session requise.");
+  if (!(await can("read"))) return fail("Accès refusé (droits Ventes / Finance).");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("sal_invoices")
+    .select(
+      "id, client_id, client_name, client_address, client_nif, client_article, client_rc, client_phone, number, issue_date, created_at",
+    )
+    .order("issue_date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(2000);
+  if (error) return fail(error);
+  return { ok: true, data: latestArchiveClients(data ?? []) };
 }
