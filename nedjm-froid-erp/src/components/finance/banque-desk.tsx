@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { logoutAction } from "@/lib/actions/auth";
 import {
   addBanqueListItem,
+  approveBanqueLine,
   clearBanqueActionPolicy,
   createBanqueAccount,
   createBanqueAdminUser,
@@ -15,6 +16,7 @@ import {
   importBanqueReleve,
   listBanqueAdminUsers,
   listDeletedBanqueLines,
+  rejectBanqueLine,
   restoreBanqueLine,
   saveBanqueLine,
   setBanqueRapprochement,
@@ -33,6 +35,7 @@ import {
   banqueDocsRequirementError,
   isBanqueFraisBancaireOperation,
 } from "@/lib/banque/docs-required";
+import { banqueApprovalRequired } from "@/lib/banque/approval";
 import type { BanqueActionWindowUnit } from "@/lib/banque/types";
 import {
   archiveSheetToRpcRows,
@@ -574,27 +577,40 @@ export function BanqueDesk({
         setError(docsErr);
         return;
       }
-      run(
-        () =>
-          saveBanqueLine({
-            id: opForm.id,
-            account_id: accountId,
-            op_date: opForm.op_date,
-            affectation: opForm.affectation,
-            libelle,
-            debit: opForm.debit,
-            credit: opForm.credit,
-            frais: opForm.frais,
-            bc_label: bcLabel,
-            bc_url: nextBcUrl,
-            mode_label: modeLabel,
-            mode_url: nextModeUrl,
-            fac_label: facLabel,
-            fac_url: nextFacUrl,
-            line_kind: opForm.isCaution ? "CAUTION" : opForm.line_kind,
-          }),
-        opForm.id ? "Opération mise à jour." : "Opération enregistrée.",
-      );
+      setError(null);
+      setMessage(null);
+      startTransition(async () => {
+        const result = await saveBanqueLine({
+          id: opForm.id,
+          account_id: accountId,
+          op_date: opForm.op_date,
+          affectation: opForm.affectation,
+          libelle,
+          debit: opForm.debit,
+          credit: opForm.credit,
+          frais: opForm.frais,
+          bc_label: bcLabel,
+          bc_url: nextBcUrl,
+          mode_label: modeLabel,
+          mode_url: nextModeUrl,
+          fac_label: facLabel,
+          fac_url: nextFacUrl,
+          line_kind: opForm.isCaution ? "CAUTION" : opForm.line_kind,
+        });
+        if (!result.ok) {
+          setError(result.error ?? "Opération refusée.");
+          return;
+        }
+        setMessage(
+          result.data.approval_status === "pending"
+            ? "Opération enregistrée. Elle attend l'approbation de l'administrateur avant d'entrer dans le solde."
+            : opForm.id
+              ? "Opération mise à jour."
+              : "Opération enregistrée.",
+        );
+        setModal(null);
+        reload(accountId);
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Fichier invalide.");
     }
@@ -937,6 +953,7 @@ export function BanqueDesk({
                   const rowClass = [
                     line.debit > 0 ? "row-in" : line.credit > 0 ? "row-out" : "",
                     alert?.expired ? "row-alert-exp" : alert ? "row-alert-soon" : "",
+                    line.approval_status === "pending" ? "row-pending" : "",
                   ]
                     .filter(Boolean)
                     .join(" ");
@@ -949,13 +966,24 @@ export function BanqueDesk({
                       <td>{docCell(line.bc_label, line.bc_url, line.id, "bc")}</td>
                       <td>{docCell(line.mode_label, line.mode_url, line.id, "mode")}</td>
                       <td>{docCell(line.fac_label, line.fac_url, line.id, "fac")}</td>
-                      <td className="libelle-cell">{line.libelle}</td>
+                      <td className="libelle-cell">
+                        {line.libelle}
+                        {line.approval_status === "pending" ? (
+                          <span className="pending-badge" title="En attente de l'approbation administrateur">
+                            Attente admin
+                          </span>
+                        ) : null}
+                      </td>
                       <td className="debit-cell">{moneyDa(line.debit)}</td>
                       <td className="credit-cell">{moneyDa(line.credit)}</td>
                       <td className="frais-cell">{moneyDa(line.frais, true)}</td>
                       <td className="solde-cell">{moneyDa(line.solde, true)}</td>
                       <td className="rapp-cell">
-                        {line.reconciled ? (
+                        {line.approval_status === "pending" ? (
+                          <span className="actions-none" title="Rapprochement après approbation">
+                            —
+                          </span>
+                        ) : line.reconciled ? (
                           <span className="rapp-done" title="Rapproché">
                             ✅
                           </span>
@@ -989,6 +1017,31 @@ export function BanqueDesk({
                         ) : null}
                       </td>
                       <td className="actions-cell">
+                        {line.approval_status === "pending" && data.canApproveBanque ? (
+                          <>
+                            <button
+                              type="button"
+                              className="act-btn act-approve"
+                              title="Approuver"
+                              onClick={() =>
+                                run(() => approveBanqueLine(line.id), "Opération approuvée.", false)
+                              }
+                            >
+                              ✓
+                            </button>
+                            <button
+                              type="button"
+                              className="act-btn act-del"
+                              title="Refuser"
+                              onClick={() => {
+                                if (!window.confirm(`Refuser l'opération N° ${line.display_no} ?`)) return;
+                                run(() => rejectBanqueLine(line.id), "Opération refusée.", false);
+                              }}
+                            >
+                              ✕
+                            </button>
+                          </>
+                        ) : null}
                         {line.reconciled && data.canUpdate ? (
                           <>
                             <button
@@ -1380,7 +1433,12 @@ export function BanqueDesk({
                     );
                     return;
                   }
-                  run(() => executeBanqueVirement(virement), "Virement exécuté.");
+                  run(
+                    () => executeBanqueVirement(virement),
+                    banqueApprovalRequired(data.today) && !data.canApproveBanque
+                      ? "Virement enregistré. Il attend l'approbation de l'administrateur."
+                      : "Virement exécuté.",
+                  );
                 }}
               >
                 EXÉCUTER

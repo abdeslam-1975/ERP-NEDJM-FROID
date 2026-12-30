@@ -8,6 +8,11 @@ import {
   resolveBanqueLineActions,
   isBanqueActionWindowUnit,
 } from "@/lib/banque/action-policy";
+import {
+  banqueLinePosted,
+  isBanqueApprovalAdmin,
+  normalizeBanqueApprovalStatus,
+} from "@/lib/banque/approval";
 import { banqueDocsRequirementError } from "@/lib/banque/docs-required";
 import {
   BANQUE_DOCS_BUCKET,
@@ -105,6 +110,73 @@ async function readBanquePolicies(supabase: BanqueClient) {
   return supabase.from("fin_bank_action_policies").select(BANQUE_POLICY_COLUMNS_LEGACY);
 }
 
+function missingApprovalColumn(message: string | undefined): boolean {
+  return !!message && /approval_status/i.test(message);
+}
+
+async function readBanqueAmountPages(supabase: BanqueClient, accountIds: string[]) {
+  const full = await readAllPages<{
+    account_id: string;
+    debit: number;
+    credit: number;
+    frais: number;
+    reconciled: boolean;
+    libelle: string;
+    approval_status?: string | null;
+  }>((from, to) =>
+    supabase
+      .from("fin_bank_lines")
+      .select("account_id, debit, credit, frais, reconciled, libelle, approval_status")
+      .in("account_id", accountIds)
+      .is("deleted_at", null)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+  if (!full.error || !missingApprovalColumn(full.error.message)) return full;
+  return readAllPages<{
+    account_id: string;
+    debit: number;
+    credit: number;
+    frais: number;
+    reconciled: boolean;
+    libelle: string;
+    approval_status?: string | null;
+  }>((from, to) =>
+    supabase
+      .from("fin_bank_lines")
+      .select("account_id, debit, credit, frais, reconciled, libelle")
+      .in("account_id", accountIds)
+      .is("deleted_at", null)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+}
+
+const BANQUE_SHEET_COLUMNS =
+  "id, account_id, display_no, op_date, value_date, affectation, bc_label, bc_url, mode_label, mode_url, fac_label, fac_url, libelle, debit, credit, frais, reconciled, line_kind, transfer_group_id, created_at, recorded_at, approval_status";
+const BANQUE_SHEET_COLUMNS_LEGACY =
+  "id, account_id, display_no, op_date, value_date, affectation, bc_label, bc_url, mode_label, mode_url, fac_label, fac_url, libelle, debit, credit, frais, reconciled, line_kind, transfer_group_id, created_at, recorded_at";
+
+async function readBanqueSheetLines(supabase: BanqueClient, accountId: string) {
+  const full = await supabase
+    .from("fin_bank_lines")
+    .select(BANQUE_SHEET_COLUMNS)
+    .eq("account_id", accountId)
+    .is("deleted_at", null)
+    .order("display_no", { ascending: true })
+    .order("op_date", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (!full.error || !missingApprovalColumn(full.error.message)) return full;
+  return supabase
+    .from("fin_bank_lines")
+    .select(BANQUE_SHEET_COLUMNS_LEGACY)
+    .eq("account_id", accountId)
+    .is("deleted_at", null)
+    .order("display_no", { ascending: true })
+    .order("op_date", { ascending: true })
+    .order("created_at", { ascending: true });
+}
+
 function algiersToday(): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Algiers",
@@ -164,25 +236,11 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
             frais: number;
             reconciled: boolean;
             libelle: string;
+            approval_status?: string | null;
           }[],
           error: null,
         }
-      : await readAllPages<{
-          account_id: string;
-          debit: number;
-          credit: number;
-          frais: number;
-          reconciled: boolean;
-          libelle: string;
-        }>((from, to) =>
-          supabase
-            .from("fin_bank_lines")
-            .select("account_id, debit, credit, frais, reconciled, libelle")
-            .in("account_id", accountIds)
-            .is("deleted_at", null)
-            .order("id", { ascending: true })
-            .range(from, to),
-        );
+      : await readBanqueAmountPages(supabase, accountIds);
   if (amountsRes.error) return fail(amountsRes.error);
 
   const linesByAccount = new Map<
@@ -190,6 +248,7 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
     { debit: number; credit: number; frais: number; reconciled: boolean; libelle: string }[]
   >();
   for (const row of amountsRes.data ?? []) {
+    if (!banqueLinePosted(row.approval_status)) continue;
     const id = String(row.account_id);
     const list = linesByAccount.get(id) ?? [];
     list.push({
@@ -234,16 +293,7 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
   let totalFin = 0;
 
   if (selected) {
-    const linesRes = await supabase
-      .from("fin_bank_lines")
-      .select(
-        "id, account_id, display_no, op_date, value_date, affectation, bc_label, bc_url, mode_label, mode_url, fac_label, fac_url, libelle, debit, credit, frais, reconciled, line_kind, transfer_group_id, created_at, recorded_at",
-      )
-      .eq("account_id", selected.id)
-      .is("deleted_at", null)
-      .order("display_no", { ascending: true })
-      .order("op_date", { ascending: true })
-      .order("created_at", { ascending: true });
+    const linesRes = await readBanqueSheetLines(supabase, selected.id);
     if (linesRes.error) return fail(linesRes.error);
 
     const isActionAdmin = !!isActionAdminRes.data && !isActionAdminRes.error;
@@ -252,13 +302,16 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
     const asc = (linesRes.data ?? []).map((row) => {
       const created_at = row.created_at ? String(row.created_at) : null;
       const recorded_at = row.recorded_at ? String(row.recorded_at) : created_at;
+      const approval_status = normalizeBanqueApprovalStatus(
+        "approval_status" in row ? row.approval_status : "approved",
+      );
       const actions = resolveBanqueLineActions({
         isActionAdmin,
         canUpdate,
         canDelete: banqueDeleteGranted(canDelete, myActionPolicy),
         policy: myActionPolicy,
         createdAt: recorded_at,
-        reconciled: !!row.reconciled,
+        reconciled: !!row.reconciled || approval_status === "rejected",
       });
       return {
         id: row.id as string,
@@ -281,6 +334,8 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
         line_kind: row.line_kind as BanqueLine["line_kind"],
         transfer_group_id: (row.transfer_group_id as string | null) ?? null,
         created_at,
+        approval_status,
+        posted: banqueLinePosted(approval_status),
         can_edit_action: actions.can_edit_action,
         can_delete_action: actions.can_delete_action,
       };
@@ -331,6 +386,7 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
       canDelete,
       canRestore: banqueDeleteGranted(canDelete, myActionPolicy),
       isActionAdmin,
+      canApproveBanque: isBanqueApprovalAdmin(workspace.email),
       canWorkAllBanks: isActionAdmin || !!(myActionPolicy?.all_banks && myActionPolicy.active),
       myActionPolicy,
       today: algiersToday(),
@@ -509,7 +565,9 @@ export async function prepareBanqueDocUpload(input: {
   };
 }
 
-export async function saveBanqueLine(input: unknown): Promise<ActionResult<{ id: string }>> {
+export async function saveBanqueLine(
+  input: unknown,
+): Promise<ActionResult<{ id: string; approval_status: "pending" | "approved" | "rejected" }>> {
   const parsed = banqueLineSchema.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -558,7 +616,40 @@ export async function saveBanqueLine(input: unknown): Promise<ActionResult<{ id:
   });
   if (error) return fail(error);
   refresh();
-  return { ok: true, data: { id: String((data as { id?: string })?.id ?? "") } };
+  const payload = (data ?? {}) as { id?: string; approval_status?: string };
+  return {
+    ok: true,
+    data: {
+      id: String(payload.id ?? ""),
+      approval_status: normalizeBanqueApprovalStatus(payload.approval_status),
+    },
+  };
+}
+
+export async function approveBanqueLine(lineId: string): Promise<ActionResult> {
+  if (!/^[0-9a-f-]{36}$/i.test(lineId)) return fail("Opération invalide.");
+  const workspace = await getWorkspaceProfile();
+  if (!isBanqueApprovalAdmin(workspace?.email)) {
+    return fail("Approbation réservée à l'administrateur.");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("fin_bank_approve_line", { p_line_id: lineId });
+  if (error) return fail(error);
+  refresh();
+  return { ok: true, data: undefined };
+}
+
+export async function rejectBanqueLine(lineId: string): Promise<ActionResult> {
+  if (!/^[0-9a-f-]{36}$/i.test(lineId)) return fail("Opération invalide.");
+  const workspace = await getWorkspaceProfile();
+  if (!isBanqueApprovalAdmin(workspace?.email)) {
+    return fail("Refus réservé à l'administrateur.");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("fin_bank_reject_line", { p_line_id: lineId });
+  if (error) return fail(error);
+  refresh();
+  return { ok: true, data: undefined };
 }
 
 export async function deleteBanqueLine(lineId: string): Promise<ActionResult> {

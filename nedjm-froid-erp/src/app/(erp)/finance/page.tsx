@@ -21,6 +21,7 @@ const emptyData: BanqueDashboard = {
   canDelete: false,
   canRestore: false,
   isActionAdmin: false,
+  canApproveBanque: false,
   canWorkAllBanks: false,
   myActionPolicy: null,
   today: new Date().toISOString().slice(0, 10),
