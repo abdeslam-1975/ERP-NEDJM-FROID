@@ -69,6 +69,15 @@ describe("banque ledger helpers", () => {
     expect(withSolde.map((r) => r.solde)).toEqual([1100, 1055]);
   });
 
+  it("leaves the running balance unchanged for a line that is not posted", () => {
+    const withSolde = withRunningBalances(1000, [
+      { debit: 100, credit: 0, frais: 0 },
+      { debit: 0, credit: 40, frais: 5, posted: false },
+      { debit: 0, credit: 10, frais: 0 },
+    ]);
+    expect(withSolde.map((r) => r.solde)).toEqual([1100, 1100, 1090]);
+  });
+
   it("splits solde livre vs solde banque (reconciled only)", () => {
     const dual = dualBankBalances(1000, [
       { debit: 200, credit: 0, frais: 0, reconciled: true },

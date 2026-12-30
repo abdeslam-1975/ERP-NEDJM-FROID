@@ -56,6 +56,7 @@ export type BanqueLine = {
   line_kind: "MANUAL" | "CAUTION" | "VIREMENT" | "IMPORT";
   transfer_group_id: string | null;
   created_at: string | null;
+  approval_status: "pending" | "approved" | "rejected";
   can_edit_action: boolean;
   can_delete_action: boolean;
 };
@@ -87,6 +88,8 @@ export type BanqueDashboard = {
   canRestore: boolean;
   /** Admin bypasses ACTION time windows. */
   isActionAdmin: boolean;
+  /** Only this account may approve a pending bank operation. */
+  canApproveBanque: boolean;
   /**
    * May open SYNTHÈSE (global KPI across all banks).
    * True for action-admins or users with policy.all_banks.

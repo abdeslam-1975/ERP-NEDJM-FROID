@@ -161,12 +161,13 @@ export function sumCautionCredits(
   );
 }
 
-export function withRunningBalances<T extends BankLineAmounts>(
+export function withRunningBalances<T extends BankLineAmounts & { posted?: boolean }>(
   openingBalance: number,
   linesAsc: T[],
 ): (T & { solde: number })[] {
   let prev = roundMoney(openingBalance);
   return linesAsc.map((line) => {
+    if (line.posted === false) return { ...line, solde: prev };
     prev = nextRunningBalance(prev, line);
     return { ...line, solde: prev };
   });
