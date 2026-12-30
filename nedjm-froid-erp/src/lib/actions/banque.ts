@@ -64,6 +64,47 @@ function refresh() {
   revalidatePath("/parametres/finance");
 }
 
+const BANQUE_POLICY_COLUMNS =
+  "user_id, can_edit, can_delete, window_value, window_unit, active, create_backdate_value, create_backdate_unit, all_banks";
+const BANQUE_POLICY_COLUMNS_LEGACY =
+  "user_id, can_edit, can_delete, window_value, window_unit, active, create_backdate_value, create_backdate_unit";
+
+function missingAllBanksColumn(message: string | undefined): boolean {
+  return !!message && /all_banks/i.test(message);
+}
+
+function missingAllBanksArgument(message: string | undefined): boolean {
+  return (
+    !!message &&
+    /p_all_banks/i.test(message) &&
+    /schema cache|could not find|PGRST202|does not exist/i.test(message)
+  );
+}
+
+type BanqueClient = Awaited<ReturnType<typeof createClient>>;
+
+async function readOwnBanquePolicy(supabase: BanqueClient, userId: string) {
+  const full = await supabase
+    .from("fin_bank_action_policies")
+    .select(BANQUE_POLICY_COLUMNS)
+    .eq("user_id", userId)
+    .eq("active", true)
+    .maybeSingle();
+  if (!full.error || !missingAllBanksColumn(full.error.message)) return full;
+  return supabase
+    .from("fin_bank_action_policies")
+    .select(BANQUE_POLICY_COLUMNS_LEGACY)
+    .eq("user_id", userId)
+    .eq("active", true)
+    .maybeSingle();
+}
+
+async function readBanquePolicies(supabase: BanqueClient) {
+  const full = await supabase.from("fin_bank_action_policies").select(BANQUE_POLICY_COLUMNS);
+  if (!full.error || !missingAllBanksColumn(full.error.message)) return full;
+  return supabase.from("fin_bank_action_policies").select(BANQUE_POLICY_COLUMNS_LEGACY);
+}
+
 function algiersToday(): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Algiers",
@@ -105,14 +146,7 @@ export async function getBanqueDashboard(accountId?: string | null): Promise<Act
       can("update"),
       can("delete"),
       supabase.rpc("fin_bank_is_action_admin"),
-      supabase
-        .from("fin_bank_action_policies")
-        .select(
-          "user_id, can_edit, can_delete, window_value, window_unit, active, create_backdate_value, create_backdate_unit, all_banks",
-        )
-        .eq("user_id", workspace.id)
-        .eq("active", true)
-        .maybeSingle(),
+      readOwnBanquePolicy(supabase, workspace.id),
     ]);
 
   if (accountsRes.error) return fail(accountsRes.error);
@@ -707,11 +741,7 @@ export async function listBanqueAdminUsers(): Promise<ActionResult<BanqueAdminUs
   const [usersRes, linksRes, policiesRes] = await Promise.all([
     supabase.from("sys_users").select("id, email, full_name, status").eq("status", "ACTIVE").order("full_name"),
     supabase.from("sys_user_site_roles").select("user_id, role:sys_roles ( code )"),
-    supabase
-      .from("fin_bank_action_policies")
-      .select(
-        "user_id, can_edit, can_delete, window_value, window_unit, active, create_backdate_value, create_backdate_unit, all_banks",
-      ),
+    readBanquePolicies(supabase),
   ]);
   if (usersRes.error) return fail(usersRes.error);
   if (linksRes.error) return fail(linksRes.error);
@@ -803,7 +833,7 @@ export async function upsertBanqueActionPolicy(input: {
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("fin_bank_upsert_action_policy", {
+  const policyArgs = {
     p_user_id: input.user_id,
     p_can_edit: input.can_edit,
     p_can_delete: input.can_delete,
@@ -812,8 +842,14 @@ export async function upsertBanqueActionPolicy(input: {
     p_active: input.active !== false,
     p_create_backdate_value: createValue,
     p_create_backdate_unit: createUnit,
+  };
+  let { data, error } = await supabase.rpc("fin_bank_upsert_action_policy", {
+    ...policyArgs,
     p_all_banks: input.all_banks === true,
   });
+  if (error && missingAllBanksArgument(error.message)) {
+    ({ data, error } = await supabase.rpc("fin_bank_upsert_action_policy", policyArgs));
+  }
   if (error) return fail(error);
   const mapped = mapActionPolicy(data);
   if (!mapped) return fail("Politique invalide.");
