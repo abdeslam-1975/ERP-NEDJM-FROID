@@ -663,6 +663,28 @@
 .ventes-app .btn-facture { background: #16a34a; }
 .ventes-app .btn-encaisser { background: #3a87ad; }
 .ventes-app .btn-import { background: #0f766e; }
+.ventes-app .btn-archive { background: #1e3a5f; }
+.ventes-app .overlay-archive { z-index: 70; }
+.ventes-app .client-pick {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ventes-app .client-pick select { flex: 1; }
+.ventes-app .archive-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ventes-app .archive-filters input,
+.ventes-app .archive-filters select {
+  min-width: 140px;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+.ventes-app .archive-table { max-height: 420px; overflow: auto; }
 .ventes-app .btn-types { background: #5e4a8a; }
 
 .ventes-app .kind-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
