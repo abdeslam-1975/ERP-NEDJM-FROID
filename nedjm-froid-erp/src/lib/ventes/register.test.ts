@@ -46,5 +46,22 @@ describe("ventes register helpers", () => {
     expect(filterRegisterRows(rows, { kind: "F", pay: "TOUS", dateFrom: "", dateTo: "", search: "" })).toHaveLength(1);
     expect(kindCounts(rows).P).toBe(1);
     expect(sumKpis(rows).ht).toBe(1500);
+    expect(sumKpis(rows).paid).toBe(500);
+  });
+
+  it("excludes cancelled invoices from recap totals", () => {
+    const rows = [
+      row({ id: "a", total_ht: 1000, paid_ttc: 0, due_ttc: 900 }),
+      row({
+        id: "b",
+        status: "ANNULEE",
+        total_ht: 400,
+        net_payable: 400,
+        paid_ttc: 0,
+        due_ttc: 0,
+      }),
+    ];
+    expect(sumKpis(rows).ht).toBe(1000);
+    expect(sumKpis(rows).due).toBe(900);
   });
 });

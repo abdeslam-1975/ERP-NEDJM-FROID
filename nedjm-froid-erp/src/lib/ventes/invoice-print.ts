@@ -126,6 +126,83 @@ function kindTitle(kind: string): string {
   return kind;
 }
 
+const FIRST_PAGE_WITH_TOTALS = 8;
+const FIRST_PAGE_LINES = 12;
+const NEXT_PAGE_WITH_TOTALS = 14;
+const NEXT_PAGE_LINES = 20;
+
+export type SalInvoicePrintPage = {
+  lines: SalInvoicePrintLine[];
+  last: boolean;
+  reportHt: number;
+};
+
+/** Découpe les lignes comme Formulaire1/4/6 : pages, Reporter, totaux en dernière page. */
+export function paginateInvoiceLines(lines: SalInvoicePrintLine[]): SalInvoicePrintPage[] {
+  if (lines.length <= FIRST_PAGE_WITH_TOTALS) {
+    return [{ lines, last: true, reportHt: 0 }];
+  }
+  const pages: SalInvoicePrintPage[] = [];
+  let index = 0;
+  let carried = 0;
+  while (index < lines.length) {
+    const first = pages.length === 0;
+    const remaining = lines.length - index;
+    const withTotals = first ? FIRST_PAGE_WITH_TOTALS : NEXT_PAGE_WITH_TOTALS;
+    const capacity = first ? FIRST_PAGE_LINES : NEXT_PAGE_LINES;
+    if (remaining <= withTotals) {
+      pages.push({ lines: lines.slice(index), last: true, reportHt: carried });
+      break;
+    }
+    const take = Math.min(capacity, remaining - 1);
+    const chunk = lines.slice(index, index + take);
+    carried = round2(carried + chunk.reduce((s, line) => s + (line.lineHt || 0), 0));
+    pages.push({ lines: chunk, last: false, reportHt: carried });
+    index += take;
+  }
+  return pages;
+}
+
+function round2(n: number): number {
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+function lineRow(line: SalInvoicePrintLine, fp: boolean, sit: boolean, rg: boolean): string {
+  if (sit) {
+    return `<tr>
+          <td class="c">${esc(line.lineNo)}</td>
+          <td>${dash(line.designation)}</td>
+          <td class="r">${formatDa(line.lineHt)}</td>
+        </tr>`;
+  }
+  if (rg) {
+    return `<tr>
+          <td class="c">${esc(line.lineNo)}</td>
+          <td>${dash(line.sourceInvoiceRef || line.designation)}</td>
+          <td class="r">${formatDa(line.sourceAmount)}</td>
+          <td class="r">${formatDa(line.lineHt)}</td>
+        </tr>`;
+  }
+  const pose = fp ? `<td class="r">${formatDa(line.posePriceHt)}</td>` : "";
+  return `<tr>
+        <td class="c">${esc(line.lineNo)}</td>
+        <td class="c">${dash(line.itemCode)}</td>
+        <td>${dash(line.designation)}</td>
+        <td class="c">${dash(line.unit)}</td>
+        <td class="r">${esc(line.qty)}</td>
+        <td class="r">${formatDa(line.unitPriceHt)}</td>
+        ${pose}
+        <td class="r">${formatDa(line.lineHt)}</td>
+      </tr>`;
+}
+
+function amountColspan(fp: boolean, sit: boolean, rg: boolean): number {
+  if (sit) return 2;
+  if (rg) return 3;
+  if (fp) return 7;
+  return 6;
+}
+
 export function buildSalInvoicePrintHtml(input: SalInvoicePrintInput): string {
   const fp = input.docKind === "FP";
   const sit = input.docKind === "SIT";
@@ -137,37 +214,9 @@ export function buildSalInvoicePrintHtml(input: SalInvoicePrintInput): string {
       : fp
         ? `<th style="width:6%">N°</th><th style="width:10%">Item</th><th>Désignation</th><th style="width:7%">U</th><th style="width:8%">Qté</th><th style="width:11%">P.U HT</th><th style="width:11%">P. Pose</th><th style="width:13%">Montant</th>`
         : `<th style="width:6%">N°</th><th style="width:10%">Item</th><th>Désignation</th><th style="width:7%">U</th><th style="width:8%">Qté</th><th style="width:12%">P.U HT</th><th style="width:14%">Montant</th>`;
-
-  const rows = input.lines
-    .map((line) => {
-      if (sit) {
-        return `<tr>
-          <td class="c">${esc(line.lineNo)}</td>
-          <td>${dash(line.designation)}</td>
-          <td class="r">${formatDa(line.lineHt)}</td>
-        </tr>`;
-      }
-      if (rg) {
-        return `<tr>
-          <td class="c">${esc(line.lineNo)}</td>
-          <td>${dash(line.sourceInvoiceRef || line.designation)}</td>
-          <td class="r">${formatDa(line.sourceAmount)}</td>
-          <td class="r">${formatDa(line.lineHt)}</td>
-        </tr>`;
-      }
-      const pose = fp ? `<td class="r">${formatDa(line.posePriceHt)}</td>` : "";
-      return `<tr>
-        <td class="c">${esc(line.lineNo)}</td>
-        <td class="c">${dash(line.itemCode)}</td>
-        <td>${dash(line.designation)}</td>
-        <td class="c">${dash(line.unit)}</td>
-        <td class="r">${esc(line.qty)}</td>
-        <td class="r">${formatDa(line.unitPriceHt)}</td>
-        ${pose}
-        <td class="r">${formatDa(line.lineHt)}</td>
-      </tr>`;
-    })
-    .join("");
+  const span = amountColspan(fp, sit, rg);
+  const pages = paginateInvoiceLines(input.lines);
+  const pageCount = pages.length;
 
   const taxPct = `${Math.round((input.taxRate || 0) * 100)} %`;
   const words = frenchAmountWords(input.netPayable);
@@ -186,7 +235,10 @@ export function buildSalInvoicePrintHtml(input: SalInvoicePrintInput): string {
   <style>
     @page { size: A4; margin: 12mm; }
     body { font-family: "Times New Roman", Times, serif; color: #111; margin: 0; }
-    .sheet { max-width: 190mm; margin: 0 auto; }
+    .sheet { max-width: 190mm; margin: 0 auto 18px; page-break-after: always; }
+    .sheet:last-child { page-break-after: auto; margin-bottom: 0; }
+    .page-no { text-align: right; font-size: 11px; margin-top: 4px; }
+    .cont { margin-top: 10px; font-size: 12px; }
     .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1a472a; padding-bottom: 8px; }
     .issuer { font-size: 18px; font-weight: 700; letter-spacing: .04em; color: #1a472a; }
     .doc-title { text-align: right; }
@@ -212,8 +264,19 @@ export function buildSalInvoicePrintHtml(input: SalInvoicePrintInput): string {
   </style>
 </head>
 <body>
-  <div class="sheet">
-    <div class="top">
+  ${pages
+    .map((page, pageIndex) => {
+      const rows = page.lines.map((line) => lineRow(line, fp, sit, rg)).join("");
+      const reportRow = page.last
+        ? page.reportHt > 0
+          ? `<tr><td colspan="${span}">Report</td><td class="r">${formatDa(page.reportHt)}</td></tr>`
+          : ""
+        : `<tr><td colspan="${span}">À reporter</td><td class="r">${formatDa(page.reportHt)}</td></tr>`;
+      const pageNo =
+        pageCount > 1 ? `<div class="page-no">${pageIndex + 1}/${pageCount}</div>` : "";
+      const header =
+        pageIndex === 0
+          ? `<div class="top">
       <div>
         <div class="issuer">NEDJM FROID</div>
       </div>
@@ -256,12 +319,20 @@ export function buildSalInvoicePrintHtml(input: SalInvoicePrintInput): string {
         <td class="lbl">Type</td><td>${esc(String(input.docKind))} — ${esc(kindTitle(String(input.docKind)))}</td>
         <td class="lbl">TVA</td><td>${esc(taxPct)}</td>
       </tr>
-    </table>
-    <table class="lines">
-      <thead><tr>${headerCols}</tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    <table class="tot">
+    </table>`
+          : `<div class="top">
+      <div>
+        <div class="issuer">NEDJM FROID</div>
+      </div>
+      <div class="doc-title">
+        <h1>FACTURE</h1>
+        <div class="sub">Facture N° ${dash(input.number)} — suite</div>
+      </div>
+    </div>
+    ${statusNote}
+    <div class="cont">Doit : <strong>${dash(input.clientName)}</strong> · ${esc(formatDateFr(input.issueDate) || "—")}</div>`;
+      const footer = page.last
+        ? `<table class="tot">
       <tr><td>Total HT</td><td class="r">${formatDa(input.totalHt)} DA</td></tr>
       <tr><td>TVA ${esc(taxPct)}</td><td class="r">${formatDa(input.totalTva)} DA</td></tr>
       <tr><td>R. Garantie</td><td class="r">${formatDa(input.retentionAmount)} DA</td></tr>
@@ -272,8 +343,19 @@ export function buildSalInvoicePrintHtml(input: SalInvoicePrintInput): string {
     <div class="sign">
       <div>Le client<div class="line">Cachet et signature</div></div>
       <div>NEDJM FROID<div class="line">Cachet et signature</div></div>
-    </div>
-  </div>
+    </div>`
+        : "";
+      return `<div class="sheet">
+    ${header}
+    ${pageNo}
+    <table class="lines">
+      <thead><tr>${headerCols}</tr></thead>
+      <tbody>${rows}${reportRow}</tbody>
+    </table>
+    ${footer}
+  </div>`;
+    })
+    .join("\n")}
 </body>
 </html>`;
 }
