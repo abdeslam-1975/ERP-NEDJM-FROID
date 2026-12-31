@@ -10,6 +10,7 @@ import type {
 import type { VentesContractOption } from "@/lib/actions/ventes";
 import { formatDa, formatDateFr } from "@/lib/banque/ledger";
 import { computeOrderTotals } from "@/lib/ventes/order-compute";
+import { buildSalOrderPrintHtml, orderToPrintInput } from "@/lib/ventes/order-print";
 import {
   emptyOrder,
   emptyOrderLine,
@@ -103,6 +104,8 @@ function detailToDraft(detail: SalOrderDetail): VentesOrder {
 export function VentesBcPanel() {
   const [data, setData] = useState<SalOrdersDashboard | null>(null);
   const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [statusFilter, setStatusFilter] = useState<"TOUS" | "BROUILLON" | "EMIS" | "ANNULE">(
     "TOUS",
   );
@@ -142,6 +145,8 @@ export function VentesBcPanel() {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
       if (statusFilter !== "TOUS" && r.status !== statusFilter) return false;
+      if (dateFrom && r.order_date < dateFrom) return false;
+      if (dateTo && r.order_date > dateTo) return false;
       if (!q) return true;
       return (
         r.order_number.toLowerCase().includes(q) ||
@@ -149,7 +154,7 @@ export function VentesBcPanel() {
         (r.payment_terms || "").toLowerCase().includes(q)
       );
     });
-  }, [data, search, statusFilter]);
+  }, [data, search, statusFilter, dateFrom, dateTo]);
 
   const kpis = useMemo(() => {
     return visible.reduce(
@@ -232,10 +237,6 @@ export function VentesBcPanel() {
         setError(result.error);
         return;
       }
-      if (result.data.order.status !== "BROUILLON") {
-        window.open(`/api/ventes/orders/${row.id}/pdf`, "_blank", "noopener,noreferrer");
-        return;
-      }
       setDraft(detailToDraft(result.data));
       await loadClientContracts(result.data.order.client_id);
     } finally {
@@ -259,6 +260,10 @@ export function VentesBcPanel() {
 
   async function save(issue: boolean) {
     if (!draft) return;
+    if (draft.status !== "BROUILLON") {
+      setError("Seul un brouillon peut être modifié.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -356,6 +361,81 @@ export function VentesBcPanel() {
     }
   }
 
+  function printOrder(order: VentesOrder) {
+    const html = buildSalOrderPrintHtml(orderToPrintInput(order));
+    const w = window.open("", "_blank", "width=900,height=1100");
+    if (!w) {
+      setError("Autorisez les fenêtres pop-up pour imprimer le bon de commande.");
+      return;
+    }
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    w.print();
+  }
+
+  async function printRow(row: SalOrderListItem) {
+    setBusy(true);
+    setError(null);
+    try {
+      const { getSalOrderDetail } = await import("@/lib/actions/ventes-orders");
+      const result = await getSalOrderDetail(row.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      printOrder(detailToDraft(result.data));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelIssued(row: SalOrderListItem) {
+    if (!window.confirm(`Annuler le BC ${row.order_number} ?`)) return;
+    setBusy(true);
+    try {
+      const { cancelSalOrder } = await import("@/lib/actions/ventes-orders");
+      const result = await cancelSalOrder(row.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setMessage(`Bon de commande ${row.order_number} annulé.`);
+      setDraft(null);
+      await refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function exportCsv() {
+    const header = ["N° BC", "Date", "Client", "Paiement", "HT", "TVA", "R.G", "Net", "Statut"];
+    const lines = visible.map((r) =>
+      [
+        r.order_number,
+        r.order_date,
+        r.client_name,
+        r.payment_terms || "",
+        String(r.total_ht),
+        String(r.total_tva),
+        String(r.retention_amount),
+        String(r.net_payable),
+        r.status,
+      ]
+        .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+        .join(";"),
+    );
+    const blob = new Blob(["\uFEFF" + [header.join(";"), ...lines].join("\n")], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "bons_de_commande.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function restoreTrashItem(row: SalOrderDeletedItem) {
     setBusy(true);
     try {
@@ -431,7 +511,14 @@ export function VentesBcPanel() {
             CORBEILLE
           </button>
         )}
+        <button type="button" className="btn-action btn-export" onClick={exportCsv}>
+          EXPORT
+        </button>
         <div className="filters">
+          <span style={{ fontSize: 11, fontWeight: 700 }}>Du</span>
+          <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+          <span style={{ fontSize: 11, fontWeight: 700 }}>Au</span>
+          <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
@@ -472,7 +559,7 @@ export function VentesBcPanel() {
                     ["R.G", 90],
                     ["NET", 110],
                     ["STATUT", 90],
-                    ["ACTIONS", 200],
+                    ["ACTIONS", 280],
                   ] as const
                 ).map(([h, w]) => (
                   <th key={h} style={{ width: w }}>
@@ -513,25 +600,42 @@ export function VentesBcPanel() {
                       </span>
                     </td>
                     <td style={{ whiteSpace: "nowrap" }}>
-                      {row.status === "BROUILLON" ? (
+                      <button
+                        type="button"
+                        className="btn-light"
+                        style={{ marginRight: 4 }}
+                        onClick={() => void openEdit(row)}
+                      >
+                        {row.status === "BROUILLON" ? "Éditer" : "Voir"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-light"
+                        style={{ marginRight: 4 }}
+                        disabled={busy}
+                        onClick={() => void printRow(row)}
+                      >
+                        Imprimer
+                      </button>
+                      <a
+                        className="btn-light"
+                        style={{ marginRight: 4 }}
+                        href={`/api/ventes/orders/${row.id}/pdf`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        PDF
+                      </a>
+                      {data.canUpdate && row.status === "EMIS" && (
                         <button
                           type="button"
                           className="btn-light"
                           style={{ marginRight: 4 }}
-                          onClick={() => void openEdit(row)}
+                          disabled={busy}
+                          onClick={() => void cancelIssued(row)}
                         >
-                          Éditer
+                          Annuler
                         </button>
-                      ) : (
-                        <a
-                          className="btn-light"
-                          style={{ marginRight: 4 }}
-                          href={`/api/ventes/orders/${row.id}/pdf`}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          PDF
-                        </a>
                       )}
                       {(data.canDelete || data.canUpdate) && row.status !== "ANNULE" && (
                         <button
@@ -557,12 +661,16 @@ export function VentesBcPanel() {
         <div className="overlay">
           <div className="modal invoice-modal">
             <div className="modal-head green">
-              <span>Bon de commande — N° {draft.orderNumber || "…"}</span>
+              <span>
+                Bon de commande — N° {draft.orderNumber || "…"}
+                {draft.status !== "BROUILLON" ? ` (${draft.status})` : ""}
+              </span>
               <button type="button" className="modal-close" onClick={() => setDraft(null)}>
                 ×
               </button>
             </div>
             <div className="modal-body">
+              <fieldset disabled={draft.status !== "BROUILLON"} style={{ border: 0, margin: 0, padding: 0 }}>
               <div className="grid-3">
                 <div>
                   <label className="form-label">Bon de CMD N°</label>
@@ -603,6 +711,13 @@ export function VentesBcPanel() {
                   <input
                     value={draft.clientName}
                     onChange={(e) => updateDraft("clientName", e.target.value)}
+                  />
+                </div>
+                <div className="span-3">
+                  <label className="form-label">Adresse</label>
+                  <input
+                    value={draft.clientAddress}
+                    onChange={(e) => updateDraft("clientAddress", e.target.value)}
                   />
                 </div>
                 <div>
@@ -741,6 +856,13 @@ export function VentesBcPanel() {
                     <option value="1">Oui (F+P)</option>
                   </select>
                 </div>
+                <div className="span-3">
+                  <label className="form-label">Observation</label>
+                  <input
+                    value={draft.note}
+                    onChange={(e) => updateDraft("note", e.target.value)}
+                  />
+                </div>
               </div>
 
               <div
@@ -752,17 +874,19 @@ export function VentesBcPanel() {
                 }}
               >
                 <strong style={{ fontSize: 13 }}>Lignes</strong>
-                <button
-                  type="button"
-                  className="btn-light"
-                  onClick={() =>
-                    setDraft((d) =>
-                      d ? { ...d, lines: [...d.lines, emptyOrderLine(d.lines.length + 1)] } : d,
-                    )
-                  }
-                >
-                  + Ligne
-                </button>
+                {draft.status === "BROUILLON" && (
+                  <button
+                    type="button"
+                    className="btn-light"
+                    onClick={() =>
+                      setDraft((d) =>
+                        d ? { ...d, lines: [...d.lines, emptyOrderLine(d.lines.length + 1)] } : d,
+                      )
+                    }
+                  >
+                    + Ligne
+                  </button>
+                )}
               </div>
 
               <div className="table-scroll" style={{ marginTop: 8, maxHeight: 260 }}>
@@ -775,7 +899,7 @@ export function VentesBcPanel() {
                       <th>Qté</th>
                       <th>P.U HT</th>
                       {draft.hasPose && <th>P.U Pose</th>}
-                      <th></th>
+                      {draft.status === "BROUILLON" && <th></th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -819,27 +943,29 @@ export function VentesBcPanel() {
                             />
                           </td>
                         )}
-                        <td>
-                          <button
-                            type="button"
-                            className="btn-light"
-                            onClick={() =>
-                              setDraft((d) =>
-                                d
-                                  ? {
-                                      ...d,
-                                      lines:
-                                        d.lines.length <= 1
-                                          ? d.lines
-                                          : d.lines.filter((x) => x.id !== line.id),
-                                    }
-                                  : d,
-                              )
-                            }
-                          >
-                            ✕
-                          </button>
-                        </td>
+                        {draft.status === "BROUILLON" && (
+                          <td>
+                            <button
+                              type="button"
+                              className="btn-light"
+                              onClick={() =>
+                                setDraft((d) =>
+                                  d
+                                    ? {
+                                        ...d,
+                                        lines:
+                                          d.lines.length <= 1
+                                            ? d.lines
+                                            : d.lines.filter((x) => x.id !== line.id),
+                                      }
+                                    : d,
+                                )
+                              }
+                            >
+                              ✕
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -860,9 +986,10 @@ export function VentesBcPanel() {
                   <input readOnly value={formatDa(draftTotals.net_payable)} />
                 </div>
               </div>
+              </fieldset>
             </div>
             <div className="modal-foot">
-              {draft.persisted && (data?.canDelete || data?.canUpdate) && (
+              {draft.persisted && (data?.canDelete || data?.canUpdate) && draft.status !== "ANNULE" && (
                 <button
                   type="button"
                   className="btn-light"
@@ -872,25 +999,71 @@ export function VentesBcPanel() {
                   Supprimer
                 </button>
               )}
+              {draft.persisted && data?.canUpdate && draft.status === "EMIS" && (
+                <button
+                  type="button"
+                  className="btn-light"
+                  disabled={saving || busy}
+                  onClick={() =>
+                    void cancelIssued({
+                      id: draft.id,
+                      order_number: draft.orderNumber,
+                      order_date: draft.orderDate,
+                      client_name: draft.clientName,
+                      status: draft.status,
+                      total_ht: draftTotals.total_ht,
+                      total_tva: draftTotals.total_tva,
+                      retention_amount: draftTotals.retention_amount,
+                      stamp_amount: draft.stampAmount,
+                      net_payable: draftTotals.net_payable,
+                      has_pose: draft.hasPose,
+                      payment_terms: draft.paymentTerms,
+                    })
+                  }
+                >
+                  Annuler
+                </button>
+              )}
               <button type="button" className="btn-light" onClick={() => setDraft(null)}>
                 Fermer
               </button>
               <button
                 type="button"
-                className="btn-action btn-export"
-                disabled={saving}
-                onClick={() => void save(false)}
+                className="btn-action btn-pdf"
+                onClick={() => printOrder(draft)}
               >
-                Enregistrer
+                Imprimer
               </button>
-              <button
-                type="button"
-                className="btn-action btn-facture"
-                disabled={saving}
-                onClick={() => void save(true)}
-              >
-                Émettre
-              </button>
+              {draft.persisted && (
+                <a
+                  className="btn-light"
+                  href={`/api/ventes/orders/${draft.id}/pdf`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  PDF
+                </a>
+              )}
+              {draft.status === "BROUILLON" && (
+                <>
+                  <button
+                    type="button"
+                    className="btn-action btn-export"
+                    disabled={saving}
+                    onClick={() => void save(false)}
+                  >
+                    Enregistrer
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-action btn-facture"
+                    disabled={saving}
+                    onClick={() => void save(true)}
+                  >
+                    Émettre
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
