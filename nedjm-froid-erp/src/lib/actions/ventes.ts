@@ -22,6 +22,7 @@ export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error:
 
 export type VentesClientOption = {
   id: string;
+  code_client?: string | null;
   nom_fr: string;
   adresse: string | null;
   nif: string | null;
@@ -265,7 +266,7 @@ export async function getVentesDashboard(): Promise<ActionResult<VentesDashboard
       .order("sort_order"),
     supabase
       .from("ref_clients")
-      .select("id, nom_fr, adresse, nif, article_imposition, rc, telephone")
+      .select("id, code_client, nom_fr, adresse, nif, article_imposition, rc, telephone")
       .order("nom_fr")
       .limit(2000),
     supabase
@@ -297,6 +298,7 @@ export async function getVentesDashboard(): Promise<ActionResult<VentesDashboard
       kinds: (kindsRes.data ?? []) as SalDocKindRow[],
       clients: (clientsRes.data ?? []).map((c) => ({
         id: String(c.id),
+        code_client: c.code_client ? String(c.code_client) : null,
         nom_fr: String(c.nom_fr ?? ""),
         adresse: c.adresse ? String(c.adresse) : null,
         nif: c.nif ? String(c.nif) : null,

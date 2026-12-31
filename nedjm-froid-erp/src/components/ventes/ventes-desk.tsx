@@ -748,7 +748,9 @@ export function VentesDesk({
   }
 
   function printInvoiceForm(inv: VentesInvoice) {
-    const html = buildSalInvoicePrintHtml(invoiceToPrintInput(inv));
+    const clientCode = clients.find((c) => c.id === inv.clientId)?.code_client || "";
+    const logoUrl = `${window.location.origin}/ventes/nedjm-logo.png`;
+    const html = buildSalInvoicePrintHtml(invoiceToPrintInput(inv, clientCode), logoUrl);
     const w = window.open("", "_blank", "width=900,height=1100");
     if (!w) {
       setError("Autorisez les fenêtres pop-up pour imprimer la facture.");
