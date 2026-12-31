@@ -45,6 +45,7 @@ import {
 } from "@/lib/caisse/purchase-request";
 import { bonExtractNeedsAi, evaluateBonMatch, type BonCheckStatus } from "@/lib/caisse/bon-check";
 import { readCaisseBonWithAi } from "@/lib/actions/caisse";
+import { principaleView, type PrincipaleLine } from "@/lib/caisse/principale";
 import { formatDa, formatDateFr, isCaissePrincipaleName, recomputePeriodFromDates } from "@/lib/caisse/soldes";
 import type {
   CaisseAdminUser,
@@ -117,6 +118,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
   const [ask, setAsk] = useState<Ask | null>(null);
   const [reason, setReason] = useState("");
   const [search, setSearch] = useState("");
+  const [journalView, setJournalView] = useState<"buyers" | "principale">("buyers");
   const [validationFilter, setValidationFilter] = useState("TOUS");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -339,6 +341,22 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
       };
     });
   }, [data, search, dateFrom, dateTo, validationFilter]);
+
+  const canSeePrincipale = !!(flags?.canSeeCaisse || flags?.isAdmin);
+  const showPrincipale = canSeePrincipale && journalView === "principale";
+  const principaleMonth = useMemo(
+    () => principaleView(data?.principale ?? [], data?.month || "TOUS"),
+    [data],
+  );
+  const visiblePrincipale = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return principaleMonth.rows.filter((row) => {
+      if (dateFrom && row.date < dateFrom) return false;
+      if (dateTo && row.date > dateTo) return false;
+      if (query && !`${row.n} ${row.date} ${row.designation}`.toLowerCase().includes(query)) return false;
+      return true;
+    });
+  }, [principaleMonth, search, dateFrom, dateTo]);
 
   function openOperation() {
     if (!data || !flags) return;
@@ -1070,7 +1088,25 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
     }
   }
 
+  function moneyCell(value: number | null): string {
+    return value == null ? "" : formatDa(value);
+  }
+
   function exportPdf() {
+    if (showPrincipale) {
+      if (!visiblePrincipale.length) return notify("Info", "Aucune opération");
+      const escape = (value: unknown) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      const body = visiblePrincipale
+        .map((row) => `<tr><td>${escape(row.n)}</td><td>${escape(formatDateFr(row.date))}</td><td>${escape(row.designation)}</td><td>${escape(moneyCell(row.credit))}</td><td>${escape(moneyCell(row.debit))}</td><td>${escape(formatDa(row.solde))}</td></tr>`)
+        .join("");
+      const popup = window.open("", "_blank");
+      if (!popup) return notify("Popup bloquée", "Autorisez les fenêtres");
+      popup.document.write(`<!DOCTYPE html><html><head><title>Caisse Principale</title><style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ccc;padding:6px}th{background:#1a472a;color:#fff}td:nth-child(3){text-align:left}</style></head><body><h1>CAISSE PRINCIPALE</h1><p>${escape(flags?.userName ?? "")} · ${escape(data?.month === "TOUS" ? "Tous les mois" : data?.month)} · Ouverture ${escape(formatDa(principaleMonth.opening))} DA · Crédit ${escape(formatDa(principaleMonth.credit))} DA · Débit ${escape(formatDa(principaleMonth.debit))} DA · Solde ${escape(formatDa(principaleMonth.closing))} DA</p><table><thead><tr><th>N°</th><th>DATE</th><th>DESIGNATION</th><th>CREDIT</th><th>DEBIT</th><th>SOLDE</th></tr></thead><tbody>${body}</tbody></table></body></html>`);
+      popup.document.close();
+      popup.focus();
+      window.setTimeout(() => popup.print(), 250);
+      return;
+    }
     if (!visibleRows.length) return notify("Info", "Aucune opération");
     const escape = (value: unknown) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const body = visibleRows
@@ -1088,6 +1124,24 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
   }
 
   function exportXls() {
+    if (showPrincipale) {
+      if (!visiblePrincipale.length) return notify("Info", "Aucune opération");
+      const header = ["N°", "DATE", "DESIGNATION", "CREDIT", "DEBIT", "SOLDE"];
+      const lines = [
+        ["", "", "SOLDE D'OUVERTURE", "", "", formatDa(principaleMonth.opening)],
+        ...visiblePrincipale.map((row) => [row.n, formatDateFr(row.date), row.designation, moneyCell(row.credit), moneyCell(row.debit), formatDa(row.solde)]),
+      ];
+      const xml = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Caisse Principale" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Table>${[header, ...lines]
+        .map((cells) => `<Row>${cells.map((cell) => `<Cell><Data ss:Type="String">${String(cell).replace(/&/g, "&amp;").replace(/</g, "&lt;")}</Data></Cell>`).join("")}</Row>`)
+        .join("")}</Table></Worksheet></Workbook>`;
+      const blob = new Blob([xml], { type: "application/vnd.ms-excel" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "Journal_Caisse_Principale.xls";
+      link.click();
+      URL.revokeObjectURL(link.href);
+      return;
+    }
     if (!visibleRows.length) return notify("Info", "Aucune opération");
     const header = [
       "N°",
@@ -1504,7 +1558,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
             {data.months.map((month) => <option key={month} value={month}>{month}</option>)}
           </select>
         </div>
-        {flags?.canSeeAllJournal || flags?.isAdmin ? (
+        {!showPrincipale && (flags?.canSeeAllJournal || flags?.isAdmin) ? (
           <div className="field">
             <label>Acheteur</label>
             <select value={data.buyer} onChange={(event) => void reload({ buyer: event.target.value })}>
@@ -1513,7 +1567,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
             </select>
           </div>
         ) : null}
-        {flags?.canSeeCaisse || flags?.isAdmin ? (
+        {!showPrincipale && (flags?.canSeeCaisse || flags?.isAdmin) ? (
           <div className="field">
             <label>Type</label>
             <select value={data.type} onChange={(event) => void reload({ type: event.target.value })}>
@@ -1533,7 +1587,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
             <button type="button" className="btn-light" onClick={() => { setDateFrom(""); setDateTo(""); setSearch(""); setValidationFilter("TOUS"); setDatedSummary(false); }}>Réinitialiser</button>
           </div>
         </div>
-        {flags?.validationReady ? (
+        {!showPrincipale && flags?.validationReady ? (
           <div className="field">
             <label>Validation</label>
             <select value={validationFilter} onChange={(event) => setValidationFilter(event.target.value)}>
@@ -1548,8 +1602,31 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
           <label>Recherche</label>
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher..." />
         </div>
-        <div className="count">{new Set(visibleRows.map((row) => row.op)).size} opération(s) · {visibleRows.length} ligne(s)</div>
+        <div className="count">{showPrincipale ? `${visiblePrincipale.length} ligne(s)` : `${new Set(visibleRows.map((row) => row.op)).size} opération(s) · ${visibleRows.length} ligne(s)`}</div>
       </div>
+
+      {canSeePrincipale ? (
+        <div className="panel journal-switch">
+          <button type="button" className={journalView === "buyers" ? "btn-action btn-green" : "btn-light"} onClick={() => setJournalView("buyers")}>Journal acheteurs</button>
+          <button type="button" className={journalView === "principale" ? "btn-action btn-green" : "btn-light"} onClick={() => setJournalView("principale")}>Caisse Principale</button>
+        </div>
+      ) : null}
+
+      {showPrincipale ? (
+        <div className="panel">
+          <div className="panel-head">
+            <h6>CAISSE PRINCIPALE</h6>
+            <span className="pill">{data.month === "TOUS" ? "Tous les mois" : data.month}</span>
+          </div>
+          <div className="summary-grid">
+            <div className="summary-item"><span className="ps-label">Ouverture</span><span className={`ps-value ${moneyClass(principaleMonth.opening)}`}>{formatDa(principaleMonth.opening)} DA</span></div>
+            <div className="summary-item"><span className="ps-label">Crédit</span><span className="ps-value pos">{formatDa(principaleMonth.credit)} DA</span></div>
+            <div className="summary-item"><span className="ps-label">Débit</span><span className="ps-value neg">{formatDa(principaleMonth.debit)} DA</span></div>
+            <div className="summary-item"><span className="ps-label">Solde</span><span className={`ps-value ${moneyClass(principaleMonth.closing)}`}>{formatDa(principaleMonth.closing)} DA</span></div>
+          </div>
+          <p className="hint">Crédit : alimentation de la caisse principale. Débit : avance versée à un acheteur. Les transferts entre acheteurs n&apos;apparaissent pas. Le solde part de 0 et suit uniquement les mouvements enregistrés.</p>
+        </div>
+      ) : null}
 
       {flags && !flags.validationReady ? (
         <p className="hint">Double validation inactive : exécutez le SQL « caisse_double_validation » sur Supabase.</p>
@@ -1566,6 +1643,31 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
       ) : null}
 
       <div className="panel ops-wrap">
+        {showPrincipale ? (
+          <table className="ops principale">
+            <thead>
+              <tr>
+                {["N°", "DATE", "DESIGNATION", "CREDIT", "DEBIT", "SOLDE"].map((title) => (
+                  <th key={title}>{title}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {error ? <tr><td colSpan={6}>{error}</td></tr> : null}
+              {!visiblePrincipale.length && !error ? <tr><td colSpan={6}>Aucune opération</td></tr> : null}
+              {visiblePrincipale.map((row: PrincipaleLine) => (
+                <tr key={row.operationId} className={row.credit != null ? "row-in" : "row-out"}>
+                  <td>{row.n}</td>
+                  <td>{formatDateFr(row.date)}</td>
+                  <td className="libelle">{row.designation}</td>
+                  <td>{moneyCell(row.credit)}</td>
+                  <td>{moneyCell(row.debit)}</td>
+                  <td className={moneyClass(row.solde)}>{formatDa(row.solde)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
         <table className="ops">
           <thead>
             <tr>
@@ -1713,6 +1815,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
             })}
           </tbody>
         </table>
+        )}
       </div>
 
       {requestsOpen ? (

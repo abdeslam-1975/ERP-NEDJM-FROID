@@ -28,6 +28,7 @@ import type {
 } from "@/lib/caisse/types";
 import { CAISSE_TRANSFER_AFFECTATION } from "@/lib/caisse/types";
 import { purchaseRequestRequired, purchaseRequestUsable, type PurchaseRequestStatus } from "@/lib/caisse/purchase-request";
+import { buildPrincipaleLedger, type PrincipaleMovement } from "@/lib/caisse/principale";
 import { readAllPages } from "@/lib/caisse/read-pages";
 import { caisseOperationLocked } from "@/lib/caisse/validation";
 import { createClient } from "@/lib/supabase/server";
@@ -480,7 +481,8 @@ export async function getCaisseDashboard(filter?: {
     return query;
   };
 
-  const [opsResRaw, moneyRes, openRes, listRes, buyerRes, closeRes, monthsRes, purchaseRuleRes, settingsRes] = await Promise.all([
+  const canSeePrincipale = flags.canSeeCaisse || flags.isAdmin;
+  const [opsResRaw, moneyRes, openRes, listRes, buyerRes, closeRes, monthsRes, purchaseRuleRes, settingsRes, principaleRes] = await Promise.all([
     readAllPages((from, to) => buildMonthOpsQuery(opsSelectValidated, from, to)),
     readAllPages((from, to) => supabase.rpc("caisse_journal_money").range(from, to)),
     supabase.from("caisse_journal_openings").select("buyer_name, amount"),
@@ -499,6 +501,25 @@ export async function getCaisseDashboard(filter?: {
     ),
     supabase.rpc("caisse_purchase_rule"),
     supabase.from("caisse_settings").select("opening_date").eq("id", 1).maybeSingle(),
+    canSeePrincipale
+      ? readAllPages<{
+          id: string;
+          op_number: number;
+          kind: "ALIMENTATION" | "AVANCE";
+          op_date: string;
+          buyer_name: string;
+          affectation: string;
+          lines: { line_no: number; qty: number; unit_price: number }[] | null;
+        }>((from, to) =>
+          supabase
+            .from("caisse_operations")
+            .select("id, op_number, kind, op_date, buyer_name, affectation, lines:caisse_lines(line_no, qty, unit_price)")
+            .in("kind", ["ALIMENTATION", "AVANCE"])
+            .order("op_date", { ascending: true })
+            .order("op_number", { ascending: true })
+            .range(from, to),
+        )
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   let opsRes: { data: unknown; error: { message: string } | null } = opsResRaw;
@@ -517,6 +538,7 @@ export async function getCaisseDashboard(filter?: {
   flags.validationReady = validationReady;
   if (openRes.error) return fail(openRes.error.message);
   if (listRes.error) return fail(listRes.error.message);
+  if (principaleRes.error) return fail(principaleRes.error.message);
 
   const operations = (opsRes.data ?? []) as OperationRow[];
   if (validationReady) {
@@ -701,6 +723,25 @@ export async function getCaisseDashboard(filter?: {
         const row = Array.isArray(purchaseRuleRes.data) ? purchaseRuleRes.data[0] : purchaseRuleRes.data;
         return row?.active_from ? String(row.active_from) : null;
       })(),
+      principale: buildPrincipaleLedger(
+        (principaleRes.data ?? []).map((row): PrincipaleMovement => {
+          const rawLines = row.lines;
+          const lines = Array.isArray(rawLines)
+            ? rawLines
+            : rawLines && typeof rawLines === "object"
+              ? (Object.values(rawLines) as { qty: number; unit_price: number }[])
+              : [];
+          return {
+            id: row.id,
+            op: Number(row.op_number) || 0,
+            date: String(row.op_date).slice(0, 10),
+            kind: row.kind,
+            buyer: String(row.buyer_name || ""),
+            affectation: String(row.affectation || ""),
+            amount: lines.reduce((sum, line) => sum + Number(line.qty) * Number(line.unit_price), 0),
+          };
+        }),
+      ),
     },
   };
 }

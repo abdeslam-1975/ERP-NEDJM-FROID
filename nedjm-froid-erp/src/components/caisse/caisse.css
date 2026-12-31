@@ -39,6 +39,8 @@
 .caisse-app .month-table td, .caisse-app .ops td, .caisse-app .ops th { text-align: center; font-size: 12px; padding: 7px 6px; border-bottom: 1px solid #f1f5f9; }
 .caisse-app .ops-wrap { max-height: 58vh; overflow: auto; }
 .caisse-app .ops { min-width: 1200px; }
+.caisse-app .ops.principale { min-width: 720px; }
+.caisse-app .journal-switch { display: flex; flex-wrap: wrap; gap: 8px; }
 .caisse-app .ops thead th { position: sticky; top: 0; background: #2d5a27; color: #fff; font-size: 10px; text-transform: uppercase; z-index: 1; }
 .caisse-app .row-out td { background: #fff5f5; }
 .caisse-app .row-in td { background: #f0fdf4; }
