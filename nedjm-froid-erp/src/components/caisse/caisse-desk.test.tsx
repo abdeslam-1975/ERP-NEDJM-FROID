@@ -89,6 +89,7 @@ const dashboard: CaisseDashboard = {
   purchaseRuleReady: true,
   purchaseThreshold: 5000,
   purchaseRuleActiveFrom: "2026-12-31T23:00:00+00:00",
+  principale: [],
 };
 
 describe("CaisseDesk — démarrage des demandes d'achat", () => {
@@ -168,5 +169,83 @@ describe("CaisseDesk — démarrage des demandes d'achat", () => {
     expect(container.querySelector(".purchase-request-box")).not.toBeNull();
     await click("ENREGISTRER");
     expect(container.textContent).toContain("Ce montant exige une demande d'achat acceptée");
+  });
+});
+
+describe("CaisseDesk — journal caisse principale", () => {
+  let root: Root;
+  let container: HTMLDivElement;
+
+  beforeEach(() => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it("affiche le journal principal dans la caisse, sans les achats ni les transferts", async () => {
+    const principal: CaisseDashboard = {
+      ...dashboard,
+      flags: { ...dashboard.flags, isAdmin: true, canSeeCaisse: true, canSeeAllJournal: true, userName: "ABDESLAM" },
+      month: "JANVIER 2026",
+      principale: [
+        {
+          n: 1,
+          operationId: "alim",
+          op: 2,
+          date: "2026-01-01",
+          sheetName: "JANVIER 2026",
+          designation: "ALIMENTATION DE LA CAISSE PRINCIPALE",
+          credit: 607823.6,
+          debit: null,
+          solde: 607823.6,
+        },
+        {
+          n: 2,
+          operationId: "avance",
+          op: 1,
+          date: "2026-01-01",
+          sheetName: "JANVIER 2026",
+          designation: "ALIMENTATION DE CAISSE DE S.TOUZARI PAR CAISSE PRINCIPALE",
+          credit: null,
+          debit: 607823.6,
+          solde: 0,
+        },
+        {
+          n: 3,
+          operationId: "fevrier",
+          op: 30,
+          date: "2026-02-02",
+          sheetName: "FÉVRIER 2026",
+          designation: "ALIMENTATION DE CAISSE DE S.TOUZARI PAR CAISSE PRINCIPALE",
+          credit: null,
+          debit: 100000,
+          solde: -100000,
+        },
+      ],
+    };
+    await act(async () => root.render(<CaisseDesk initial={principal} />));
+    const buyers = [...container.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Journal acheteurs");
+    const principale = [...container.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Caisse Principale");
+    expect(buyers).toBeDefined();
+    expect(principale).toBeDefined();
+    expect(container.textContent).toContain("TYPE");
+
+    await act(async () => principale!.click());
+    const headers = [...container.querySelectorAll("table.principale th")].map((node) => node.textContent);
+    expect(headers).toEqual(["N°", "DATE", "DESIGNATION", "CREDIT", "DEBIT", "SOLDE"]);
+    expect(container.textContent).toContain("ALIMENTATION DE LA CAISSE PRINCIPALE");
+    expect(container.textContent).toContain("ALIMENTATION DE CAISSE DE S.TOUZARI PAR CAISSE PRINCIPALE");
+    expect(container.textContent).not.toContain("FÉVRIER 2026");
+    expect(container.querySelectorAll("table.principale tbody tr")).toHaveLength(2);
+    expect(container.textContent).toContain("0,00 DA");
+
+    await act(async () => buyers!.click());
+    expect(container.querySelector("table.principale")).toBeNull();
+    expect(container.textContent).toContain("TYPE");
   });
 });

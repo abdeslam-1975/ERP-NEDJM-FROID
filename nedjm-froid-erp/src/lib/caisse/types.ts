@@ -101,6 +101,8 @@ export type CaisseDashboard = {
   purchaseRuleReady: boolean;
   purchaseThreshold: number;
   purchaseRuleActiveFrom: string | null;
+  /** Journal de la caisse centrale. Vide si l'utilisateur ne voit pas les opérations de caisse. */
+  principale: import("@/lib/caisse/principale").PrincipaleLine[];
 };
 
 export type CaisseAdminUser = {
