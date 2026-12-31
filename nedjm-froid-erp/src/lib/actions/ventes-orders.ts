@@ -5,6 +5,7 @@ import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { createClient } from "@/lib/supabase/server";
 import { orderAmountWords } from "@/lib/ventes/order-print";
 import { computeOrderLineHt, computeOrderTotals } from "@/lib/ventes/order-compute";
+import { isMissingDeletedAt, isMissingSalOrdersTable } from "@/lib/ventes/order-schema";
 import type { SalOrderLineRow, SalOrderRow } from "@/lib/ventes/order-types";
 import { salOrderSaveSchema } from "@/lib/validations/ventes-orders";
 import type { VentesClientOption, VentesContractOption, VentesListOption } from "@/lib/actions/ventes";
@@ -146,13 +147,23 @@ async function suggestOrderNumber(
   supabase: Awaited<ReturnType<typeof createClient>>,
   fiscalYear: number,
 ): Promise<string> {
-  const { data } = await supabase
+  const numbered = await supabase
     .from("sal_orders")
     .select("order_number")
     .eq("fiscal_year", fiscalYear)
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(50);
+  let data = numbered.data;
+  if (numbered.error && isMissingDeletedAt(numbered.error.message)) {
+    const legacy = await supabase
+      .from("sal_orders")
+      .select("order_number")
+      .eq("fiscal_year", fiscalYear)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    data = legacy.data;
+  }
   let max = 0;
   for (const row of data ?? []) {
     const m = String(row.order_number ?? "").match(/(\d+)\s*$/);
@@ -190,7 +201,20 @@ export async function getSalOrdersDashboard(): Promise<ActionResult<SalOrdersDas
 
   let orderRows = ordersRes.data ?? [];
   if (ordersRes.error) {
-    if (ordersRes.error.message.toLowerCase().includes("does not exist")) {
+    // Missing deleted_at also says "does not exist". Handle that column first,
+    // otherwise the dashboard sets canCreate=false and the new-BC button refuses.
+    if (isMissingDeletedAt(ordersRes.error.message)) {
+      const legacy = await supabase
+        .from("sal_orders")
+        .select(
+          "id, order_number, order_date, client_name, status, total_ht, total_tva, retention_amount, stamp_amount, net_payable, has_pose, payment_terms",
+        )
+        .order("order_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(500);
+      if (legacy.error) return fail(legacy.error);
+      orderRows = legacy.data ?? [];
+    } else if (isMissingSalOrdersTable(ordersRes.error.message)) {
       return {
         ok: true,
         data: {
@@ -204,18 +228,6 @@ export async function getSalOrdersDashboard(): Promise<ActionResult<SalOrdersDas
           canRestore: false,
         },
       };
-    }
-    if (/deleted_at/i.test(ordersRes.error.message)) {
-      const legacy = await supabase
-        .from("sal_orders")
-        .select(
-          "id, order_number, order_date, client_name, status, total_ht, total_tva, retention_amount, stamp_amount, net_payable, has_pose, payment_terms",
-        )
-        .order("order_date", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(500);
-      if (legacy.error) return fail(legacy.error);
-      orderRows = legacy.data ?? [];
     } else {
       return fail(ordersRes.error);
     }
@@ -300,7 +312,7 @@ export async function listSalOrdersForExcel(): Promise<ActionResult<SalOrderDeta
     .order("order_date", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(500);
-  if (ordersRes.error && /deleted_at/i.test(ordersRes.error.message)) {
+  if (ordersRes.error && isMissingDeletedAt(ordersRes.error.message)) {
     ordersRes = await supabase
       .from("sal_orders")
       .select("*")
@@ -309,7 +321,7 @@ export async function listSalOrdersForExcel(): Promise<ActionResult<SalOrderDeta
       .limit(500);
   }
   if (ordersRes.error) {
-    if (ordersRes.error.message.toLowerCase().includes("does not exist")) {
+    if (isMissingSalOrdersTable(ordersRes.error.message)) {
       return { ok: true, data: [] };
     }
     return fail(ordersRes.error);
@@ -377,7 +389,7 @@ export async function getSalOrderDetail(orderId: string): Promise<ActionResult<S
 
   let orderData = orderRes.data;
   if (orderRes.error) {
-    if (/deleted_at/i.test(orderRes.error.message)) {
+    if (isMissingDeletedAt(orderRes.error.message)) {
       const legacy = await supabase.from("sal_orders").select("*").eq("id", orderId).maybeSingle();
       if (legacy.error) return fail(legacy.error);
       orderData = legacy.data;
@@ -510,23 +522,39 @@ export async function saveSalOrder(
     if (insertRes.error) return fail(insertRes.error);
     orderId = String(insertRes.data.id);
   } else {
-    const existing = await supabase
+    let existing = await supabase
       .from("sal_orders")
       .select("id, status, deleted_at")
       .eq("id", p.id!)
       .maybeSingle();
+    if (existing.error && isMissingDeletedAt(existing.error.message)) {
+      existing = await supabase
+        .from("sal_orders")
+        .select("id, status")
+        .eq("id", p.id!)
+        .maybeSingle();
+    }
     if (existing.error) return fail(existing.error);
     if (!existing.data) return fail("Bon de commande introuvable.");
-    if (existing.data.deleted_at) return fail("Ce bon de commande est en corbeille.");
+    if ("deleted_at" in existing.data && existing.data.deleted_at) {
+      return fail("Ce bon de commande est en corbeille.");
+    }
     if (existing.data.status !== "BROUILLON") {
       return fail("Seuls les brouillons sont modifiables.");
     }
-    const upd = await supabase
+    let upd = await supabase
       .from("sal_orders")
       .update(header)
       .eq("id", p.id!)
       .eq("status", "BROUILLON")
       .is("deleted_at", null);
+    if (upd.error && isMissingDeletedAt(upd.error.message)) {
+      upd = await supabase
+        .from("sal_orders")
+        .update(header)
+        .eq("id", p.id!)
+        .eq("status", "BROUILLON");
+    }
     if (upd.error) return fail(upd.error);
     const del = await supabase.from("sal_order_lines").delete().eq("order_id", p.id!);
     if (del.error) return fail(del.error);
@@ -684,7 +712,7 @@ export async function cancelSalOrder(
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) return fail("Bon de commande invalide.");
 
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("sal_orders")
     .update({ status: "ANNULE", cancelled_at: new Date().toISOString() })
     .eq("id", orderId)
@@ -692,6 +720,17 @@ export async function cancelSalOrder(
     .is("deleted_at", null)
     .select("id, status, order_number")
     .maybeSingle();
+  if (error && isMissingDeletedAt(error.message)) {
+    const legacy = await supabase
+      .from("sal_orders")
+      .update({ status: "ANNULE", cancelled_at: new Date().toISOString() })
+      .eq("id", orderId)
+      .eq("status", "EMIS")
+      .select("id, status, order_number")
+      .maybeSingle();
+    data = legacy.data;
+    error = legacy.error;
+  }
   if (error) return fail(error);
   if (!data) return fail("Bon de commande émis introuvable.");
 
