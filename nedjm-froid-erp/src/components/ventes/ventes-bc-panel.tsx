@@ -408,32 +408,60 @@ export function VentesBcPanel() {
     }
   }
 
-  function exportCsv() {
-    const header = ["N° BC", "Date", "Client", "Paiement", "HT", "TVA", "R.G", "Net", "Statut"];
-    const lines = visible.map((r) =>
-      [
-        r.order_number,
-        r.order_date,
-        r.client_name,
-        r.payment_terms || "",
-        String(r.total_ht),
-        String(r.total_tva),
-        String(r.retention_amount),
-        String(r.net_payable),
-        r.status,
-      ]
-        .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
-        .join(";"),
-    );
-    const blob = new Blob(["\uFEFF" + [header.join(";"), ...lines].join("\n")], {
-      type: "text/csv;charset=utf-8",
+  function downloadXlsx(buffer: ArrayBuffer, filename: string) {
+    const blob = new Blob([buffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "bons_de_commande.csv";
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  async function exportExcel() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { listSalOrdersForExcel } = await import("@/lib/actions/ventes-orders");
+      const result = await listSalOrdersForExcel();
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const ids = new Set(visible.map((row) => row.id));
+      const details = result.data.filter((detail) => ids.has(detail.order.id));
+      const xlsx = await import("@/lib/ventes/order-xlsx");
+      const { recap, lines } = xlsx.recapAndLinesFromDetails(details);
+      downloadXlsx(await xlsx.buildSalOrderRecapWorkbook(recap, lines), xlsx.salOrderRecapFilename());
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function exportFormExcel(order: VentesOrder) {
+    const xlsx = await import("@/lib/ventes/order-xlsx");
+    downloadXlsx(
+      await xlsx.buildSalOrderFormWorkbookFromOrder(order),
+      xlsx.salOrderFormFilename(order.orderNumber),
+    );
+  }
+
+  async function exportFormRow(row: SalOrderListItem) {
+    setBusy(true);
+    setError(null);
+    try {
+      const { getSalOrderDetail } = await import("@/lib/actions/ventes-orders");
+      const result = await getSalOrderDetail(row.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      await exportFormExcel(detailToDraft(result.data));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function restoreTrashItem(row: SalOrderDeletedItem) {
@@ -511,7 +539,7 @@ export function VentesBcPanel() {
             CORBEILLE
           </button>
         )}
-        <button type="button" className="btn-action btn-export" onClick={exportCsv}>
+        <button type="button" className="btn-action btn-export" disabled={busy} onClick={() => void exportExcel()}>
           EXPORT
         </button>
         <div className="filters">
@@ -559,7 +587,7 @@ export function VentesBcPanel() {
                     ["R.G", 90],
                     ["NET", 110],
                     ["STATUT", 90],
-                    ["ACTIONS", 280],
+                    ["ACTIONS", 340],
                   ] as const
                 ).map(([h, w]) => (
                   <th key={h} style={{ width: w }}>
@@ -626,6 +654,15 @@ export function VentesBcPanel() {
                       >
                         PDF
                       </a>
+                      <button
+                        type="button"
+                        className="btn-light"
+                        style={{ marginRight: 4 }}
+                        disabled={busy}
+                        onClick={() => void exportFormRow(row)}
+                      >
+                        Excel
+                      </button>
                       {data.canUpdate && row.status === "EMIS" && (
                         <button
                           type="button"
@@ -1044,6 +1081,14 @@ export function VentesBcPanel() {
                   PDF
                 </a>
               )}
+              <button
+                type="button"
+                className="btn-light"
+                disabled={busy}
+                onClick={() => void exportFormExcel(draft)}
+              >
+                Excel
+              </button>
               {draft.status === "BROUILLON" && (
                 <>
                   <button
