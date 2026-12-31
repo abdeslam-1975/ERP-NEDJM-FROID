@@ -9,7 +9,8 @@ import type {
 } from "@/lib/actions/ventes-orders";
 import type { VentesContractOption } from "@/lib/actions/ventes";
 import { formatDa, formatDateFr } from "@/lib/banque/ledger";
-import { computeOrderTotals } from "@/lib/ventes/order-compute";
+import { frenchAmountWords } from "@/lib/hr/doc-format";
+import { computeOrderLineHt, computeOrderTotals } from "@/lib/ventes/order-compute";
 import { buildSalOrderPrintHtml, orderToPrintInput } from "@/lib/ventes/order-print";
 import {
   emptyOrder,
@@ -708,320 +709,367 @@ export function VentesBcPanel() {
             </div>
             <div className="modal-body">
               <fieldset disabled={draft.status !== "BROUILLON"} style={{ border: 0, margin: 0, padding: 0 }}>
-              <div className="grid-3">
-                <div>
-                  <label className="form-label">Bon de CMD N°</label>
-                  <input
-                    value={draft.orderNumber}
-                    onChange={(e) => updateDraft("orderNumber", e.target.value)}
-                    placeholder="Auto si vide"
-                  />
-                </div>
-                <div>
-                  <label className="form-label">Sétif le</label>
-                  <input
-                    type="date"
-                    value={draft.orderDate}
-                    onChange={(e) => updateDraft("orderDate", e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="form-label">Paiement</label>
-                  <input
-                    value={draft.paymentTerms}
-                    onChange={(e) => updateDraft("paymentTerms", e.target.value)}
-                  />
-                </div>
-                <div className="span-3">
-                  <label className="form-label">Doit (client)</label>
-                  <select value={draft.clientId} onChange={(e) => applyClient(e.target.value)}>
-                    <option value="">— Choisir un client —</option>
-                    {(data?.clients ?? []).map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.nom_fr}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="span-3">
-                  <label className="form-label">Nom figé</label>
-                  <input
-                    value={draft.clientName}
-                    onChange={(e) => updateDraft("clientName", e.target.value)}
-                  />
-                </div>
-                <div className="span-3">
-                  <label className="form-label">Adresse</label>
-                  <input
-                    value={draft.clientAddress}
-                    onChange={(e) => updateDraft("clientAddress", e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="form-label">ID Fiscal</label>
-                  <input value={draft.nif} onChange={(e) => updateDraft("nif", e.target.value)} />
-                </div>
-                <div>
-                  <label className="form-label">Article</label>
-                  <input
-                    value={draft.article}
-                    onChange={(e) => updateDraft("article", e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="form-label">RC N°</label>
-                  <input value={draft.rc} onChange={(e) => updateDraft("rc", e.target.value)} />
-                </div>
-                <div>
-                  <label className="form-label">Contact Tél</label>
-                  <input value={draft.phone} onChange={(e) => updateDraft("phone", e.target.value)} />
-                </div>
-                <div>
-                  <label className="form-label">Délai de livraison</label>
-                  <input
-                    value={draft.deliveryDelay}
-                    onChange={(e) => updateDraft("deliveryDelay", e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="form-label">Réf</label>
-                  <input
-                    value={draft.contractRef}
-                    onChange={(e) => updateDraft("contractRef", e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="form-label">Contrat (optionnel)</label>
-                  <select
-                    value={draft.contractId}
-                    disabled={!draft.clientId}
-                    onChange={(e) => {
-                      const id = e.target.value;
-                      const c = clientContracts.find((x) => x.id === id);
-                      setDraft((d) =>
-                        d
-                          ? {
-                              ...d,
-                              contractId: id,
-                              contractRef: c?.contract_number || d.contractRef,
-                            }
-                          : d,
-                      );
-                    }}
-                  >
-                    <option value="">— Sans contrat —</option>
-                    {clientContracts.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.contract_number}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="form-label">Établie par</label>
-                  {(data?.etabliePar.length ?? 0) > 0 ? (
-                    <select
-                      value={draft.establishedBy}
-                      onChange={(e) => updateDraft("establishedBy", e.target.value)}
-                    >
-                      <option value="">—</option>
-                      {data!.etabliePar.map((b) => (
-                        <option key={b.id} value={b.label}>
-                          {b.label}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      value={draft.establishedBy}
-                      onChange={(e) => updateDraft("establishedBy", e.target.value)}
-                    />
-                  )}
-                </div>
-                <div>
-                  <label className="form-label">Acheteur</label>
-                  <input
-                    value={draft.buyerName}
-                    onChange={(e) => updateDraft("buyerName", e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="form-label">TVA</label>
-                  <select
-                    value={String(draft.taxRate)}
-                    onChange={(e) => updateDraft("taxRate", Number(e.target.value))}
-                  >
-                    <option value="0">0 %</option>
-                    <option value="0.19">19 %</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="form-label">% R. Garantie</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="100"
-                    value={Number((draft.retentionRate * 100).toFixed(4))}
-                    onChange={(e) => {
-                      const pct = Number(e.target.value);
-                      updateDraft("retentionRate", Number.isFinite(pct) ? pct / 100 : 0);
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className="form-label">Remise (DA)</label>
-                  <NumInput
-                    value={draft.discountAmount}
-                    onChange={(n) => updateDraft("discountAmount", n)}
-                  />
-                </div>
-                <div>
-                  <label className="form-label">Timbre (DA)</label>
-                  <NumInput
-                    value={draft.stampAmount}
-                    onChange={(n) => updateDraft("stampAmount", n)}
-                  />
-                </div>
-                <div>
-                  <label className="form-label">Prix Pose</label>
-                  <select
-                    value={draft.hasPose ? "1" : "0"}
-                    onChange={(e) => updateDraft("hasPose", e.target.value === "1")}
-                  >
-                    <option value="0">Non</option>
-                    <option value="1">Oui (F+P)</option>
-                  </select>
-                </div>
-                <div className="span-3">
-                  <label className="form-label">Observation</label>
-                  <input
-                    value={draft.note}
-                    onChange={(e) => updateDraft("note", e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div
-                style={{
-                  marginTop: 14,
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <strong style={{ fontSize: 13 }}>Lignes</strong>
-                {draft.status === "BROUILLON" && (
-                  <button
-                    type="button"
-                    className="btn-light"
-                    onClick={() =>
-                      setDraft((d) =>
-                        d ? { ...d, lines: [...d.lines, emptyOrderLine(d.lines.length + 1)] } : d,
-                      )
-                    }
-                  >
-                    + Ligne
-                  </button>
-                )}
-              </div>
-
-              <div className="table-scroll" style={{ marginTop: 8, maxHeight: 260 }}>
-                <table className="main-table">
-                  <thead>
-                    <tr>
-                      <th>Item</th>
-                      <th>Désignation</th>
-                      <th>U</th>
-                      <th>Qté</th>
-                      <th>P.U HT</th>
-                      {draft.hasPose && <th>P.U Pose</th>}
-                      {draft.status === "BROUILLON" && <th></th>}
-                    </tr>
-                  </thead>
+              <div className="bc-form">
+                <h2>BON DE COMMANDE</h2>
+                <table className="bc-meta">
                   <tbody>
-                    {draft.lines.map((line) => (
-                      <tr key={line.id}>
-                        <td>
+                    <tr>
+                      <th>Bon de CMD N°:</th>
+                      <td>
+                        <input
+                          value={draft.orderNumber}
+                          onChange={(e) => updateDraft("orderNumber", e.target.value)}
+                          placeholder="Auto si vide"
+                        />
+                      </td>
+                      <th>Doit:</th>
+                      <td rowSpan={2} className="bc-doit">
+                        <select value={draft.clientId} onChange={(e) => applyClient(e.target.value)}>
+                          <option value="">— Choisir un client —</option>
+                          {(data?.clients ?? []).map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.nom_fr}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          value={draft.clientName}
+                          onChange={(e) => updateDraft("clientName", e.target.value)}
+                          placeholder="Nom du client"
+                        />
+                        <textarea
+                          value={draft.clientAddress}
+                          onChange={(e) => updateDraft("clientAddress", e.target.value)}
+                          placeholder="Adresse"
+                          rows={2}
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Sétif le:</th>
+                      <td>
+                        <input
+                          type="date"
+                          value={draft.orderDate}
+                          onChange={(e) => updateDraft("orderDate", e.target.value)}
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Paiement:</th>
+                      <td>
+                        <input
+                          value={draft.paymentTerms}
+                          onChange={(e) => updateDraft("paymentTerms", e.target.value)}
+                        />
+                      </td>
+                      <th>ID Fiscal:</th>
+                      <td>
+                        <input value={draft.nif} onChange={(e) => updateDraft("nif", e.target.value)} />
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Fournisseur N°:</th>
+                      <td>
+                        <input value="" readOnly placeholder="—" />
+                      </td>
+                      <th>Article:</th>
+                      <td>
+                        <input
+                          value={draft.article}
+                          onChange={(e) => updateDraft("article", e.target.value)}
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Délai de Livraison:</th>
+                      <td>
+                        <input
+                          value={draft.deliveryDelay}
+                          onChange={(e) => updateDraft("deliveryDelay", e.target.value)}
+                        />
+                      </td>
+                      <th>RC N°:</th>
+                      <td>
+                        <input value={draft.rc} onChange={(e) => updateDraft("rc", e.target.value)} />
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Ref:</th>
+                      <td>
+                        <input
+                          value={draft.contractRef}
+                          onChange={(e) => updateDraft("contractRef", e.target.value)}
+                        />
+                        <select
+                          value={draft.contractId}
+                          disabled={!draft.clientId}
+                          onChange={(e) => {
+                            const id = e.target.value;
+                            const c = clientContracts.find((x) => x.id === id);
+                            setDraft((d) =>
+                              d
+                                ? {
+                                    ...d,
+                                    contractId: id,
+                                    contractRef: c?.contract_number || d.contractRef,
+                                  }
+                                : d,
+                            );
+                          }}
+                        >
+                          <option value="">— Sans contrat —</option>
+                          {clientContracts.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.contract_number}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <th>Contact Tel:</th>
+                      <td>
+                        <input value={draft.phone} onChange={(e) => updateDraft("phone", e.target.value)} />
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Etablie par:</th>
+                      <td>
+                        {(data?.etabliePar.length ?? 0) > 0 ? (
+                          <select
+                            value={draft.establishedBy}
+                            onChange={(e) => updateDraft("establishedBy", e.target.value)}
+                          >
+                            <option value="">—</option>
+                            {data!.etabliePar.map((b) => (
+                              <option key={b.id} value={b.label}>
+                                {b.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
                           <input
-                            value={line.itemCode}
-                            onChange={(e) => updateLine(line.id, { itemCode: e.target.value })}
+                            value={draft.establishedBy}
+                            onChange={(e) => updateDraft("establishedBy", e.target.value)}
                           />
-                        </td>
-                        <td>
-                          <input
-                            value={line.designation}
-                            onChange={(e) => updateLine(line.id, { designation: e.target.value })}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            value={line.unit}
-                            onChange={(e) => updateLine(line.id, { unit: e.target.value })}
-                          />
-                        </td>
-                        <td>
-                          <NumInput
-                            value={line.qty}
-                            onChange={(n) => updateLine(line.id, { qty: n })}
-                          />
-                        </td>
-                        <td>
-                          <NumInput
-                            value={line.unitPriceHt}
-                            onChange={(n) => updateLine(line.id, { unitPriceHt: n })}
-                          />
-                        </td>
-                        {draft.hasPose && (
-                          <td>
-                            <NumInput
-                              value={line.posePriceHt}
-                              onChange={(n) => updateLine(line.id, { posePriceHt: n })}
-                            />
-                          </td>
                         )}
-                        {draft.status === "BROUILLON" && (
-                          <td>
-                            <button
-                              type="button"
-                              className="btn-light"
-                              onClick={() =>
-                                setDraft((d) =>
-                                  d
-                                    ? {
-                                        ...d,
-                                        lines:
-                                          d.lines.length <= 1
-                                            ? d.lines
-                                            : d.lines.filter((x) => x.id !== line.id),
-                                      }
-                                    : d,
-                                )
-                              }
-                            >
-                              ✕
-                            </button>
-                          </td>
-                        )}
-                      </tr>
-                    ))}
+                      </td>
+                      <th>TVA</th>
+                      <td>
+                        <select
+                          value={String(draft.taxRate)}
+                          onChange={(e) => updateDraft("taxRate", Number(e.target.value))}
+                        >
+                          <option value="0">0 %</option>
+                          <option value="0.19">19 %</option>
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Acheteur:</th>
+                      <td>
+                        <input
+                          value={draft.buyerName}
+                          onChange={(e) => updateDraft("buyerName", e.target.value)}
+                        />
+                      </td>
+                      <th>Prix Pose</th>
+                      <td>
+                        <select
+                          value={draft.hasPose ? "1" : "0"}
+                          onChange={(e) => updateDraft("hasPose", e.target.value === "1")}
+                        >
+                          <option value="0">Non</option>
+                          <option value="1">Oui (F+P)</option>
+                        </select>
+                      </td>
+                    </tr>
                   </tbody>
                 </table>
-              </div>
 
-              <div className="grid-3" style={{ marginTop: 12 }}>
-                <div>
-                  <label className="form-label">Total HT</label>
-                  <input readOnly value={formatDa(draftTotals.total_ht)} />
+                <div className="bc-lines-bar">
+                  {draft.status === "BROUILLON" && (
+                    <button
+                      type="button"
+                      className="btn-light"
+                      onClick={() =>
+                        setDraft((d) =>
+                          d ? { ...d, lines: [...d.lines, emptyOrderLine(d.lines.length + 1)] } : d,
+                        )
+                      }
+                    >
+                      + Ligne
+                    </button>
+                  )}
                 </div>
-                <div>
-                  <label className="form-label">Total TVA</label>
-                  <input readOnly value={formatDa(draftTotals.total_tva)} />
+
+                <div className="table-scroll">
+                  <table className="bc-lines">
+                    <thead>
+                      <tr>
+                        <th>N°</th>
+                        <th>Item</th>
+                        <th>Désignation</th>
+                        <th>U</th>
+                        <th>Qte</th>
+                        <th>P.U HT</th>
+                        {draft.hasPose && <th>P. Pose</th>}
+                        <th>Montant</th>
+                        <th>% TVA</th>
+                        {draft.status === "BROUILLON" && <th></th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {draft.lines.map((line, index) => (
+                        <tr key={line.id}>
+                          <td className="c">{line.lineNo || index + 1}</td>
+                          <td>
+                            <input
+                              value={line.itemCode}
+                              onChange={(e) => updateLine(line.id, { itemCode: e.target.value })}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              value={line.designation}
+                              onChange={(e) => updateLine(line.id, { designation: e.target.value })}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              value={line.unit}
+                              onChange={(e) => updateLine(line.id, { unit: e.target.value })}
+                            />
+                          </td>
+                          <td>
+                            <NumInput
+                              value={line.qty}
+                              onChange={(n) => updateLine(line.id, { qty: n })}
+                            />
+                          </td>
+                          <td>
+                            <NumInput
+                              value={line.unitPriceHt}
+                              onChange={(n) => updateLine(line.id, { unitPriceHt: n })}
+                            />
+                          </td>
+                          {draft.hasPose && (
+                            <td>
+                              <NumInput
+                                value={line.posePriceHt}
+                                onChange={(n) => updateLine(line.id, { posePriceHt: n })}
+                              />
+                            </td>
+                          )}
+                          <td className="r">
+                            {formatDa(
+                              computeOrderLineHt(
+                                {
+                                  qty: line.qty,
+                                  unit_price_ht: line.unitPriceHt,
+                                  pose_price_ht: line.posePriceHt,
+                                },
+                                draft.hasPose,
+                              ),
+                            )}
+                          </td>
+                          <td className="c">{Math.round((draft.taxRate || 0) * 100)}%</td>
+                          {draft.status === "BROUILLON" && (
+                            <td>
+                              <button
+                                type="button"
+                                className="btn-light"
+                                onClick={() =>
+                                  setDraft((d) =>
+                                    d
+                                      ? {
+                                          ...d,
+                                          lines:
+                                            d.lines.length <= 1
+                                              ? d.lines
+                                              : d.lines.filter((x) => x.id !== line.id),
+                                        }
+                                      : d,
+                                  )
+                                }
+                              >
+                                ✕
+                              </button>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <div>
-                  <label className="form-label">Net à payer</label>
-                  <input readOnly value={formatDa(draftTotals.net_payable)} />
-                </div>
+
+                <table className="bc-tot">
+                  <tbody>
+                    <tr>
+                      <th>Total HT</th>
+                      <td>{formatDa(draftTotals.total_ht)}</td>
+                    </tr>
+                    <tr>
+                      <th>Remise</th>
+                      <td>
+                        <NumInput
+                          value={draft.discountAmount}
+                          onChange={(n) => updateDraft("discountAmount", n)}
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Total HT - (Remise)</th>
+                      <td>{formatDa(draftTotals.total_ht_net)}</td>
+                    </tr>
+                    <tr>
+                      <th>Total TVA</th>
+                      <td>{formatDa(draftTotals.total_tva)}</td>
+                    </tr>
+                    <tr>
+                      <th>Total TTC</th>
+                      <td>{formatDa(draftTotals.total_ttc)}</td>
+                    </tr>
+                    <tr>
+                      <th>
+                        R de garantie
+                        <input
+                          className="bc-rate"
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          max="100"
+                          value={Number((draft.retentionRate * 100).toFixed(4))}
+                          onChange={(e) => {
+                            const pct = Number(e.target.value);
+                            updateDraft("retentionRate", Number.isFinite(pct) ? pct / 100 : 0);
+                          }}
+                        />
+                        %
+                      </th>
+                      <td>{formatDa(draftTotals.retention_amount)}</td>
+                    </tr>
+                    <tr>
+                      <th>Timbre</th>
+                      <td>
+                        <NumInput
+                          value={draft.stampAmount}
+                          onChange={(n) => updateDraft("stampAmount", n)}
+                        />
+                      </td>
+                    </tr>
+                    <tr className="net">
+                      <th>Net à Payer</th>
+                      <td>{formatDa(draftTotals.net_payable)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p className="bc-words">
+                  Arrêtée Le présent bon de commande à la somme de: {frenchAmountWords(draftTotals.net_payable)}
+                </p>
+                <label className="bc-note">
+                  Observation
+                  <input value={draft.note} onChange={(e) => updateDraft("note", e.target.value)} />
+                </label>
               </div>
               </fieldset>
             </div>
