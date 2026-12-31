@@ -288,6 +288,72 @@ export async function listVentesOrderClientContracts(
   };
 }
 
+export async function listSalOrdersForExcel(): Promise<ActionResult<SalOrderDetail[]>> {
+  if (!(await can("read"))) return fail("Accès refusé (droits Ventes).");
+  const supabase = await createClient();
+  let ordersRes = await supabase
+    .from("sal_orders")
+    .select("*")
+    .is("deleted_at", null)
+    .order("order_date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (ordersRes.error && /deleted_at/i.test(ordersRes.error.message)) {
+    ordersRes = await supabase
+      .from("sal_orders")
+      .select("*")
+      .order("order_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(500);
+  }
+  if (ordersRes.error) {
+    if (ordersRes.error.message.toLowerCase().includes("does not exist")) {
+      return { ok: true, data: [] };
+    }
+    return fail(ordersRes.error);
+  }
+  const orders = (ordersRes.data ?? []).map((row) => mapOrder(row as Record<string, unknown>));
+  if (orders.length === 0) return { ok: true, data: [] };
+
+  const { data: lineRows, error: linesError } = await supabase
+    .from("sal_order_lines")
+    .select("*")
+    .in(
+      "order_id",
+      orders.map((o) => o.id),
+    )
+    .order("line_no");
+  if (linesError) return fail(linesError);
+
+  const linesByOrder = new Map<string, SalOrderDetail["lines"]>();
+  for (const l of lineRows ?? []) {
+    const orderId = String(l.order_id);
+    const list = linesByOrder.get(orderId) ?? [];
+    list.push({
+      id: String(l.id),
+      order_id: orderId,
+      line_no: num(l.line_no),
+      item_code: (l.item_code as string | null) ?? null,
+      designation: String(l.designation),
+      unit: (l.unit as string | null) ?? null,
+      qty: num(l.qty),
+      unit_price_ht: num(l.unit_price_ht),
+      pose_price_ht: num(l.pose_price_ht),
+      line_ht: num(l.line_ht),
+      line_tax_rate: num(l.line_tax_rate),
+    });
+    linesByOrder.set(orderId, list);
+  }
+
+  return {
+    ok: true,
+    data: orders.map((order) => ({
+      order,
+      lines: linesByOrder.get(order.id) ?? [],
+    })),
+  };
+}
+
 export async function getSalOrderDetail(orderId: string): Promise<ActionResult<SalOrderDetail>> {
   if (!(await can("read"))) return fail("Accès refusé (droits Ventes).");
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) return fail("Bon de commande invalide.");
