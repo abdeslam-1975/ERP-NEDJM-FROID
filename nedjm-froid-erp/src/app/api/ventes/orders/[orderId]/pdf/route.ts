@@ -5,6 +5,7 @@ import {
   buildSalesOrderPdf,
   salesOrderPdfFilename,
 } from "@/lib/ventes/order-pdf";
+import { isMissingDeletedAt } from "@/lib/ventes/order-schema";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export async function GET(_req: Request, { params }: Params) {
     .eq("id", orderId)
     .is("deleted_at", null)
     .maybeSingle();
-  if (primary.error && /deleted_at/i.test(primary.error.message)) {
+  if (primary.error && isMissingDeletedAt(primary.error.message)) {
     const legacy = await supabase.from("sal_orders").select("*").eq("id", orderId).maybeSingle();
     if (legacy.error) return NextResponse.json({ error: legacy.error.message }, { status: 500 });
     order = (legacy.data as Record<string, unknown> | null) ?? null;
