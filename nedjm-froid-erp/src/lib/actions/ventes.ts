@@ -10,6 +10,7 @@ import {
   type SalArchiveInvoice,
 } from "@/lib/ventes/archive";
 import { computeInvoiceTotals, computeLineHt } from "@/lib/ventes/compute";
+import { nextSalInvoiceNumber } from "@/lib/ventes/invoice-number";
 import type {
   SalDocKindRow,
   SalInvoiceLineRow,
@@ -211,22 +212,55 @@ function mapLine(raw: Record<string, unknown>): SalInvoiceLineRow {
   };
 }
 
+async function listInvoiceNumbers(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  fiscalYear: number,
+  excludeId?: string,
+): Promise<string[]> {
+  const numbers: string[] = [];
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    let query = supabase
+      .from("sal_invoices")
+      .select("id, number")
+      .eq("fiscal_year", fiscalYear)
+      .order("created_at", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (excludeId) query = query.neq("id", excludeId);
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    const rows = data ?? [];
+    for (const row of rows) numbers.push(String((row as { number?: string }).number ?? ""));
+    if (rows.length < pageSize) break;
+  }
+  return numbers;
+}
+
 async function suggestNumber(
   supabase: Awaited<ReturnType<typeof createClient>>,
   fiscalYear: number,
+  excludeId?: string,
 ): Promise<string> {
-  const { data } = await supabase
-    .from("sal_invoices")
-    .select("number")
-    .eq("fiscal_year", fiscalYear)
-    .order("created_at", { ascending: false })
-    .limit(200);
-  let max = 0;
-  for (const row of data ?? []) {
-    const n = Number(String((row as { number?: string }).number ?? "").replace(/\D/g, ""));
-    if (Number.isFinite(n)) max = Math.max(max, n);
+  return nextSalInvoiceNumber(await listInvoiceNumbers(supabase, fiscalYear, excludeId));
+}
+
+export async function getNextSalInvoiceNumber(
+  issueDate: string,
+): Promise<ActionResult<{ number: string; fiscal_year: number }>> {
+  const workspace = await getWorkspaceProfile();
+  if (!workspace) return fail("Session requise.");
+  if (!(await can("create")) && !(await can("read"))) {
+    return fail("Accès refusé (droits Ventes).");
   }
-  return String(max + 1);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(issueDate)) return fail("Date invalide.");
+  const fiscalYear = Number(issueDate.slice(0, 4));
+  try {
+    const supabase = await createClient();
+    const number = await suggestNumber(supabase, fiscalYear);
+    return { ok: true, data: { number, fiscal_year: fiscalYear } };
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : "Numéro de facture indisponible.");
+  }
 }
 
 export async function getVentesDashboard(): Promise<ActionResult<VentesDashboard>> {
@@ -407,8 +441,7 @@ export async function saveSalInvoice(
   }
 
   const supabase = await createClient();
-  let number = (p.number || "").trim();
-  if (!number) number = await suggestNumber(supabase, fiscalYear);
+  let number = "";
 
   const header = {
     doc_kind: p.doc_kind,
@@ -458,21 +491,36 @@ export async function saveSalInvoice(
   let invoiceId = p.id ?? "";
 
   if (isNew) {
-    const insertRes = await supabase
-      .from("sal_invoices")
-      .insert({
-        ...header,
-        status: "BROUILLON",
-        created_by: workspace.id,
-      })
-      .select("id, number, status")
-      .single();
-    if (insertRes.error) return fail(insertRes.error);
-    invoiceId = String(insertRes.data.id);
+    let inserted = false;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        number = await suggestNumber(supabase, fiscalYear);
+      } catch (error) {
+        return fail(error instanceof Error ? error.message : "Numéro de facture indisponible.");
+      }
+      header.number = number;
+      const insertRes = await supabase
+        .from("sal_invoices")
+        .insert({
+          ...header,
+          status: "BROUILLON",
+          created_by: workspace.id,
+        })
+        .select("id, number, status")
+        .single();
+      if (!insertRes.error && insertRes.data) {
+        invoiceId = String(insertRes.data.id);
+        number = String(insertRes.data.number ?? number);
+        inserted = true;
+        break;
+      }
+      if (insertRes.error?.code !== "23505") return fail(insertRes.error ?? "Enregistrement impossible.");
+    }
+    if (!inserted) return fail("Ce numéro de facture existe déjà pour l'exercice.");
   } else {
     const existing = await supabase
       .from("sal_invoices")
-      .select("id, status")
+      .select("id, status, number, fiscal_year")
       .eq("id", p.id!)
       .maybeSingle();
     if (existing.error) return fail(existing.error);
@@ -480,6 +528,18 @@ export async function saveSalInvoice(
     if (existing.data.status !== "BROUILLON") {
       return fail("Seuls les brouillons sont modifiables.");
     }
+    const previousYear = Number(existing.data.fiscal_year);
+    if (previousYear === fiscalYear) {
+      number = String(existing.data.number ?? "").trim();
+    } else {
+      try {
+        number = await suggestNumber(supabase, fiscalYear, p.id);
+      } catch (error) {
+        return fail(error instanceof Error ? error.message : "Numéro de facture indisponible.");
+      }
+    }
+    if (!number) return fail("Numéro de facture manquant.");
+    header.number = number;
     const upd = await supabase.from("sal_invoices").update(header).eq("id", p.id!).eq("status", "BROUILLON");
     if (upd.error) return fail(upd.error);
     const del = await supabase.from("sal_invoice_lines").delete().eq("invoice_id", p.id!);
