@@ -3,11 +3,11 @@ import { buildSalOrderPrintHtml, orderToPrintInput, paginateOrderLines } from "@
 import { emptyOrder, emptyOrderLine } from "@/lib/ventes/order-types";
 
 describe("order print", () => {
-  it("prints Excel header fields and amount in words", () => {
+  it("prints the Excel Formulaire2 layout", () => {
     const order = emptyOrder("2026-03-15");
     order.orderNumber = "12";
     order.clientName = "Client <Demo>";
-    order.clientAddress = "Sétif";
+    order.clientAddress = "Cité 20 août, Sétif";
     order.nif = "000111";
     order.article = "A-1";
     order.rc = "RC-9";
@@ -35,13 +35,20 @@ describe("order print", () => {
     ];
     const html = buildSalOrderPrintHtml(orderToPrintInput(order));
     expect(html).toContain("BON DE COMMANDE");
-    expect(html).toContain("Sétif le");
+    expect(html).toContain("Bon de CMD N°:");
+    expect(html).toContain("Sétif le:");
+    expect(html).toContain("Fournisseur N°:");
+    expect(html).toContain("Délai de Livraison:");
     expect(html).toContain("Client &lt;Demo&gt;");
+    expect(html).toContain("Cité 20 août, Sétif");
+    expect(html).toContain("% TVA");
     expect(html).toContain("P. Pose");
-    expect(html).toContain("Remise");
-    expect(html).toContain("Net à payer");
-    expect(html).toContain("Arrêtée le présent bon de commande");
+    expect(html).toContain("Total HT - (Remise)");
+    expect(html).toContain("R de garantie");
+    expect(html).toContain("Net à Payer");
+    expect(html).toContain("Arrêtée Le présent bon de commande à la somme de:");
     expect(html).toContain("BROUILLON — document non émis");
+    expect(html).not.toContain("Cachet et signature");
   });
 
   it("marks cancelled orders on the printout", () => {
@@ -61,8 +68,8 @@ describe("order print", () => {
     expect(html).toContain("BON DE COMMANDE ANNULÉ");
   });
 
-  it("paginates long orders with report lines", () => {
-    const lines = Array.from({ length: 15 }, (_, i) => ({
+  it("paginates long orders with Excel carry labels", () => {
+    const lines = Array.from({ length: 28 }, (_, i) => ({
       lineNo: i + 1,
       itemCode: String(i + 1),
       designation: `Article ${i + 1}`,
@@ -76,5 +83,20 @@ describe("order print", () => {
     expect(pages.length).toBeGreaterThan(1);
     expect(pages[0].last).toBe(false);
     expect(pages.at(-1)?.last).toBe(true);
+
+    const order = emptyOrder("2026-03-15");
+    order.orderNumber = "13";
+    order.clientName = "Client";
+    order.status = "EMIS";
+    order.lines = lines.map((line) => ({
+      ...emptyOrderLine(line.lineNo),
+      itemCode: line.itemCode,
+      designation: line.designation,
+      qty: line.qty,
+      unitPriceHt: line.unitPriceHt,
+    }));
+    const html = buildSalOrderPrintHtml(orderToPrintInput(order));
+    expect(html).toContain("A reporter :");
+    expect(html).toContain("Reporter :");
   });
 });
