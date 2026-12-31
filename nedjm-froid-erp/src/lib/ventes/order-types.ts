@@ -16,6 +16,7 @@ export type VentesOrder = {
   orderNumber: string;
   orderDate: string;
   clientId: string;
+  clientCode: string;
   contractId: string;
   clientName: string;
   clientAddress: string;
@@ -109,6 +110,7 @@ export function emptyOrder(today: string): VentesOrder {
     orderNumber: "",
     orderDate: today,
     clientId: "",
+    clientCode: "",
     contractId: "",
     clientName: "",
     clientAddress: "",

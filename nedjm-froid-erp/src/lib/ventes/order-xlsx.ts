@@ -1,7 +1,13 @@
 import ExcelJS from "exceljs";
 import { formatDateFr } from "@/lib/banque/ledger";
-import { frenchAmountWords } from "@/lib/hr/doc-format";
-import { orderToPrintInput, type SalOrderPrintInput } from "@/lib/ventes/order-print";
+import {
+  formatOrderDate,
+  formatOrderMoney,
+  orderToPrintInput,
+  orderTotalRows,
+  orderWordsLine,
+  type SalOrderPrintInput,
+} from "@/lib/ventes/order-print";
 import type { SalOrderDetail, SalOrderListItem } from "@/lib/actions/ventes-orders";
 import type { VentesOrder } from "@/lib/ventes/order-types";
 
@@ -220,12 +226,21 @@ const GRID: Partial<ExcelJS.Borders> = {
   bottom: { style: "thin", color: { argb: "FF000000" } },
   right: { style: "thin", color: { argb: "FF000000" } },
 };
-const LABEL_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F3F3" } };
-const COL_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD9D9D9" } };
-
 function box(cell: ExcelJS.Cell) {
   cell.border = GRID;
   cell.alignment = { vertical: "middle", wrapText: true };
+}
+
+const CLIENT_BORDER: Partial<ExcelJS.Border> = { style: "thin", color: { argb: "FF3D4EA8" } };
+const TOTAL_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFECDD" } };
+const NET_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFBFBFBF" } };
+const HEAD_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDBE4F1" } };
+
+function clientEdge(cell: ExcelJS.Cell, edges: Array<"top" | "left" | "bottom" | "right">) {
+  cell.border = {
+    ...cell.border,
+    ...Object.fromEntries(edges.map((edge) => [edge, CLIENT_BORDER])),
+  };
 }
 
 export async function buildSalOrderFormWorkbook(input: SalOrderPrintInput): Promise<ArrayBuffer> {
@@ -239,90 +254,81 @@ export async function buildSalOrderFormWorkbook(input: SalOrderPrintInput): Prom
   const amountCol = pose ? 8 : 7;
   const taxCol = lastCol;
 
-  sheet.mergeCells(1, 1, 1, lastCol);
-  sheet.getCell(1, 1).value = "BON DE COMMANDE";
-  sheet.getCell(1, 1).font = { bold: true, size: 16 };
-  sheet.getCell(1, 1).alignment = { horizontal: "center" };
-
   if (input.status === "BROUILLON" || input.status === "ANNULE") {
-    sheet.mergeCells(2, 1, 2, lastCol);
-    sheet.getCell(2, 1).value =
+    sheet.mergeCells(1, 1, 1, lastCol);
+    sheet.getCell(1, 1).value =
       input.status === "ANNULE" ? "BON DE COMMANDE ANNULÉ" : "BROUILLON — document non émis";
-    sheet.getCell(2, 1).font = { bold: true };
-    sheet.getCell(2, 1).alignment = { horizontal: "center" };
+    sheet.getCell(1, 1).font = { bold: true };
+    sheet.getCell(1, 1).alignment = { horizontal: "center" };
   }
 
   const left: Array<[number, string, string]> = [
-    [4, "Bon de CMD N°:", input.orderNumber],
-    [5, "Sétif le:", formatDateFr(input.orderDate)],
-    [6, "Paiement:", input.paymentTerms],
-    [7, "Fournisseur N°:", ""],
-    [8, "Délai de Livraison:", input.deliveryDelay],
-    [9, "Ref:", input.contractRef],
-    [10, "Etablie par:", input.establishedBy],
-    [11, "Acheteur:", input.buyerName],
+    [2, "Bon de CMD N°:", input.orderNumber],
+    [3, "Sétif le:", formatOrderDate(input.orderDate)],
+    [4, "Paiement:", input.paymentTerms],
+    [5, "Fournisseur N°:", input.clientCode],
+    [6, "Délai de Livraison:", input.deliveryDelay],
+    [7, "Réf:", input.contractRef],
+    [8, "Etablie par:", input.establishedBy],
+    [9, "Acheteur:", input.buyerName],
   ];
   for (const [row, label, value] of left) {
-    sheet.mergeCells(row, 1, row, 2);
     sheet.getCell(row, 1).value = label;
-    sheet.getCell(row, 1).font = { bold: true };
-    sheet.getCell(row, 1).fill = LABEL_FILL;
-    sheet.mergeCells(row, 3, row, 4);
-    sheet.getCell(row, 3).value = value || "";
-    box(sheet.getCell(row, 1));
-    box(sheet.getCell(row, 2));
-    box(sheet.getCell(row, 3));
-    box(sheet.getCell(row, 4));
+    sheet.mergeCells(row, 2, row, 4);
+    sheet.getCell(row, 2).value = value || "";
+    sheet.getCell(row, 2).font = { bold: true };
   }
 
-  sheet.getCell(4, 5).value = "Doit:";
+  sheet.mergeCells(2, 5, 2, lastCol);
+  sheet.getCell(2, 5).value = "Doit:";
+  sheet.mergeCells(3, 5, 3, lastCol);
+  sheet.getCell(3, 5).value = input.clientName;
+  sheet.getCell(3, 5).font = { bold: true, size: 12 };
+  sheet.getCell(3, 5).alignment = { horizontal: "center" };
+  sheet.mergeCells(4, 5, 4, lastCol);
+  sheet.getCell(4, 5).value = input.clientAddress;
   sheet.getCell(4, 5).font = { bold: true };
-  sheet.getCell(4, 5).fill = LABEL_FILL;
-  sheet.mergeCells(4, 6, 5, lastCol);
-  sheet.getCell(4, 6).value = [input.clientName, input.clientAddress].filter((v) => v.trim()).join("\n");
-  sheet.getCell(4, 6).alignment = { vertical: "top", wrapText: true };
-  box(sheet.getCell(4, 5));
-  box(sheet.getCell(5, 5));
-  for (let c = 6; c <= lastCol; c++) {
-    box(sheet.getCell(4, c));
-    box(sheet.getCell(5, c));
-  }
+  sheet.getCell(4, 5).alignment = { horizontal: "center", wrapText: true };
 
   const right: Array<[number, string, string]> = [
-    [6, "ID Fiscal:", input.nif],
-    [7, "Article:", input.article],
-    [8, "RC N°:", input.rc],
-    [9, "Contact Tel:", input.phone],
+    [5, "ID Fiscal:", input.nif],
+    [6, "Article:", input.article],
+    [7, "RC N°:", input.rc],
+    [8, "Contact Tel:", input.phone],
   ];
   for (const [row, label, value] of right) {
     sheet.getCell(row, 5).value = label;
-    sheet.getCell(row, 5).font = { bold: true };
-    sheet.getCell(row, 5).fill = LABEL_FILL;
     sheet.mergeCells(row, 6, row, lastCol);
     sheet.getCell(row, 6).value = value || "";
-    box(sheet.getCell(row, 5));
-    for (let c = 6; c <= lastCol; c++) box(sheet.getCell(row, c));
+    sheet.getCell(row, 6).font = { bold: true };
   }
-  for (const row of [10, 11]) {
-    sheet.mergeCells(row, 5, row, lastCol);
-    for (let c = 5; c <= lastCol; c++) box(sheet.getCell(row, c));
+  for (let row = 2; row <= 9; row++) {
+    for (let col = 5; col <= lastCol; col++) {
+      const edges: Array<"top" | "left" | "bottom" | "right"> = [];
+      if (row === 2) edges.push("top");
+      if (row === 9) edges.push("bottom");
+      if (col === 5) edges.push("left");
+      if (col === lastCol) edges.push("right");
+      if (edges.length) clientEdge(sheet.getCell(row, col), edges);
+    }
   }
 
-  const headerRow = 13;
+  const headerRow = 11;
   const headers = pose
-    ? ["N°", "Item", "Désignation", "U", "Qte", "P.U HT", "P. Pose", "Montant", "% TVA"]
-    : ["N°", "Item", "Désignation", "U", "Qte", "P.U HT", "Montant", "% TVA"];
+    ? ["N°", "Réf", "Désignation", "U", "Qte", "P.U HT", "P. Pose", "Montant", "% TVA"]
+    : ["N°", "Réf", "Désignation", "U", "Qte", "P.U HT", "Montant", "% TVA"];
   headers.forEach((label, i) => {
     const cell = sheet.getCell(headerRow, i + 1);
     cell.value = label;
     cell.font = { bold: true };
-    cell.fill = COL_FILL;
+    cell.fill = HEAD_FILL;
     cell.alignment = { horizontal: "center", vertical: "middle" };
     box(cell);
   });
 
-  const slots = Math.max(25, input.lines.length);
-  const taxLabel = `${Math.round((input.taxRate || 0) * 100)}%`;
+  const slots = Math.max(22, input.lines.length);
+  const taxPct = Math.round((input.taxRate || 0) * 100);
+  const taxLabel = taxPct > 0 ? `${taxPct}%` : "";
   for (let i = 0; i < slots; i++) {
     const r = headerRow + 1 + i;
     const line = input.lines[i];
@@ -332,37 +338,36 @@ export async function buildSalOrderFormWorkbook(input: SalOrderPrintInput): Prom
       sheet.getCell(r, 3).value = line.designation;
       sheet.getCell(r, 4).value = line.unit;
       sheet.getCell(r, 5).value = line.qty;
-      sheet.getCell(r, 6).value = line.unitPriceHt;
-      sheet.getCell(r, 6).numFmt = MONEY;
-      if (pose) {
-        sheet.getCell(r, 7).value = line.posePriceHt;
-        sheet.getCell(r, 7).numFmt = MONEY;
-      }
-      sheet.getCell(r, amountCol).value = line.lineHt;
-      sheet.getCell(r, amountCol).numFmt = MONEY;
+      sheet.getCell(r, 6).value = formatOrderMoney(line.unitPriceHt);
+      if (pose) sheet.getCell(r, 7).value = formatOrderMoney(line.posePriceHt);
+      sheet.getCell(r, amountCol).value = formatOrderMoney(line.lineHt);
       sheet.getCell(r, taxCol).value = taxLabel;
+      for (let c = 1; c <= lastCol; c++) sheet.getCell(r, c).font = { bold: true };
     }
-    for (let c = 1; c <= lastCol; c++) box(sheet.getCell(r, c));
+    for (let c = 1; c <= lastCol; c++) {
+      const cell = sheet.getCell(r, c);
+      cell.border = {
+        left: { style: "thin", color: { argb: "FF000000" } },
+        right: { style: "thin", color: { argb: "FF000000" } },
+        bottom: i === slots - 1 ? { style: "thin", color: { argb: "FF000000" } } : undefined,
+      };
+      cell.alignment = {
+        vertical: "middle",
+        horizontal: c === 3 ? "left" : c >= 6 && c !== taxCol ? "right" : "center",
+      };
+    }
   }
 
   let row = headerRow + slots + 1;
-  const totals: Array<[string, number]> = [
-    ["Total HT", input.totalHt],
-    ["Remise", input.discountAmount],
-    ["Total HT - (Remise)", input.totalHtNet],
-    ["Total TVA", input.totalTva],
-    ["Total TTC", input.totalTtc],
-    ["R de garantie", input.retentionAmount],
-    ["Timbre", input.stampAmount],
-    ["Net à Payer", input.netPayable],
-  ];
-  for (const [label, value] of totals) {
+  for (const total of orderTotalRows(input)) {
     sheet.mergeCells(row, amountCol - 1, row, amountCol);
-    sheet.getCell(row, amountCol - 1).value = label;
-    sheet.getCell(row, amountCol - 1).font = { bold: true };
-    sheet.getCell(row, taxCol).value = value;
-    sheet.getCell(row, taxCol).numFmt = MONEY;
-    sheet.getCell(row, taxCol).font = { bold: label === "Net à Payer" };
+    sheet.getCell(row, amountCol - 1).value = total.label;
+    sheet.getCell(row, amountCol - 1).fill = total.net ? NET_FILL : TOTAL_FILL;
+    sheet.getCell(row, amountCol - 1).font = { bold: !!total.net };
+    sheet.getCell(row, taxCol).value = total.value;
+    sheet.getCell(row, taxCol).font = { bold: true };
+    sheet.getCell(row, taxCol).alignment = { horizontal: "right" };
+    if (total.net) sheet.getCell(row, taxCol).fill = NET_FILL;
     box(sheet.getCell(row, amountCol - 1));
     box(sheet.getCell(row, amountCol));
     box(sheet.getCell(row, taxCol));
@@ -371,15 +376,15 @@ export async function buildSalOrderFormWorkbook(input: SalOrderPrintInput): Prom
 
   row += 1;
   sheet.mergeCells(row, 1, row, lastCol);
-  sheet.getCell(row, 1).value =
-    `Arrêtée Le présent bon de commande à la somme de: ${frenchAmountWords(input.netPayable)}`;
+  sheet.getCell(row, 1).value = orderWordsLine(input.netPayable);
+  sheet.getCell(row, 1).alignment = { horizontal: "center" };
   row += 1;
   if (input.note.trim()) {
     sheet.mergeCells(row, 1, row, lastCol);
     sheet.getCell(row, 1).value = `Observation : ${input.note}`;
   }
 
-  const widths = pose ? [6, 12, 36, 6, 8, 12, 12, 14, 10] : [6, 12, 42, 6, 8, 12, 14, 10];
+  const widths = pose ? [6, 12, 36, 6, 8, 14, 14, 16, 10] : [6, 12, 42, 6, 8, 14, 16, 10];
   widths.forEach((width, i) => {
     sheet.getColumn(i + 1).width = width;
   });

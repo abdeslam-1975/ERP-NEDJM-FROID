@@ -1,5 +1,4 @@
-import { formatDa, formatDateFr } from "@/lib/banque/ledger";
-import { frenchAmountWords } from "@/lib/hr/doc-format";
+import { frenchNumberWords } from "@/lib/hr/doc-format";
 import { computeOrderLineHt, computeOrderTotals } from "@/lib/ventes/order-compute";
 import type { VentesOrder } from "@/lib/ventes/order-types";
 
@@ -18,6 +17,7 @@ export type SalOrderPrintInput = {
   orderNumber: string;
   orderDate: string;
   status: string;
+  clientCode: string;
   clientName: string;
   clientAddress: string;
   nif: string;
@@ -60,6 +60,49 @@ function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
+/** Date imprimée sur le bon : 30-04-2018. */
+export function formatOrderDate(isoOrFr: string | null | undefined): string {
+  const raw = String(isoOrFr ?? "").trim();
+  if (!raw) return "";
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+  if (iso) return `${iso[3]}-${iso[2]}-${iso[1]}`;
+  const parts = raw.replace(/[./]/g, "-").split("-");
+  if (parts.length !== 3) return raw;
+  if (parts[0].length === 4) return `${parts[2].padStart(2, "0")}-${parts[1].padStart(2, "0")}-${parts[0]}`;
+  return `${parts[0].padStart(2, "0")}-${parts[1].padStart(2, "0")}-${parts[2]}`;
+}
+
+/** Montant imprimé : 21,250.00 DA */
+export function formatOrderMoney(value: number, withDa = true): string {
+  const n = round2(Number(value) || 0);
+  const formatted = n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return withDa ? `${formatted} DA` : formatted;
+}
+
+function titleWords(value: string): string {
+  return value
+    .replace(/-/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+/** Libellé en lettres du bon imprimé : Deux Cent … Dinars et Soixante Trois Centime */
+export function orderAmountWords(value: number): string {
+  const abs = Math.abs(round2(value));
+  const dinars = Math.floor(abs);
+  const cents = Math.round((abs - dinars) * 100);
+  const dinarWord = dinars === 1 ? "Dinar" : "Dinars";
+  let out = `${titleWords(frenchNumberWords(dinars))} ${dinarWord}`;
+  if (cents) out += ` et ${titleWords(frenchNumberWords(cents))} Centime`;
+  return out;
+}
+
+export function orderWordsLine(value: number): string {
+  return `Arrêté Le présent bon de commande à la somme de: ${orderAmountWords(value)}`;
+}
+
 export function orderToPrintInput(order: VentesOrder): SalOrderPrintInput {
   const totals = computeOrderTotals({
     has_pose: order.hasPose,
@@ -77,6 +120,7 @@ export function orderToPrintInput(order: VentesOrder): SalOrderPrintInput {
     orderNumber: order.orderNumber,
     orderDate: order.orderDate,
     status: order.status,
+    clientCode: order.clientCode,
     clientName: order.clientName,
     clientAddress: order.clientAddress,
     nif: order.nif,
@@ -116,11 +160,11 @@ export function orderToPrintInput(order: VentesOrder): SalOrderPrintInput {
   };
 }
 
-/** Formulaire2 tient 25 lignes ; Formulaire1 en tient 31 avant « A reporter : ». */
-const FIRST_PAGE_SLOTS = 25;
-const FIRST_PAGE_WITH_TOTALS = 18;
-const NEXT_PAGE_SLOTS = 30;
-const NEXT_PAGE_WITH_TOTALS = 22;
+/** Le bon imprimé remplit la page de lignes vides avant les totaux. */
+const FIRST_PAGE_SLOTS = 22;
+const FIRST_PAGE_WITH_TOTALS = 16;
+const NEXT_PAGE_SLOTS = 28;
+const NEXT_PAGE_WITH_TOTALS = 20;
 
 export type SalOrderPrintPage = {
   lines: SalOrderPrintLine[];
@@ -160,20 +204,29 @@ export function paginateOrderLines(lines: SalOrderPrintLine[]): SalOrderPrintPag
 }
 
 function taxPct(rate: number): string {
-  return `${Math.round((rate || 0) * 100)}%`;
+  const pct = Math.round((rate || 0) * 100);
+  return pct > 0 ? `${pct}%` : "";
+}
+
+function moneyCell(value: number): string {
+  return formatOrderMoney(value);
+}
+
+function blankMoney(value: number): string {
+  return value ? formatOrderMoney(value) : "";
 }
 
 function lineRow(line: SalOrderPrintLine, pose: boolean, rate: number): string {
-  const poseCell = pose ? `<td class="r">${formatDa(line.posePriceHt)}</td>` : "";
-  return `<tr>
+  const poseCell = pose ? `<td class="r">${moneyCell(line.posePriceHt)}</td>` : "";
+  return `<tr class="data">
         <td class="c">${esc(line.lineNo)}</td>
         <td class="c">${cell(line.itemCode)}</td>
         <td>${cell(line.designation)}</td>
         <td class="c">${cell(line.unit)}</td>
-        <td class="r">${esc(line.qty)}</td>
-        <td class="r">${formatDa(line.unitPriceHt)}</td>
+        <td class="c">${esc(line.qty)}</td>
+        <td class="r">${moneyCell(line.unitPriceHt)}</td>
         ${poseCell}
-        <td class="r">${formatDa(line.lineHt)}</td>
+        <td class="r">${moneyCell(line.lineHt)}</td>
         <td class="c">${esc(taxPct(rate))}</td>
       </tr>`;
 }
@@ -183,34 +236,48 @@ function blankRow(pose: boolean): string {
   return `<tr class="blank"><td></td><td></td><td></td><td></td><td></td><td></td>${poseCell}<td></td><td></td></tr>`;
 }
 
-function metaRow(leftLabel: string, leftValue: string, rightLabel: string, rightValue: string): string {
-  return `<tr>
-      <td class="lbl">${esc(leftLabel)}</td>
-      <td class="val">${leftValue}</td>
-      <td class="lbl">${esc(rightLabel)}</td>
-      <td class="val">${rightValue}</td>
-    </tr>`;
+function metaLine(label: string, value: string): string {
+  return `<div class="meta-line"><span class="meta-lbl">${esc(label)}</span><span class="meta-val">${value}</span></div>`;
+}
+
+export function orderTotalRows(input: SalOrderPrintInput): Array<{ label: string; value: string; net?: boolean }> {
+  const rows: Array<{ label: string; value: string; net?: boolean }> = [
+    { label: "Total HT", value: formatOrderMoney(input.totalHt) },
+  ];
+  if (input.discountAmount > 0) {
+    rows.push({ label: "Remise", value: formatOrderMoney(input.discountAmount) });
+    rows.push({ label: "Total HT - (Remise)", value: formatOrderMoney(input.totalHtNet) });
+  }
+  rows.push(
+    { label: "Total TVA", value: formatOrderMoney(input.totalTva) },
+    { label: "Total TTC", value: formatOrderMoney(input.totalTtc) },
+    { label: "R de garantie", value: blankMoney(input.retentionAmount) },
+    { label: "Timbre", value: blankMoney(input.stampAmount) },
+    { label: "Net à Payé", value: formatOrderMoney(input.netPayable), net: true },
+  );
+  return rows;
 }
 
 export function buildSalOrderPrintHtml(input: SalOrderPrintInput): string {
   const pose = input.hasPose;
   const headerCols = pose
-    ? `<th>N°</th><th>Item</th><th>Désignation</th><th>U</th><th>Qte</th><th>P.U HT</th><th>P. Pose</th><th>Montant</th><th>% TVA</th>`
-    : `<th>N°</th><th>Item</th><th>Désignation</th><th>U</th><th>Qte</th><th>P.U HT</th><th>Montant</th><th>% TVA</th>`;
+    ? `<th>N°</th><th>Réf</th><th>Désignation</th><th>U</th><th>Qte</th><th>P.U HT</th><th>P. Pose</th><th>Montant</th><th>% TVA</th>`
+    : `<th>N°</th><th>Réf</th><th>Désignation</th><th>U</th><th>Qte</th><th>P.U HT</th><th>Montant</th><th>% TVA</th>`;
   const colCount = pose ? 9 : 8;
   const pages = paginateOrderLines(input.lines);
   const pageCount = pages.length;
-  const words = frenchAmountWords(input.netPayable);
-  const retentionPct = `${Math.round((input.retentionRate || 0) * 1000) / 10} %`;
   const statusNote =
     input.status === "BROUILLON"
       ? `<div class="draft">BROUILLON — document non émis</div>`
       : input.status === "ANNULE"
         ? `<div class="draft">BON DE COMMANDE ANNULÉ</div>`
         : "";
-
-  const addressBlock = `<div class="client-name">${cell(input.clientName) || "&nbsp;"}</div>
-        <div class="client-address">${cell(input.clientAddress) || "&nbsp;"}</div>`;
+  const totalsHtml = orderTotalRows(input)
+    .map(
+      (row) =>
+        `<tr class="${row.net ? "net" : ""}"><td class="lbl">${esc(row.label)}</td><td class="r">${esc(row.value)}</td></tr>`,
+    )
+    .join("");
 
   return `<!doctype html>
 <html lang="fr">
@@ -218,34 +285,40 @@ export function buildSalOrderPrintHtml(input: SalOrderPrintInput): string {
   <meta charset="utf-8" />
   <title>Bon de commande ${esc(input.orderNumber)}</title>
   <style>
-    @page { size: A4; margin: 10mm; }
+    @page { size: A4; margin: 12mm 10mm 10mm; }
     * { box-sizing: border-box; }
     body { font-family: Calibri, "Segoe UI", Arial, sans-serif; color: #000; margin: 0; font-size: 12px; }
     .sheet { max-width: 190mm; margin: 0 auto 16px; page-break-after: always; }
     .sheet:last-child { page-break-after: auto; margin-bottom: 0; }
-    h1 { margin: 0 0 8px; text-align: center; font-size: 18px; letter-spacing: .08em; font-weight: 700; }
-    .draft { margin: 0 0 6px; text-align: center; font-weight: 700; }
-    .cont { margin: 0 0 6px; font-size: 12px; }
-    table.meta { width: 100%; border-collapse: collapse; margin: 0 0 8px; }
-    table.meta td { border: 1px solid #000; padding: 3px 6px; vertical-align: top; height: 22px; }
-    table.meta .lbl { width: 22%; font-weight: 700; white-space: nowrap; background: #f3f3f3; }
-    table.meta .val { width: 28%; }
-    table.meta .addr { height: 46px; }
-    .client-name { font-weight: 700; }
-    .client-address { margin-top: 2px; white-space: pre-wrap; }
-    table.lines { width: 100%; border-collapse: collapse; }
-    table.lines th, table.lines td { border: 1px solid #000; padding: 3px 4px; }
-    table.lines th { background: #d9d9d9; font-weight: 700; text-align: center; }
-    table.lines td { height: 20px; }
+    .draft { margin: 0 0 8px; text-align: center; font-weight: 700; }
+    .cont { margin: 0 0 8px; font-size: 12px; }
+    .head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin: 4px 0 10px; }
+    .meta { flex: 1; min-width: 0; padding-top: 8px; }
+    .meta-line { display: flex; gap: 8px; line-height: 1.35; }
+    .meta-lbl { width: 112px; flex: none; }
+    .meta-val { font-weight: 700; white-space: nowrap; }
+    .client { width: 228px; flex: none; border: 1.5px solid #3d4ea8; border-radius: 12px; padding: 10px 10px 8px; position: relative; margin-top: 2px; }
+    .client .doit { position: absolute; top: -8px; left: 12px; background: #fff; padding: 0 4px; font-size: 11px; }
+    .client-name { text-align: center; font-weight: 700; font-size: 14px; margin-top: 4px; }
+    .client-address { text-align: center; font-weight: 700; margin: 2px 0 8px; white-space: pre-wrap; }
+    .client-row { display: flex; gap: 8px; line-height: 1.4; }
+    .client-row span:first-child { width: 78px; flex: none; }
+    .client-row span:last-child { font-weight: 700; margin-left: auto; text-align: right; }
+    table.lines { width: 100%; border-collapse: collapse; border: 1px solid #000; }
+    table.lines th, table.lines td { border-left: 1px solid #000; border-right: 1px solid #000; padding: 2px 4px; }
+    table.lines th { background: #dbe4f1; font-weight: 700; text-align: center; border-top: 1px solid #000; border-bottom: 1px solid #000; }
+    table.lines td { height: 18px; font-weight: 700; }
+    table.lines tr.blank td { height: 18px; font-weight: 400; }
     table.lines .c { text-align: center; }
     table.lines .r { text-align: right; }
-    table.lines tr.report td { font-weight: 700; }
-    table.tot { width: 52%; margin-left: auto; border-collapse: collapse; margin-top: 0; }
-    table.tot td { border: 1px solid #000; padding: 3px 6px; }
-    table.tot td.lbl { font-weight: 700; width: 62%; }
-    table.tot td.r { text-align: right; width: 38%; }
-    table.tot tr.net td { font-weight: 700; }
-    .words { margin-top: 10px; }
+    table.lines tr.report td { font-weight: 700; border-top: 1px solid #000; }
+    table.tot { width: 292px; margin: 0 0 0 auto; border-collapse: collapse; clear: both; }
+    table.tot td { border: 1px solid #000; padding: 2px 6px; height: 18px; }
+    table.tot td.lbl { width: 48%; background: #ffecdd; }
+    table.tot td.r { text-align: right; font-weight: 700; }
+    table.tot tr.net td { background: #bfbfbf; font-weight: 700; }
+    .words { margin-top: 12px; text-align: center; font-weight: 700; }
+    .words strong { font-weight: 700; }
     .page-no { text-align: right; margin-top: 4px; font-size: 11px; }
   </style>
 </head>
@@ -257,46 +330,38 @@ export function buildSalOrderPrintHtml(input: SalOrderPrintInput): string {
       const reportLabel = page.last ? "Reporter :" : "A reporter :";
       const reportRow =
         page.reportHt > 0 || !page.last
-          ? `<tr class="report"><td colspan="${colCount - 2}">${reportLabel}</td><td class="r">${formatDa(page.reportHt)}</td><td></td></tr>`
+          ? `<tr class="report"><td colspan="${colCount - 2}">${reportLabel}</td><td class="r">${formatOrderMoney(page.reportHt)}</td><td></td></tr>`
           : "";
       const pageNo = pageCount > 1 ? `<div class="page-no">${pageIndex + 1}/${pageCount}</div>` : "";
       const header =
         pageIndex === 0
-          ? `<h1>BON DE COMMANDE</h1>
-    ${statusNote}
-    <table class="meta">
-      <tr>
-        <td class="lbl">Bon de CMD N°:</td>
-        <td class="val">${cell(input.orderNumber)}</td>
-        <td class="lbl">Doit:</td>
-        <td class="val addr" rowspan="2">${addressBlock}</td>
-      </tr>
-      <tr>
-        <td class="lbl">Sétif le:</td>
-        <td class="val">${esc(formatDateFr(input.orderDate) || "")}</td>
-      </tr>
-      ${metaRow("Paiement:", cell(input.paymentTerms), "ID Fiscal:", cell(input.nif))}
-      ${metaRow("Fournisseur N°:", "", "Article:", cell(input.article))}
-      ${metaRow("Délai de Livraison:", cell(input.deliveryDelay), "RC N°:", cell(input.rc))}
-      ${metaRow("Ref:", cell(input.contractRef), "Contact Tel:", cell(input.phone))}
-      ${metaRow("Etablie par:", cell(input.establishedBy), "", "")}
-      ${metaRow("Acheteur:", cell(input.buyerName), "", "")}
-    </table>`
-          : `<h1>BON DE COMMANDE</h1>
-    ${statusNote}
+          ? `${statusNote}
+    <div class="head">
+      <div class="meta">
+        ${metaLine("Bon de CMD N°:", cell(input.orderNumber))}
+        ${metaLine("Sétif le:", esc(formatOrderDate(input.orderDate)))}
+        ${metaLine("Paiement:", cell(input.paymentTerms))}
+        ${metaLine("Fournisseur N°:", cell(input.clientCode))}
+        ${metaLine("Délai de Livraison:", cell(input.deliveryDelay))}
+        ${metaLine("Réf:", cell(input.contractRef))}
+        ${metaLine("Etablie par:", cell(input.establishedBy))}
+        ${metaLine("Acheteur:", cell(input.buyerName))}
+      </div>
+      <div class="client">
+        <div class="doit">Doit:</div>
+        <div class="client-name">${cell(input.clientName) || "&nbsp;"}</div>
+        <div class="client-address">${cell(input.clientAddress) || "&nbsp;"}</div>
+        <div class="client-row"><span>ID Fiscal:</span><span>${cell(input.nif)}</span></div>
+        <div class="client-row"><span>Article:</span><span>${cell(input.article)}</span></div>
+        <div class="client-row"><span>RC N°:</span><span>${cell(input.rc)}</span></div>
+        <div class="client-row"><span>Contact Tel:</span><span>${cell(input.phone)}</span></div>
+      </div>
+    </div>`
+          : `${statusNote}
     <div class="cont">Bon de CMD N°: <strong>${cell(input.orderNumber)}</strong> — suite · Doit: <strong>${cell(input.clientName)}</strong></div>`;
       const totals = page.last
-        ? `<table class="tot">
-        <tr><td class="lbl">Total HT</td><td class="r">${formatDa(input.totalHt)}</td></tr>
-        <tr><td class="lbl">Remise</td><td class="r">${formatDa(input.discountAmount)}</td></tr>
-        <tr><td class="lbl">Total HT - (Remise)</td><td class="r">${formatDa(input.totalHtNet)}</td></tr>
-        <tr><td class="lbl">Total TVA</td><td class="r">${formatDa(input.totalTva)}</td></tr>
-        <tr><td class="lbl">Total TTC</td><td class="r">${formatDa(input.totalTtc)}</td></tr>
-        <tr><td class="lbl">R de garantie${input.retentionRate > 0 ? ` (${esc(retentionPct)})` : ""}</td><td class="r">${formatDa(input.retentionAmount)}</td></tr>
-        <tr><td class="lbl">Timbre</td><td class="r">${formatDa(input.stampAmount)}</td></tr>
-        <tr class="net"><td class="lbl">Net à Payer</td><td class="r">${formatDa(input.netPayable)}</td></tr>
-      </table>
-      <div class="words">Arrêtée Le présent bon de commande à la somme de: ${esc(words)}</div>
+        ? `<table class="tot">${totalsHtml}</table>
+      <div class="words">Arrêté Le présent bon de commande à la somme de: <strong>${esc(orderAmountWords(input.netPayable))}</strong></div>
       ${input.note.trim() ? `<div class="words">Observation : ${esc(input.note)}</div>` : ""}`
         : "";
       return `<section class="sheet">

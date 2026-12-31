@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getWorkspaceProfile } from "@/lib/auth/get-workspace";
 import { createClient } from "@/lib/supabase/server";
-import { frenchAmountWords } from "@/lib/hr/doc-format";
+import { orderAmountWords } from "@/lib/ventes/order-print";
 import { computeOrderLineHt, computeOrderTotals } from "@/lib/ventes/order-compute";
 import type { SalOrderLineRow, SalOrderRow } from "@/lib/ventes/order-types";
 import { salOrderSaveSchema } from "@/lib/validations/ventes-orders";
@@ -53,6 +53,7 @@ export type SalOrderDeletedItem = {
 export type SalOrderDetail = {
   order: SalOrderRow;
   lines: SalOrderLineRow[];
+  client_code: string;
 };
 
 function fail(error: { message: string; code?: string } | string): ActionResult<never> {
@@ -176,7 +177,7 @@ export async function getSalOrdersDashboard(): Promise<ActionResult<SalOrdersDas
       .limit(500),
     supabase
       .from("ref_clients")
-      .select("id, nom_fr, adresse, nif, article_imposition, rc, telephone")
+      .select("id, nom_fr, adresse, nif, article_imposition, rc, telephone, code_client")
       .order("nom_fr")
       .limit(1000),
     supabase
@@ -228,6 +229,7 @@ export async function getSalOrdersDashboard(): Promise<ActionResult<SalOrdersDas
     article_imposition: (c.article_imposition as string | null) ?? null,
     rc: (c.rc as string | null) ?? null,
     telephone: (c.telephone as string | null) ?? null,
+    code_client: (c.code_client as string | null) ?? null,
   }));
 
   const etabliePar: VentesListOption[] = (listsRes.data ?? []).map((r) => ({
@@ -350,6 +352,7 @@ export async function listSalOrdersForExcel(): Promise<ActionResult<SalOrderDeta
     data: orders.map((order) => ({
       order,
       lines: linesByOrder.get(order.id) ?? [],
+      client_code: "",
     })),
   };
 }
@@ -385,10 +388,18 @@ export async function getSalOrderDetail(orderId: string): Promise<ActionResult<S
   if (!orderData) return fail("Bon de commande introuvable (ou en corbeille).");
   if (linesRes.error) return fail(linesRes.error);
 
+  const clientId = String((orderData as Record<string, unknown>).client_id ?? "");
+  let clientCode = "";
+  if (clientId) {
+    const clientRes = await supabase.from("ref_clients").select("code_client").eq("id", clientId).maybeSingle();
+    clientCode = String(clientRes.data?.code_client ?? "").trim();
+  }
+
   return {
     ok: true,
     data: {
       order: mapOrder(orderData as Record<string, unknown>),
+      client_code: clientCode,
       lines: (linesRes.data ?? []).map((l) => ({
         id: String(l.id),
         order_id: String(l.order_id),
@@ -438,7 +449,7 @@ export async function saveSalOrder(
   let orderNumber = (p.order_number || "").trim();
   if (!orderNumber) orderNumber = await suggestOrderNumber(supabase, fiscalYear);
 
-  const amountInWords = frenchAmountWords(totals.net_payable);
+  const amountInWords = orderAmountWords(totals.net_payable);
 
   const header = {
     order_number: orderNumber,
