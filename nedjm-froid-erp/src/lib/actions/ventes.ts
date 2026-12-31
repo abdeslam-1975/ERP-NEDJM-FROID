@@ -28,6 +28,7 @@ export type VentesClientOption = {
   article_imposition: string | null;
   rc: string | null;
   telephone: string | null;
+  code_client?: string | null;
 };
 
 export type VentesContractOption = {

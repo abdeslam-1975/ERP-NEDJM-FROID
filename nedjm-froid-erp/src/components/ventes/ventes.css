@@ -838,26 +838,35 @@
 .ventes-app .modal.invoice-modal { width: min(1100px, 100%); max-height: 92vh; display: flex; flex-direction: column; }
 .ventes-app .modal.invoice-modal .modal-body { overflow: auto; }
 .ventes-app .bc-form { color: #111; }
-.ventes-app .bc-form h2 { margin: 0 0 8px; text-align: center; font-size: 18px; letter-spacing: .08em; }
-.ventes-app .bc-meta, .ventes-app .bc-lines, .ventes-app .bc-tot { width: 100%; border-collapse: collapse; }
-.ventes-app .bc-meta th, .ventes-app .bc-meta td,
-.ventes-app .bc-lines th, .ventes-app .bc-lines td,
-.ventes-app .bc-tot th, .ventes-app .bc-tot td { border: 1px solid #222; padding: 4px 6px; vertical-align: top; }
-.ventes-app .bc-meta th { width: 18%; background: #f3f3f3; text-align: left; font-size: 12px; white-space: nowrap; }
-.ventes-app .bc-meta td { width: 32%; }
-.ventes-app .bc-doit { background: #fff; }
-.ventes-app .bc-doit select, .ventes-app .bc-doit input, .ventes-app .bc-doit textarea { margin-bottom: 4px; }
-.ventes-app .bc-lines { margin-top: 8px; font-size: 12px; }
-.ventes-app .bc-lines th { background: #d9d9d9; text-align: center; }
+.ventes-app .bc-head { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; }
+.ventes-app .bc-meta { flex: 1; display: flex; flex-direction: column; gap: 4px; padding-top: 8px; }
+.ventes-app .bc-meta label, .ventes-app .bc-client label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.ventes-app .bc-meta label > span:first-child { width: 130px; flex: none; }
+.ventes-app .bc-meta input, .ventes-app .bc-meta select { font-weight: 700; flex: 1; min-width: 0; }
+.ventes-app .bc-ref { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.ventes-app .bc-client { width: 320px; flex: none; border: 1.5px solid #3d4ea8; border-radius: 12px; padding: 12px 10px 8px; position: relative; display: flex; flex-direction: column; gap: 4px; }
+.ventes-app .bc-doit-label { position: absolute; top: -9px; left: 12px; background: #fff; padding: 0 4px; font-size: 12px; }
+.ventes-app .bc-client-name, .ventes-app .bc-client textarea { text-align: center; font-weight: 700; }
+.ventes-app .bc-client label > span { width: 84px; flex: none; }
+.ventes-app .bc-client label input { font-weight: 700; flex: 1; min-width: 0; }
+.ventes-app .bc-opts { display: flex; gap: 16px; margin-top: 10px; font-size: 12px; }
+.ventes-app .bc-opts label { display: flex; align-items: center; gap: 6px; }
+.ventes-app .bc-opts select { width: auto; }
+.ventes-app .bc-lines, .ventes-app .bc-tot { width: 100%; border-collapse: collapse; }
+.ventes-app .bc-lines th, .ventes-app .bc-lines td { border-left: 1px solid #222; border-right: 1px solid #222; padding: 4px 6px; }
+.ventes-app .bc-lines { margin-top: 8px; font-size: 12px; border: 1px solid #222; }
+.ventes-app .bc-lines th { background: #dbe4f1; text-align: center; border-top: 1px solid #222; border-bottom: 1px solid #222; }
 .ventes-app .bc-lines .c { text-align: center; }
 .ventes-app .bc-lines .r, .ventes-app .bc-tot td { text-align: right; }
-.ventes-app .bc-lines input { border: 0; padding: 2px; background: transparent; }
+.ventes-app .bc-lines input { border: 0; padding: 2px; background: transparent; font-weight: 700; }
 .ventes-app .bc-lines-bar { display: flex; justify-content: flex-end; margin-top: 8px; }
-.ventes-app .bc-tot { width: 46%; margin: 8px 0 0 auto; }
-.ventes-app .bc-tot th { text-align: left; background: #f7f7f7; }
-.ventes-app .bc-tot tr.net th, .ventes-app .bc-tot tr.net td { font-weight: 800; }
+.ventes-app .bc-tot { width: 320px; margin: 0 0 0 auto; }
+.ventes-app .bc-tot th, .ventes-app .bc-tot td { border: 1px solid #222; padding: 3px 6px; }
+.ventes-app .bc-tot th { text-align: left; background: #ffecdd; font-weight: 400; }
+.ventes-app .bc-tot td { font-weight: 700; }
+.ventes-app .bc-tot tr.net th, .ventes-app .bc-tot tr.net td { background: #bfbfbf; font-weight: 800; }
 .ventes-app .bc-rate { width: 64px !important; display: inline-block; margin: 0 4px; }
-.ventes-app .bc-words { margin: 10px 0 6px; font-size: 13px; }
+.ventes-app .bc-words { margin: 10px 0 6px; font-size: 13px; text-align: center; }
 .ventes-app .bc-note { display: block; font-size: 12px; font-weight: 700; }
 .ventes-app .bc-note input { margin-top: 4px; }
 .ventes-app .modal select,

@@ -1,5 +1,11 @@
 import PDFDocument from "pdfkit";
-import { frenchAmountWords } from "@/lib/hr/doc-format";
+import {
+  formatOrderDate,
+  formatOrderMoney,
+  orderAmountWords,
+  orderTotalRows,
+  type SalOrderPrintInput,
+} from "@/lib/ventes/order-print";
 
 export type SalesOrderPdfInput = {
   order_number: string;
@@ -13,6 +19,7 @@ export type SalesOrderPdfInput = {
   status: string;
   has_pose: boolean;
   client: {
+    code?: string | null;
     legal_name: string;
     address: string | null;
     nif: string | null;
@@ -42,18 +49,50 @@ export type SalesOrderPdfInput = {
   amount_in_words: string | null;
 };
 
-const money = (value: number) =>
-  new Intl.NumberFormat("fr-DZ", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
-
-function frDate(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+function toPrintInput(input: SalesOrderPdfInput): SalOrderPrintInput {
+  return {
+    orderNumber: input.order_number,
+    orderDate: input.order_date,
+    status: input.status,
+    clientCode: input.client.code || "",
+    clientName: input.client.legal_name,
+    clientAddress: input.client.address || "",
+    nif: input.client.nif || "",
+    article: input.client.article || "",
+    rc: input.client.rc || "",
+    phone: input.client.phone || "",
+    contractRef: input.contract_ref || "",
+    paymentTerms: input.payment_terms || "",
+    deliveryDelay: input.delivery_delay || "",
+    buyerName: input.buyer_name || "",
+    establishedBy: input.established_by || "",
+    hasPose: input.has_pose,
+    taxRate: input.tax_rate,
+    discountAmount: input.discount_amount,
+    retentionRate: 0,
+    stampAmount: input.stamp_amount,
+    totalHt: input.total_ht,
+    totalHtNet: input.total_ht_net,
+    totalTva: input.total_tva,
+    totalTtc: input.total_ttc,
+    retentionAmount: input.retention_amount,
+    netPayable: input.net_payable,
+    note: input.note || "",
+    lines: input.lines.map((line, i) => ({
+      lineNo: i + 1,
+      itemCode: line.item_code,
+      designation: line.designation,
+      unit: line.unit,
+      qty: line.quantity,
+      unitPriceHt: line.unit_price_ht,
+      posePriceHt: line.pose_price_ht,
+      lineHt: line.line_ht,
+    })),
+  };
 }
 
 export async function buildSalesOrderPdf(input: SalesOrderPdfInput): Promise<Buffer> {
+  const print = toPrintInput(input);
   const doc = new PDFDocument({
     size: "A4",
     margin: 28,
@@ -66,64 +105,54 @@ export async function buildSalesOrderPdf(input: SalesOrderPdfInput): Promise<Buf
     doc.on("error", reject);
   });
 
-  const left = 28;
-  const right = 567;
-  const mid = 300;
-  doc.font("Helvetica-Bold").fontSize(16).fillColor("#000000").text("BON DE COMMANDE", left, 28, {
-    width: right - left,
-    align: "center",
-  });
+  const left = 32;
+  const right = 563;
   if (input.status === "BROUILLON" || input.status === "ANNULE") {
     doc
       .font("Helvetica-Bold")
       .fontSize(9)
-      .text(input.status === "ANNULE" ? "BON DE COMMANDE ANNULÉ" : "BROUILLON — document non émis", {
+      .fillColor("#000000")
+      .text(input.status === "ANNULE" ? "BON DE COMMANDE ANNULÉ" : "BROUILLON — document non émis", left, 28, {
+        width: right - left,
         align: "center",
       });
   }
 
-  const box = (x: number, y: number, w: number, h: number) => {
-    doc.rect(x, y, w, h).strokeColor("#000000").lineWidth(0.6).stroke();
-  };
-  const label = (text: string, x: number, y: number, w: number) => {
-    doc.font("Helvetica-Bold").fontSize(8).fillColor("#000000").text(text, x + 3, y + 3, { width: w - 6 });
-  };
-  const value = (text: string, x: number, y: number, w: number) => {
-    doc.font("Helvetica").fontSize(8).fillColor("#000000").text(text || "", x + 3, y + 3, { width: w - 6 });
-  };
-
-  let y = 52;
-  const rowH = 16;
+  const top = input.status === "BROUILLON" || input.status === "ANNULE" ? 46 : 36;
+  const boxX = 372;
   const leftRows: Array<[string, string]> = [
     ["Bon de CMD N°:", input.order_number],
-    ["Sétif le:", frDate(input.order_date)],
+    ["Sétif le:", formatOrderDate(input.order_date)],
     ["Paiement:", input.payment_terms || ""],
-    ["Fournisseur N°:", ""],
+    ["Fournisseur N°:", input.client.code || ""],
     ["Délai de Livraison:", input.delivery_delay || ""],
-    ["Ref:", input.contract_ref || ""],
+    ["Réf:", input.contract_ref || ""],
     ["Etablie par:", input.established_by || ""],
     ["Acheteur:", input.buyer_name || ""],
   ];
-  leftRows.forEach(([lbl, val], i) => {
-    const yy = y + i * rowH;
-    box(left, yy, 92, rowH);
-    box(left + 92, yy, mid - left - 92, rowH);
-    label(lbl, left, yy, 92);
-    value(val, left + 92, yy, mid - left - 92);
+  const valueWidth = boxX - left - 118;
+  let rowY = top;
+  leftRows.forEach(([lbl, val]) => {
+    doc.font("Helvetica").fontSize(8).fillColor("#000000").text(lbl, left, rowY, { width: 108 });
+    doc.font("Helvetica-Bold").fontSize(8);
+    const textH = Math.max(11, doc.heightOfString(val || " ", { width: valueWidth }));
+    doc.text(val || "", left + 112, rowY, { width: valueWidth });
+    rowY += textH + 2;
   });
 
-  box(mid, y, 70, rowH * 2);
-  box(mid + 70, y, right - mid - 70, rowH * 2);
-  label("Doit:", mid, y, 70);
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(8)
-    .text(input.client.legal_name || "", mid + 73, y + 3, { width: right - mid - 76 });
-  doc
-    .font("Helvetica")
-    .fontSize(8)
-    .text(input.client.address || "", mid + 73, y + 14, { width: right - mid - 76 });
-
+  const boxY = top;
+  const boxW = right - boxX;
+  const boxH = 118;
+  doc.roundedRect(boxX, boxY, boxW, boxH, 10).lineWidth(1.2).strokeColor("#3d4ea8").stroke();
+  doc.font("Helvetica").fontSize(8).fillColor("#000000").text("Doit:", boxX + 10, boxY - 4, { width: 40 });
+  doc.font("Helvetica-Bold").fontSize(11).text(input.client.legal_name || "", boxX + 8, boxY + 12, {
+    width: boxW - 16,
+    align: "center",
+  });
+  doc.font("Helvetica-Bold").fontSize(9).text(input.client.address || "", boxX + 8, boxY + 28, {
+    width: boxW - 16,
+    align: "center",
+  });
   const rightRows: Array<[string, string]> = [
     ["ID Fiscal:", input.client.nif || ""],
     ["Article:", input.client.article || ""],
@@ -131,43 +160,29 @@ export async function buildSalesOrderPdf(input: SalesOrderPdfInput): Promise<Buf
     ["Contact Tel:", input.client.phone || ""],
   ];
   rightRows.forEach(([lbl, val], i) => {
-    const yy = y + (i + 2) * rowH;
-    box(mid, yy, 70, rowH);
-    box(mid + 70, yy, right - mid - 70, rowH);
-    label(lbl, mid, yy, 70);
-    value(val, mid + 70, yy, right - mid - 70);
+    const yy = boxY + 52 + i * 14;
+    doc.font("Helvetica").fontSize(8).text(lbl, boxX + 10, yy, { width: 70 });
+    doc.font("Helvetica-Bold").fontSize(8).text(val, boxX + 82, yy, { width: boxW - 94, align: "right" });
   });
-  box(mid, y + 6 * rowH, right - mid, rowH * 2);
 
-  y = y + leftRows.length * rowH + 8;
+  let y = Math.max(rowY, boxY + boxH) + 10;
   const pose = input.has_pose;
-  const cols = pose
-    ? [
-        { t: "N°", x: left, w: 24 },
-        { t: "Item", x: left + 24, w: 42 },
-        { t: "Désignation", x: left + 66, w: 168 },
-        { t: "U", x: left + 234, w: 28 },
-        { t: "Qte", x: left + 262, w: 36 },
-        { t: "P.U HT", x: left + 298, w: 58 },
-        { t: "P. Pose", x: left + 356, w: 52 },
-        { t: "Montant", x: left + 408, w: 78 },
-        { t: "% TVA", x: left + 486, w: 53 },
-      ]
-    : [
-        { t: "N°", x: left, w: 26 },
-        { t: "Item", x: left + 26, w: 48 },
-        { t: "Désignation", x: left + 74, w: 196 },
-        { t: "U", x: left + 270, w: 30 },
-        { t: "Qte", x: left + 300, w: 40 },
-        { t: "P.U HT", x: left + 340, w: 62 },
-        { t: "Montant", x: left + 402, w: 84 },
-        { t: "% TVA", x: left + 486, w: 53 },
-      ];
+  const widths = pose ? [24, 44, 150, 24, 30, 64, 52, 86, 57] : [26, 50, 189, 28, 34, 78, 86, 40];
+  const labels = pose
+    ? ["N°", "Réf", "Désignation", "U", "Qte", "P.U HT", "P. Pose", "Montant", "% TVA"]
+    : ["N°", "Réf", "Désignation", "U", "Qte", "P.U HT", "Montant", "% TVA"];
+  let cursor = left;
+  const cols = labels.map((t, i) => {
+    const col = { t, x: cursor, w: widths[i] };
+    cursor += widths[i];
+    return col;
+  });
 
+  const tableTop = y;
   const drawHead = (yy: number) => {
     cols.forEach((c) => {
-      doc.rect(c.x, yy, c.w, 16).fillAndStroke("#d9d9d9", "#000000");
-      doc.fillColor("#000000").font("Helvetica-Bold").fontSize(7).text(c.t, c.x + 2, yy + 4, {
+      doc.rect(c.x, yy, c.w, 16).fillAndStroke("#dbe4f1", "#000000");
+      doc.fillColor("#000000").font("Helvetica-Bold").fontSize(8).text(c.t, c.x + 2, yy + 4, {
         width: c.w - 4,
         align: "center",
       });
@@ -175,17 +190,17 @@ export async function buildSalesOrderPdf(input: SalesOrderPdfInput): Promise<Buf
   };
   drawHead(y);
   y += 16;
-  const tax = `${Math.round((input.tax_rate || 0) * 100)}%`;
+  const tax = Math.round((input.tax_rate || 0) * 100);
   const slots = Math.max(18, input.lines.length);
+  const bodyTop = y;
   for (let i = 0; i < slots; i++) {
-    if (y > 760) {
+    if (y > 700) {
       doc.addPage();
       y = 36;
       drawHead(y);
       y += 16;
     }
     const line = input.lines[i];
-    cols.forEach((c) => box(c.x, y, c.w, 14));
     if (line) {
       const vals = pose
         ? [
@@ -194,10 +209,10 @@ export async function buildSalesOrderPdf(input: SalesOrderPdfInput): Promise<Buf
             line.designation,
             line.unit || "",
             String(line.quantity),
-            money(line.unit_price_ht),
-            money(line.pose_price_ht),
-            money(line.line_ht),
-            tax,
+            formatOrderMoney(line.unit_price_ht),
+            formatOrderMoney(line.pose_price_ht),
+            formatOrderMoney(line.line_ht),
+            tax > 0 ? `${tax}%` : "",
           ]
         : [
             String(i + 1),
@@ -205,14 +220,14 @@ export async function buildSalesOrderPdf(input: SalesOrderPdfInput): Promise<Buf
             line.designation,
             line.unit || "",
             String(line.quantity),
-            money(line.unit_price_ht),
-            money(line.line_ht),
-            tax,
+            formatOrderMoney(line.unit_price_ht),
+            formatOrderMoney(line.line_ht),
+            tax > 0 ? `${tax}%` : "",
           ];
       vals.forEach((text, idx) => {
         const c = cols[idx];
-        const align = idx >= 4 && idx !== cols.length - 1 ? "right" : idx === 2 ? "left" : "center";
-        doc.font("Helvetica").fontSize(7).fillColor("#000000").text(text, c.x + 2, y + 3, {
+        const align = idx >= 5 && idx !== cols.length - 1 ? "right" : idx === 2 ? "left" : "center";
+        doc.font("Helvetica-Bold").fontSize(8).fillColor("#000000").text(text, c.x + 2, y + 3, {
           width: c.w - 4,
           align,
         });
@@ -220,39 +235,46 @@ export async function buildSalesOrderPdf(input: SalesOrderPdfInput): Promise<Buf
     }
     y += 14;
   }
+  const bodyBottom = y;
+  doc.strokeColor("#000000").lineWidth(0.7);
+  cols.forEach((c) => {
+    doc.moveTo(c.x, tableTop).lineTo(c.x, bodyBottom).stroke();
+  });
+  doc.moveTo(right, tableTop).lineTo(right, bodyBottom).stroke();
+  doc.moveTo(left, bodyBottom).lineTo(right, bodyBottom).stroke();
+  void bodyTop;
 
-  y += 4;
-  const totals: Array<[string, number, boolean]> = [
-    ["Total HT", input.total_ht, false],
-    ["Remise", input.discount_amount, false],
-    ["Total HT - (Remise)", input.total_ht_net, false],
-    ["Total TVA", input.total_tva, false],
-    ["Total TTC", input.total_ttc, false],
-    ["R de garantie", input.retention_amount, false],
-    ["Timbre", input.stamp_amount, false],
-    ["Net à Payer", input.net_payable, true],
-  ];
-  const totX = 330;
-  totals.forEach(([lbl, amount, bold]) => {
-    box(totX, y, 150, 15);
-    box(totX + 150, y, right - totX - 150, 15);
-    doc.font(bold ? "Helvetica-Bold" : "Helvetica-Bold").fontSize(8).text(lbl, totX + 4, y + 3, { width: 142 });
-    doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(8).text(money(amount), totX + 154, y + 3, {
-      width: right - totX - 160,
+  y += 2;
+  const totals = orderTotalRows(print);
+  const totW = 250;
+  const totX = right - totW;
+  totals.forEach((row) => {
+    doc.rect(totX, y, 120, 15).fillAndStroke(row.net ? "#bfbfbf" : "#ffecdd", "#000000");
+    doc.rect(totX + 120, y, totW - 120, 15).fillAndStroke(row.net ? "#bfbfbf" : "#ffffff", "#000000");
+    doc.fillColor("#000000").font(row.net ? "Helvetica-Bold" : "Helvetica").fontSize(8).text(row.label, totX + 4, y + 3, {
+      width: 112,
+    });
+    doc.font("Helvetica-Bold").fontSize(8).text(row.value, totX + 124, y + 3, {
+      width: totW - 130,
       align: "right",
     });
     y += 15;
   });
 
-  const words = input.amount_in_words?.trim() || frenchAmountWords(input.net_payable);
-  y += 8;
+  y += 10;
   doc
-    .font("Helvetica")
+    .font("Helvetica-Bold")
     .fontSize(9)
     .fillColor("#000000")
-    .text(`Arrêtée Le présent bon de commande à la somme de: ${words}`, left, y, { width: right - left });
+    .text(`Arrêté Le présent bon de commande à la somme de: ${orderAmountWords(input.net_payable)}`, left, y, {
+      width: right - left,
+      align: "center",
+    });
   if (input.note) {
-    doc.moveDown(0.4).fontSize(8).text(`Observation : ${input.note}`, left, doc.y, { width: right - left });
+    doc.moveDown(0.4).font("Helvetica").fontSize(8).text(`Observation : ${input.note}`, left, doc.y, {
+      width: right - left,
+      align: "center",
+    });
   }
 
   doc.end();

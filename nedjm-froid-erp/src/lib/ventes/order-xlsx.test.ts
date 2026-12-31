@@ -54,6 +54,7 @@ describe("sales order excel export", () => {
         cancelled_at: null,
         created_at: "2026-03-15",
       },
+      client_code: "044",
       lines: [
         {
           id: "l1",
@@ -82,6 +83,7 @@ describe("sales order excel export", () => {
     const order = emptyOrder("2026-03-15");
     order.orderNumber = "12";
     order.status = "EMIS";
+    order.clientCode = "044";
     order.clientName = "Client Démo";
     order.clientAddress = "Sétif";
     order.nif = "000111";
@@ -102,17 +104,18 @@ describe("sales order excel export", () => {
     ];
     const wb = await load(await buildSalOrderFormWorkbookFromOrder(order));
     const sheet = wb.getWorksheet("Formulaire");
-    expect(sheet?.getCell("A1").value).toBe("BON DE COMMANDE");
-    expect(sheet?.getCell("A4").value).toBe("Bon de CMD N°:");
-    expect(sheet?.getCell("C4").value).toBe("12");
-    expect(sheet?.getCell("E4").value).toBe("Doit:");
-    expect(String(sheet?.getCell("F4").value)).toContain("Client Démo");
-    expect(sheet?.getCell("A7").value).toBe("Fournisseur N°:");
-    expect(sheet?.getCell("C14").value).toBe("Pompe");
+    expect(sheet?.getCell("A2").value).toBe("Bon de CMD N°:");
+    expect(sheet?.getCell("B2").value).toBe("12");
+    expect(sheet?.getCell("E2").value).toBe("Doit:");
+    expect(String(sheet?.getCell("E3").value)).toContain("Client Démo");
+    expect(sheet?.getCell("A5").value).toBe("Fournisseur N°:");
+    expect(sheet?.getCell("B5").value).toBe("044");
+    expect(sheet?.getCell("C12").value).toBe("Pompe");
     const values = sheet?.getSheetValues().flat().map(String) ?? [];
-    expect(values.some((v) => v.includes("Net à Payer"))).toBe(true);
+    expect(values.some((v) => v.includes("Net à Payé"))).toBe(true);
     expect(values.some((v) => v.includes("% TVA"))).toBe(true);
-    expect(values.some((v) => v.includes("Arrêtée Le présent bon de commande à la somme de:"))).toBe(true);
+    expect(values.some((v) => v.includes("Arrêté Le présent bon de commande à la somme de:"))).toBe(true);
+    expect(values.some((v) => v === "Réf")).toBe(true);
     expect(values.some((v) => v.includes("Livraison chantier"))).toBe(true);
   });
 

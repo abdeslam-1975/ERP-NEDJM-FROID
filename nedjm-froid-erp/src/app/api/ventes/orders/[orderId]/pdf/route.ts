@@ -54,6 +54,13 @@ export async function GET(_req: Request, { params }: Params) {
     .order("line_no");
   if (linesError) return NextResponse.json({ error: linesError.message }, { status: 500 });
 
+  let clientCode = "";
+  const clientId = String(order.client_id ?? "");
+  if (clientId) {
+    const clientRes = await supabase.from("ref_clients").select("code_client").eq("id", clientId).maybeSingle();
+    clientCode = String(clientRes.data?.code_client ?? "").trim();
+  }
+
   const issuer = {
     legal_name: "NEDJM FROID",
     address: null as string | null,
@@ -75,6 +82,7 @@ export async function GET(_req: Request, { params }: Params) {
     status: String(order.status),
     has_pose: !!order.has_pose,
     client: {
+      code: clientCode,
       legal_name: String(order.client_name),
       address: (order.client_address as string | null) ?? null,
       nif: (order.client_nif as string | null) ?? null,
