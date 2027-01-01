@@ -254,13 +254,28 @@ export function VentesDesk({
     };
   }
 
+  async function refreshDraftNumber(issueDate: string) {
+    const { getNextSalInvoiceNumber } = await import("@/lib/actions/ventes");
+    const result = await getNextSalInvoiceNumber(issueDate);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setDraft((current) =>
+      current && !current.persisted && current.issueDate === issueDate
+        ? { ...current, number: result.data.number }
+        : current,
+    );
+  }
+
   function openNew(kind: VentesDocKind) {
     if (data && !data.canCreate) {
       setError("Création refusée (droits Ventes).");
       return;
     }
     setClientContracts([]);
-    const draftInv = emptyInvoice(kind, today || new Date().toISOString().slice(0, 10), "");
+    const issueDate = today || new Date().toISOString().slice(0, 10);
+    const draftInv = emptyInvoice(kind, issueDate, "");
     if (data?.defaults) {
       draftInv.taxRate = kind === "RG" ? 0 : data.defaults.tax_rate;
       draftInv.retentionRate = data.defaults.retention_rate;
@@ -271,6 +286,7 @@ export function VentesDesk({
     if (data?.banks[0]) draftInv.expectedBank = data.banks[0].label;
     setDraft(draftInv);
     setModal("facture");
+    void refreshDraftNumber(issueDate);
   }
 
   function openAdmin() {
@@ -543,7 +559,7 @@ export function VentesDesk({
       const result = await saveSalInvoice({
         id: draft.persisted ? draft.id : undefined,
         doc_kind: draft.docKind,
-        number: draft.number,
+        number: draft.persisted ? draft.number : "",
         issue_date: draft.issueDate,
         client_id: draft.clientId,
         contract_id: draft.contractId || null,
@@ -747,10 +763,23 @@ export function VentesDesk({
     w.print();
   }
 
-  function printInvoiceForm(inv: VentesInvoice) {
-    const clientCode = clients.find((c) => c.id === inv.clientId)?.code_client || "";
+  async function printInvoiceForm(inv: VentesInvoice) {
+    let printable = inv;
+    if (!printable.number && !printable.persisted && printable.issueDate) {
+      const { getNextSalInvoiceNumber } = await import("@/lib/actions/ventes");
+      const next = await getNextSalInvoiceNumber(printable.issueDate);
+      if (next.ok) {
+        printable = { ...printable, number: next.data.number };
+        setDraft((current) =>
+          current && !current.persisted && current.id === inv.id
+            ? { ...current, number: next.data.number }
+            : current,
+        );
+      }
+    }
+    const clientCode = clients.find((c) => c.id === printable.clientId)?.code_client || "";
     const logoUrl = `${window.location.origin}/ventes/nedjm-logo.png`;
-    const html = buildSalInvoicePrintHtml(invoiceToPrintInput(inv, clientCode), logoUrl);
+    const html = buildSalInvoicePrintHtml(invoiceToPrintInput(printable, clientCode), logoUrl);
     const w = window.open("", "_blank", "width=900,height=1100");
     if (!w) {
       setError("Autorisez les fenêtres pop-up pour imprimer la facture.");
@@ -1210,8 +1239,9 @@ export function VentesDesk({
                   <label className="form-label">Facture N°</label>
                   <input
                     value={draft.number}
-                    onChange={(e) => updateDraft("number", e.target.value)}
-                    placeholder="Auto si vide"
+                    readOnly
+                    placeholder="Automatique"
+                    title="Le numéro est attribué automatiquement"
                   />
                 </div>
                 <div>
@@ -1219,7 +1249,14 @@ export function VentesDesk({
                   <input
                     type="date"
                     value={draft.issueDate}
-                    onChange={(e) => updateDraft("issueDate", e.target.value)}
+                    onChange={(e) => {
+                      const issueDate = e.target.value;
+                      const yearChanged = issueDate.slice(0, 4) !== draft.issueDate.slice(0, 4);
+                      updateDraft("issueDate", issueDate);
+                      if (!draft.persisted && yearChanged && /^\d{4}-\d{2}-\d{2}$/.test(issueDate)) {
+                        void refreshDraftNumber(issueDate);
+                      }
+                    }}
                   />
                 </div>
                 <div>
