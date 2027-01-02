@@ -47,6 +47,39 @@ describe("ventes register helpers", () => {
     expect(kindCounts(rows).P).toBe(1);
     expect(sumKpis(rows).ht).toBe(1500);
     expect(sumKpis(rows).paid).toBe(500);
+    expect(sumKpis(rows).htPayees).toBe(500);
+    expect(sumKpis(rows).htImpayees).toBe(1000);
+    expect(sumKpis(rows).htPartielles).toBe(0);
+  });
+
+  it("splits recap HT by payment status and finds the exemption attestation", () => {
+    const rows = [
+      row({ id: "a", total_ht: 1000, paid_ttc: 900, due_ttc: 0, exo_attestation_no: "EXO-19" }),
+      row({ id: "b", total_ht: 400, paid_ttc: 100, due_ttc: 800, net_payable: 900 }),
+      row({ id: "c", total_ht: 250, paid_ttc: 0, due_ttc: 250, net_payable: 250 }),
+      row({
+        id: "d",
+        status: "ANNULEE",
+        total_ht: 90,
+        paid_ttc: 0,
+        due_ttc: 0,
+        net_payable: 90,
+      }),
+    ];
+    const totals = sumKpis(rows);
+    expect(totals.htPayees).toBe(1000);
+    expect(totals.htPartielles).toBe(400);
+    expect(totals.htImpayees).toBe(250);
+    expect(totals.ht).toBe(1650);
+    expect(
+      filterRegisterRows(rows, {
+        kind: "TOUS",
+        pay: "TOUS",
+        dateFrom: "",
+        dateTo: "",
+        search: "exo-19",
+      }).map((item) => item.id),
+    ).toEqual(["a"]);
   });
 
   it("excludes cancelled invoices from recap totals", () => {

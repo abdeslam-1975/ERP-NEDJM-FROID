@@ -673,6 +673,7 @@ export function VentesDesk({
       "Dû",
       "Régler Le",
       "Banque",
+      "Attes. d'exo TVA N°",
       "Statut",
     ];
     const body = visible.map((row) => [
@@ -691,6 +692,7 @@ export function VentesDesk({
       row.due_ttc,
       row.last_payment_date ?? "",
       row.expected_bank_label ?? "",
+      row.exo_attestation_no ?? "",
       row.status === "ANNULEE" ? "Annulée" : payLabel(payStatusOf(row)),
     ]);
     const csv = [header, ...body]
@@ -720,6 +722,7 @@ export function VentesDesk({
           <td>${formatDa(row.net_payable)}</td>
           <td>${formatDateFr(row.last_payment_date) || "—"}</td>
           <td>${row.expected_bank_label || "—"}</td>
+          <td>${row.exo_attestation_no || "—"}</td>
           <td>${row.status === "ANNULEE" ? "Annulée" : payLabel(payStatusOf(row))}</td>
         </tr>`;
       })
@@ -735,9 +738,10 @@ export function VentesDesk({
       </style></head><body>
       <h1>GESTION VENTES — Récapitulatif</h1>
       <table><thead><tr>
-        <th>N°</th><th>Date</th><th>Client</th><th>Type</th><th>HT</th><th>TVA</th><th>RG</th><th>Timbre</th><th>Net</th><th>Réglé le</th><th>Par</th><th>Statut</th>
+        <th>N°</th><th>Date</th><th>Client</th><th>Type</th><th>HT</th><th>TVA</th><th>RG</th><th>Timbre</th><th>Net</th><th>Réglé le</th><th>Par</th><th>Attes. d'exo</th><th>Statut</th>
       </tr></thead><tbody>${body}</tbody></table>
       <p>Total HT : ${formatDa(totals.ht)} · TVA : ${formatDa(totals.tva)} · R.G : ${formatDa(totals.rg)} · Net : ${formatDa(totals.net)} · Payé : ${formatDa(totals.paid)} · Reste dû : ${formatDa(totals.due)}</p>
+      <p>HT factures payées : ${formatDa(totals.htPayees)} · HT factures partielles : ${formatDa(totals.htPartielles)} · HT factures non payées : ${formatDa(totals.htImpayees)}</p>
       </body></html>`;
     const w = window.open("", "_blank", "width=1100,height=800");
     if (!w) return;
@@ -827,6 +831,21 @@ export function VentesDesk({
           <div className="kpi-label">Reste dû</div>
           <div className="kpi-value">{formatDa(kpis.due)}</div>
           <small>À recouvrer</small>
+        </div>
+      </div>
+
+      <div className="recap-ht">
+        <div>
+          <span>HT factures payées</span>
+          <strong>{formatDa(kpis.htPayees)} DA</strong>
+        </div>
+        <div>
+          <span>HT factures partielles</span>
+          <strong>{formatDa(kpis.htPartielles)} DA</strong>
+        </div>
+        <div>
+          <span>HT factures non payées</span>
+          <strong>{formatDa(kpis.htImpayees)} DA</strong>
         </div>
       </div>
 
@@ -967,6 +986,7 @@ export function VentesDesk({
                     ["NET", 110],
                     ["RÉGLER LE", 90],
                     ["PAR", 100],
+                    ["ATTES. EXO", 110],
                     ["STATUT", 80],
                     ["ACTIONS", 110],
                   ] as const
@@ -980,13 +1000,13 @@ export function VentesDesk({
             <tbody>
               {!data ? (
                 <tr>
-                  <td colSpan={15} className="empty-rows">
+                  <td colSpan={16} className="empty-rows">
                     Impossible de charger le journal ventes
                   </td>
                 </tr>
               ) : visible.length === 0 ? (
                 <tr>
-                  <td colSpan={15} className="empty-rows">
+                  <td colSpan={16} className="empty-rows">
                     <span className="empty-ico" aria-hidden>
                       📥
                     </span>
@@ -1021,6 +1041,7 @@ export function VentesDesk({
                       <td className="solde-cell">{formatDa(row.net_payable)}</td>
                       <td>{formatDateFr(row.last_payment_date) || "—"}</td>
                       <td>{row.expected_bank_label || "—"}</td>
+                      <td>{row.exo_attestation_no || "—"}</td>
                       <td>
                         <span
                           className={`badge-pay ${
