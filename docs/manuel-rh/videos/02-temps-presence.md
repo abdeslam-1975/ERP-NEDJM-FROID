@@ -42,7 +42,7 @@ Scripts des tutoriels vidéo du chapitre 2. Narration en arabe simple ; libellé
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
 | 1 | Écran d'accueil, clic sur « Ressources Humaines », puis section « Présence » | في هذا الفيديو سنتعلم كيف نفتح جدول الحضور الشهري لورشة، وكيف نقرأه. نفتح « Ressources Humaines » ثم قسم « Présence ». | 0:00–0:20 |
-| 2 | Survol de l'en-tête et du bouton « Nouveau congé » | في أعلى الصفحة نجد زر « Nouveau congé » لتسجيل عطلة. استيراد الأرشيف يتم من « Plus d'actions » ثم « Imports d'archives ». | 0:20–0:35 |
+| 2 | Survol du haut de la grille | استيراد الأرشيف يتم من « Plus d'actions » ثم « Imports d'archives ». | 0:20–0:35 |
 | 3 | Zoom sur les quatre cartes « Présents », « Absents », « En congé », « En mission » et la ligne « Dernier jour pointé » | هذه البطاقات الأربع تعطي صورة سريعة عن آخر يوم تم تسجيله: عدد الحاضرين، والغائبين، ومن هم في عطلة، ومن هم في مهمة. | 0:35–0:55 |
 | 4 | Grille du chantier déjà ouverte, choix de « Chantier Démo HMD » dans la liste « Chantier » | الشبكة مفتوحة مباشرة، ثم نختار الورشة من القائمة « Chantier ». | 0:55–1:10 |
 | 5 | Clic sur ◀ « Mois précédent » puis ▶ « Mois suivant » ; clic sur le mois, fenêtre « Choisir le mois », changement d'année, clic sur un mois | للتنقل بين الأشهر نستعمل السهمين. ويمكن الضغط على اسم الشهر لفتح نافذة « Choisir le mois » واختيار السنة ثم الشهر مباشرة. | 1:10–1:35 |
@@ -368,7 +368,7 @@ Scripts des tutoriels vidéo du chapitre 2. Narration en arabe simple ; libellé
 
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
-| 1 | Section « Temps & présence », onglet « Congés » ; encadré d'information | لتسجيل عطلة نفتح تبويب « Congés ». الإطار يذكر أن العطلة المعتمدة تنشئ سند عطلة مرقمًا وتقترح الأيام في جدول الحضور. | 0:00–0:20 |
+| 1 | Raccourci « Congé » du tableau de bord RH ; encadré d'information | لتسجيل عطلة نفتح « Congé » من لوحة الموارد البشرية. الإطار يذكر أن العطلة المعتمدة تنشئ سند عطلة مرقمًا وتقترح الأيام في جدول الحضور. | 0:00–0:20 |
 | 2 | Onglet « Demandes · الطلبات », formulaire « Nouvelle demande de congé · طلب عطلة جديد » | في تبويب الطلبات نجد استمارة الطلب الجديد. | 0:20–0:30 |
 | 3 | Choix de l'« Employé » Karim ; aide « Solde annuel : x j » | نختار العامل. يظهر رصيده السنوي. | 0:30–0:45 |
 | 4 | Ouverture de la liste « Nature » | نختار طبيعة العطلة: عطلة سنوية، أو راحة تعويضية، أو عطلة مرضية، أو عطلة بدون أجر، أو غياب مرخص مدفوع. | 0:45–1:10 |

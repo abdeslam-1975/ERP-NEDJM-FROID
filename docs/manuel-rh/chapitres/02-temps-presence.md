@@ -40,13 +40,12 @@
 
 ## 2.0 L'écran en un coup d'œil
 
-La section « Présence » de la barre RH ouvre la grille de pointage. Sous cette barre reste l'onglet « Congés ». La page des imports d'archives s'ouvre par « Plus d'actions » › « Imports d'archives ». Vous y accédez aussi par la recherche globale (« Présence / pointage · الحضور », « Congés · العطل ») et par les raccourcis « Pointage » et « Congé » du tableau de bord RH. Votre administrateur peut avoir renommé, masqué ou réordonné ces onglets : les libellés ci-dessous sont ceux d'origine.
+La section « Présence » de la barre RH ouvre la grille de pointage. On y accède aussi par la recherche globale (« Présence / pointage · الحضور ») et par le raccourci « Pointage » du tableau de bord RH. La page des congés s'ouvre par la recherche globale (« Congés · العطل ») ou par le raccourci « Congé » du tableau de bord RH. La page des imports d'archives s'ouvre par « Plus d'actions » › « Imports d'archives ». Votre administrateur peut avoir renommé, masqué ou réordonné ces onglets : les libellés ci-dessous sont ceux d'origine.
 
 ### La page de pointage (`/rh/presence`)
 
 De haut en bas :
 
-- **En-tête** : à droite, le bouton « Nouveau congé », qui ouvre la page des congés (fiche 2.21).
 - **Quatre indicateurs** : « Présents », « Absents », « En congé », « En mission ». Ils portent sur le dernier jour pointé des 30 derniers jours, rappelé sous les cartes (« Dernier jour pointé : … »). S'il n'y a rien : « Aucun pointage enregistré ces 30 derniers jours ».
 - **Barre d'outils de la grille**, de gauche à droite :
   1. le bouton « Par employé » ; la grille du chantier reste l'affichage par défaut, et un second clic sur « Par employé » y revient ;
@@ -113,7 +112,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 **Droits** — Consulter, déposer et importer, annuler, et valider sont des droits distincts. Valider des présences importées est un droit à part (« Validation des présences importées »), séparé du droit d'importer. Par défaut, seul le SUPER_ADMIN possède ces droits ; votre administrateur peut les attribuer à d'autres rôles (chapitre 6).
 
-### La page « Congés & absences » (onglet « Congés », `/rh/conges`)
+### La page « Congés & absences » (`/rh/conges`)
 
 - Un encadré rappelle : une demande approuvée génère un titre de congé numéroté et propose les jours (CA, CRP, CM, CSS, AOP) sur la feuille de présence ; le solde annuel = jours acquis (taux mensuel × mois travaillés) + ajustements − congés annuels approuvés.
 - Trois onglets : « Demandes · الطلبات », « Soldes · الأرصدة », « Ajustements / reprise de solde · التعديلات ».
@@ -794,7 +793,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.21** · durée estimée 3 min · Public : ADMIN_RH, GERANT, utilisateurs autorisés
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Congés › onglet « Demandes · الطلبات » › formulaire « Nouvelle demande de congé · طلب عطلة جديد » (`/rh/conges`). Aussi par le bouton « Nouveau congé » de la page Présence.
+**Où la trouver** — Tableau de bord RH › raccourci « Congé », ou recherche globale « Congés · العطل », puis onglet « Demandes · الطلبات » › formulaire « Nouvelle demande de congé · طلب عطلة جديد » (`/rh/conges`).
 
 **À quoi ça sert** — Enregistrer une demande de congé ou d'absence autorisée. Une fois approuvée (fiche 2.22), elle produit un titre de congé et propose les jours dans la grille de présence.
 
@@ -834,7 +833,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.22** · durée estimée 5 min (avec la fiche 2.23) · Public : SUPER_ADMIN, ADMIN_RH, GERANT
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Congés › onglet « Demandes · الطلبات » › tableau des demandes › boutons de ligne (`/rh/conges`).
+**Où la trouver** — Tableau de bord RH › raccourci « Congé » › onglet « Demandes · الطلبات » › tableau des demandes › boutons de ligne (`/rh/conges`).
 
 **À quoi ça sert** — Décider des demandes de congé. L'approbation crée le titre de congé et propose les jours dans la grille de présence.
 
@@ -872,7 +871,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.22** · durée estimée 5 min (avec la fiche 2.22) · Public : SUPER_ADMIN, ADMIN_RH, GERANT
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Congés › onglet « Demandes » › ligne d'un congé approuvé › « Titre de congé » (`/rh/conges`).
+**Où la trouver** — Tableau de bord RH › raccourci « Congé » › onglet « Demandes » › ligne d'un congé approuvé › « Titre de congé » (`/rh/conges`).
 
 **À quoi ça sert** — Ouvrir et imprimer le titre de congé remis à l'employé, sans quitter la liste des demandes.
 
@@ -901,7 +900,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.24** · durée estimée 4 min (avec la fiche 2.25) · Public : ADMIN_RH, GERANT
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Congés › onglet « Soldes · الأرصدة » (`/rh/conges`).
+**Où la trouver** — Tableau de bord RH › raccourci « Congé » › onglet « Soldes · الأرصدة » (`/rh/conges`).
 
 **À quoi ça sert** — Connaître, pour chaque employé, les jours de congé annuel acquis, pris, en attente et restants.
 
@@ -935,7 +934,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.24** · durée estimée 4 min (avec la fiche 2.24) · Public : SUPER_ADMIN, ADMIN_RH, GERANT
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Congés › onglet « Ajustements / reprise de solde · التعديلات » (`/rh/conges`).
+**Où la trouver** — Tableau de bord RH › raccourci « Congé » › onglet « Ajustements / reprise de solde · التعديلات » (`/rh/conges`).
 
 **À quoi ça sert** — Corriger un solde : reprendre le reliquat d'avant l'application, enregistrer des jours accordés ou retirés.
 

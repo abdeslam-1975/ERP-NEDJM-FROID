@@ -102,7 +102,7 @@ Toutes les pages de l'application partagent la même mise en page.
 |---|---|---|
 | « Aperçu » | نظرة عامة | « Tableau de bord », « Qualité des données » |
 | « Personnel » | العمال | « Employés », « Postes & grille », « Intérim », « Sorties » |
-| « Présence » | الحضور | « Congés ». La grille s'ouvre par la section « Présence ». Les imports d'archives s'ouvrent par « Plus d'actions » › « Imports d'archives ». |
+| « Présence » | الحضور | La grille s'ouvre par la section « Présence ». Les congés s'ouvrent par la recherche globale ou le raccourci « Congé ». Les imports d'archives s'ouvrent par « Plus d'actions » › « Imports d'archives ». |
 | « Paie » | الأجور | « Préparation du mois », « Calcul de la paie », « Simulateur » (icône ↗), « Exceptions », « Avances », « Virements », « Déclarations », « Opérations externes », « Coûts » |
 | « Documents » | الوثائق | « Registre », « Attestations » |
 | « Juridique » | القانوني | « Cotisations & impôts », « Propositions légales », « Documents juridiques », « Extraction IA », « Veille juridique » |
