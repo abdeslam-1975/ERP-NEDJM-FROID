@@ -56,7 +56,6 @@ type OperationRow = {
   gerant_validated_name?: string | null;
   admin_validated_name?: string | null;
   purchase_request_id?: string | null;
-  created_at?: string | null;
   method: string | null;
   reference: string | null;
   lines: {
@@ -230,7 +229,6 @@ function toJournal(op: OperationRow): { lines: JournalLine[]; money: MoneyRow } 
       gerantValidatedName: op.gerant_validated_name ?? null,
       adminValidatedName: op.admin_validated_name ?? null,
       purchaseRequestId: isFirst ? op.purchase_request_id ?? null : null,
-      createdAt: isFirst ? op.created_at ?? null : null,
     };
   });
   const first = journal[0];
@@ -457,7 +455,7 @@ export async function getCaisseDashboard(filter?: {
   const monthBounds = month !== "TOUS" ? monthBoundsFromSheet(month) : null;
 
   const opsSelectValidated =
-    "id, op_number, kind, op_date, created_at, purchase_request_id, affectation, matricule, buyer_name, bon_label, has_photo, bon_match_status, gerant_validated_at, admin_validated_at, gerant_validated_by, admin_validated_by, method, reference, lines:caisse_lines(line_no, designation, item_val, unit, qty, unit_price)";
+    "id, op_number, kind, op_date, purchase_request_id, affectation, matricule, buyer_name, bon_label, has_photo, bon_match_status, gerant_validated_at, admin_validated_at, gerant_validated_by, admin_validated_by, method, reference, lines:caisse_lines(line_no, designation, item_val, unit, qty, unit_price)";
   const opsSelectValidatedLegacyRequest =
     "id, op_number, kind, op_date, affectation, matricule, buyer_name, bon_label, has_photo, bon_match_status, gerant_validated_at, admin_validated_at, gerant_validated_by, admin_validated_by, method, reference, lines:caisse_lines(line_no, designation, item_val, unit, qty, unit_price)";
   const opsSelectWithMatch =
@@ -783,7 +781,7 @@ async function requirePurchaseRequest(
   input: {
     buyer: string;
     total: number;
-    createdAt?: string | null;
+    opDate: string;
     operationId?: string;
     requestId?: string | null;
   },
@@ -792,7 +790,7 @@ async function requirePurchaseRequest(
   const required = purchaseRequestRequired({
     ready: rule.ready,
     kind: "ACHAT",
-    createdAt: input.createdAt ?? new Date().toISOString(),
+    opDate: input.opDate,
     activeFrom: rule.activeFrom,
     total: input.total,
     threshold: rule.threshold,
@@ -857,13 +855,13 @@ export async function saveCaissePurchase(input: PurchaseInput): Promise<ActionRe
       if (locked) return fail(locked);
       let existing = await supabase
         .from("caisse_operations")
-        .select("op_number, op_date, photo_data, bon_label, bon_match_status, created_at, purchase_request_id")
+        .select("op_number, op_date, photo_data, bon_label, bon_match_status, purchase_request_id")
         .eq("id", input.operationId)
         .maybeSingle();
       if (existing.error && /purchase_request_id/i.test(existing.error.message)) {
         existing = await supabase
           .from("caisse_operations")
-          .select("op_number, op_date, photo_data, bon_label, bon_match_status, created_at")
+          .select("op_number, op_date, photo_data, bon_label, bon_match_status")
           .eq("id", input.operationId)
           .maybeSingle();
       }
@@ -874,7 +872,7 @@ export async function saveCaissePurchase(input: PurchaseInput): Promise<ActionRe
       const requestProblem = await requirePurchaseRequest(supabase, {
         buyer,
         total: grand,
-        createdAt: existing.data.created_at ? String(existing.data.created_at) : null,
+        opDate: input.date,
         operationId: input.operationId,
         requestId: input.purchaseRequestId || existingRequestId,
       });
@@ -885,7 +883,7 @@ export async function saveCaissePurchase(input: PurchaseInput): Promise<ActionRe
         purchaseRequestRequired({
           ready: true,
           kind: "ACHAT",
-          createdAt: existing.data.created_at ? String(existing.data.created_at) : null,
+          opDate: input.date,
           activeFrom: rule.activeFrom,
           total: grand,
           threshold: rule.threshold,
@@ -955,6 +953,7 @@ export async function saveCaissePurchase(input: PurchaseInput): Promise<ActionRe
     const requestProblem = await requirePurchaseRequest(supabase, {
       buyer,
       total: grand,
+      opDate: input.date,
       requestId: input.purchaseRequestId,
     });
     if (requestProblem) return fail(requestProblem);
@@ -963,6 +962,7 @@ export async function saveCaissePurchase(input: PurchaseInput): Promise<ActionRe
       purchaseRequestRequired({
         ready: rule.ready,
         kind: "ACHAT",
+        opDate: input.date,
         activeFrom: rule.activeFrom,
         total: grand,
         threshold: rule.threshold,
