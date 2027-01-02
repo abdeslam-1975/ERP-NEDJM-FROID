@@ -16,7 +16,7 @@ Section « temps » du module RH (registre d'interface `src/lib/ui/registry.ts`)
 | Onglet RH | Route |
 |---|---|
 | Présence (bouton de section, sans onglet « Présence ») | `/rh/presence` |
-| Imports de présences | `/rh/presence/imports` |
+| Imports d'archives (menu « Plus d'actions », sans onglet visible) | `/rh/presence/imports` |
 | Congés | `/rh/conges` |
 
 Autres écrans utilisés dans ce périmètre :
@@ -66,10 +66,10 @@ fuseau Africa/Algiers.
 
 ### 1.1 Page « Temps & présence » — `/rh/presence`
 
-- **En-tête** : sans sur-titre ni titre. Les boutons « Importer pointeuse » et « Nouveau congé » restent à droite.
+- **En-tête** : sans sur-titre ni titre. Le bouton « Nouveau congé » reste à droite.
 - **Boutons d'en-tête** :
-  - « Importer pointeuse » : lien vers `/rh/presence/imports` (imports d'archives) ;
   - « Nouveau congé » (bouton principal) : lien vers `/rh/conges`.
+  - La page des imports d'archives s'ouvre par « Plus d'actions » › « Imports d'archives ».
 - **Indicateurs (KPI)**, 4 cartes : « Présents », « Absents », « En congé », « En mission ».
   - Elles portent sur le **dernier jour pointé des 31 derniers jours** (au plus 1000 présences lues).
   - Une ligne sous les cartes indique « Dernier jour pointé : {jour} », ou « Aucun pointage enregistré ces 30 derniers jours ».
@@ -102,9 +102,9 @@ fuseau Africa/Algiers.
   - Ligne de pied « Total ».
 - **Paramètres d'URL** : `?employee=<id>&site=<id>&mois=AAAA-MM`. Ce lien ouvre directement le mode « Par employé » sur cet employé et ce mois. Il est utilisé par « Voir le pointage » (ordres de mission) et par « Ouvrir le pointage » après l'enregistrement d'un OM.
 
-### 1.2 Page « Imports de présences » — `/rh/presence/imports`
+### 1.2 Page des imports d'archives — `/rh/presence/imports`
 
-- **Titre de la barre RH** : « Imports de présences ». **En-tête** : « Imports d'archives de présence ».
+- **Accès** : « Plus d'actions » › « Imports d'archives ». L'onglet « Imports de présences » n'est plus affiché. **En-tête** : « Imports d'archives de présence ».
 - **Barre d'outils** : lien « Modèle « une ligne par jour » » et bouton « **Déposer un fichier** » (si droit de création).
 - **Onglets** (paramètre `vue`) :
   - « **Lots (N)** » (`vue=lots`) ;
@@ -344,13 +344,13 @@ fuseau Africa/Algiers.
 ### 2.8 Modèle Excel du mois
 
 - **Où** : barre d'outils → « Plus d'actions » → « **Modèle Excel** ».
-- **À quoi ça sert** : télécharger le classeur du chantier et du mois affichés. L'import d'un fichier passe par « Importer pointeuse ».
+- **À quoi ça sert** : télécharger le classeur du chantier et du mois affichés. L'import d'un fichier passe par « Plus d'actions » › « Imports d'archives ».
 - **Prérequis** : un chantier choisi.
 - **Modèle** (`/api/rh/presence/modele`, fichier `pointage_AAAA_MM.xlsx`) :
   - feuille « Pointage » : ligne 1 « POINTAGE MM/AAAA » + chantier ; en-têtes Matricule, Nom, Prénom, 1…N, HS50, HS75, HS100 ; codes déjà pointés pré-remplis ;
   - feuille « Codes » : codes et libellés + ligne HS.
 - **Résultat** : le fichier `pointage_AAAA_MM.xlsx` est téléchargé.
-- **Import d'un fichier** : bouton « Importer pointeuse », qui ouvre « Imports de présences » (lots, empreinte, conflits, validation séparée) ; voir § 3.
+- **Import d'un fichier** : « Plus d'actions » › « Imports d'archives » (lots, empreinte, conflits, validation séparée) ; voir § 3.
 
 ### 2.9 Imprimer / archiver le mois ; masquer les totaux
 

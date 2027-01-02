@@ -40,15 +40,13 @@
 
 ## 2.0 L'écran en un coup d'œil
 
-La section « Présence » de la barre RH ouvre la grille de pointage. Sous cette barre restent les onglets « Congés » et « Imports de présences ». Vous y accédez aussi par la recherche globale (« Présence / pointage · الحضور », « Congés · العطل ») et par les raccourcis « Pointage » et « Congé » du tableau de bord RH. Votre administrateur peut avoir renommé, masqué ou réordonné ces onglets : les libellés ci-dessous sont ceux d'origine.
+La section « Présence » de la barre RH ouvre la grille de pointage. Sous cette barre reste l'onglet « Congés ». La page des imports d'archives s'ouvre par « Plus d'actions » › « Imports d'archives ». Vous y accédez aussi par la recherche globale (« Présence / pointage · الحضور », « Congés · العطل ») et par les raccourcis « Pointage » et « Congé » du tableau de bord RH. Votre administrateur peut avoir renommé, masqué ou réordonné ces onglets : les libellés ci-dessous sont ceux d'origine.
 
 ### La page de pointage (`/rh/presence`)
 
 De haut en bas :
 
-- **En-tête** : à droite, deux boutons :
-  - « Importer pointeuse » : ouvre la page des imports d'archives (fiches 2.9 à 2.20) ;
-  - « Nouveau congé » : ouvre la page des congés (fiche 2.21).
+- **En-tête** : à droite, le bouton « Nouveau congé », qui ouvre la page des congés (fiche 2.21).
 - **Quatre indicateurs** : « Présents », « Absents », « En congé », « En mission ». Ils portent sur le dernier jour pointé des 30 derniers jours, rappelé sous les cartes (« Dernier jour pointé : … »). S'il n'y a rien : « Aucun pointage enregistré ces 30 derniers jours ».
 - **Barre d'outils de la grille**, de gauche à droite :
   1. le bouton « Par employé » ; la grille du chantier reste l'affichage par défaut, et un second clic sur « Par employé » y revient ;
@@ -93,7 +91,7 @@ Un encadré d'avertissement s'affiche alors au-dessus de la grille. Pour modifie
 
 **Week-end** — Le vendredi et le samedi sont ombrés. Les dates « aujourd'hui » suivent l'heure d'Algérie.
 
-### La page « Imports de présences » (`/rh/presence/imports`)
+### La page des imports d'archives (`/rh/presence/imports`)
 
 - En-tête « Imports d'archives de présence », avec à droite le lien « Modèle « une ligne par jour » » et le bouton « Déposer un fichier ».
 - Quatre onglets : « Lots (N) », « À valider (N) », « Correspondances de codes (N à confirmer) », « Politique de validation ».
@@ -358,7 +356,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 **Où la trouver** — Ressources Humaines › Temps & présence › Présence › « Plus d'actions » › « Modèle Excel » (`/rh/presence`).
 
-**À quoi ça sert** — Télécharger le classeur du chantier et du mois affichés. Pour importer un fichier de présences, utilisez « Importer pointeuse » (fiches 2.9 à 2.20).
+**À quoi ça sert** — Télécharger le classeur du chantier et du mois affichés. Pour importer un fichier de présences, ouvrez « Plus d'actions » › « Imports d'archives » (fiches 2.9 à 2.20).
 
 **Avant de commencer**
 - [ ] Un chantier et un mois sont choisis dans la grille.
@@ -404,7 +402,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.9** · durée estimée 5 min (avec la fiche 2.10) · Public : SUPER_ADMIN (ou rôle autorisé à importer)
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Imports de présences › lien « Modèle « une ligne par jour » » (`/rh/presence/imports`).
+**Où la trouver** — Ressources Humaines › Présence › « Plus d'actions » › « Imports d'archives » › lien « Modèle « une ligne par jour » » (`/rh/presence/imports`).
 
 **À quoi ça sert** — Préparer un fichier d'archives au bon format quand les présences couvrent plusieurs chantiers ou plusieurs mois.
 
@@ -433,7 +431,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.9** · durée estimée 5 min (avec la fiche 2.9) · Public : SUPER_ADMIN (ou rôle autorisé à importer)
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Imports de présences › bouton « Déposer un fichier » (`/rh/presence/imports`). Le bouton « Importer pointeuse » de la page Présence mène aussi ici.
+**Où la trouver** — Ressources Humaines › Présence › « Plus d'actions » › « Imports d'archives » › bouton « Déposer un fichier » (`/rh/presence/imports`).
 
 **À quoi ça sert** — Reprendre dans l'application des présences tenues ailleurs (registre papier, ancien logiciel, fichier transmis), en conservant le fichier source et sa provenance. Le dépôt lance automatiquement l'analyse ; rien n'est encore écrit dans la grille.
 
@@ -476,7 +474,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.11** · durée estimée 5 min (avec la fiche 2.12) · Public : SUPER_ADMIN (ou rôle autorisé à consulter les imports)
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Imports de présences › onglet « Lots » › clic sur un lot (`/rh/presence/imports`).
+**Où la trouver** — Ressources Humaines › Présence › « Plus d'actions » › « Imports d'archives » › onglet « Lots » › clic sur un lot (`/rh/presence/imports`).
 
 **À quoi ça sert** — Savoir, avant tout import, quelles lignes du fichier sont acceptées, rejetées, en conflit ou déjà présentes, et pourquoi.
 
@@ -528,7 +526,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.11** · durée estimée 5 min (avec la fiche 2.11) · Public : SUPER_ADMIN (ou rôle autorisé à importer)
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Imports de présences › détail du lot › bloc « Noms à rapprocher · مطابقة الأسماء » (`/rh/presence/imports`). Le bloc apparaît quand des lignes n'ont pas pu être reliées à un employé.
+**Où la trouver** — Ressources Humaines › Présence › « Plus d'actions » › « Imports d'archives » › détail du lot › bloc « Noms à rapprocher · مطابقة الأسماء » (`/rh/presence/imports`). Le bloc apparaît quand des lignes n'ont pas pu être reliées à un employé.
 
 **À quoi ça sert** — Indiquer à quel employé correspond un nom écrit autrement dans le fichier (orthographe, prénom inversé, nom en arabe…).
 
@@ -554,7 +552,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.13** · durée estimée 5 min (avec la fiche 2.14) · Public : SUPER_ADMIN (ou rôle autorisé à importer)
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Imports de présences › détail du lot › « Codes inconnus : demander une correspondance » (`/rh/presence/imports`).
+**Où la trouver** — Ressources Humaines › Présence › « Plus d'actions » › « Imports d'archives » › détail du lot › « Codes inconnus : demander une correspondance » (`/rh/presence/imports`).
 
 **À quoi ça sert** — Un fichier d'archives utilise parfois des codes qui n'existent pas dans l'application (par exemple « R » pour repos, « M » pour malade). Vous proposez la conversion vers un code de l'application ; la conversion s'applique après la décision D11 (Correspondance des codes d'un import).
 
@@ -587,7 +585,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.13** · durée estimée 5 min (avec la fiche 2.13) · Public : détenteur du droit de décision D11
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Imports de présences › onglet « Correspondances de codes (N à confirmer) » (`/rh/presence/imports`).
+**Où la trouver** — Ressources Humaines › Présence › « Plus d'actions » › « Imports d'archives » › onglet « Correspondances de codes (N à confirmer) » (`/rh/presence/imports`).
 
 **À quoi ça sert** — Transformer une correspondance accordée « comme politique » en règle permanente pour les futurs imports, ou l'arrêter.
 
@@ -615,7 +613,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.15** · durée estimée 4 min · Public : SUPER_ADMIN
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Imports de présences › détail du lot › alerte de conflit › lien « ouvrir la décision » ; puis, si vous tranchez ligne par ligne, l'outil de résolution dans le détail du lot (`/rh/presence/imports`).
+**Où la trouver** — Ressources Humaines › Présence › « Plus d'actions » › « Imports d'archives » › détail du lot › alerte de conflit › lien « ouvrir la décision » ; puis, si vous tranchez ligne par ligne, l'outil de résolution dans le détail du lot (`/rh/presence/imports`).
 
 **À quoi ça sert** — Décider quoi faire quand le fichier contredit ce qui est déjà enregistré : autre code sur le même chantier, présence sur un autre chantier le même jour, ou congé approuvé. C'est la décision D5 (Conflit d'un import de présences), réservée au SUPER_ADMIN.
 
@@ -651,7 +649,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.16** · durée estimée 5 min (avec la fiche 2.17) · Public : SUPER_ADMIN (ou rôle autorisé à importer)
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Imports de présences › détail du lot › « Importer les présences acceptées » (`/rh/presence/imports`).
+**Où la trouver** — Ressources Humaines › Présence › « Plus d'actions » › « Imports d'archives » › détail du lot › « Importer les présences acceptées » (`/rh/presence/imports`).
 
 **À quoi ça sert** — Écrire dans la grille, comme propositions, les lignes acceptées du lot.
 
@@ -683,7 +681,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.16** · durée estimée 5 min (avec la fiche 2.16) · Public : valideur des imports (autre personne que l'auteur du dépôt)
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Imports de présences › onglet « À valider » › lot › « Valider les présences importées » (`/rh/presence/imports`). La pastille bleue « N importée(s) » de la grille mène aussi à cet onglet.
+**Où la trouver** — Ressources Humaines › Présence › « Plus d'actions » › « Imports d'archives » › onglet « À valider » › lot › « Valider les présences importées » (`/rh/presence/imports`). La pastille bleue « N importée(s) » de la grille mène aussi à cet onglet.
 
 **À quoi ça sert** — Rendre définitives, pour la paie, les présences importées des archives. Cette validation se fait ici et non par le bouton « Valider » de la grille.
 
@@ -712,7 +710,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.18** · durée estimée 4 min (avec la fiche 2.19) · Public : SUPER_ADMIN (ou rôle autorisé à annuler)
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Imports de présences › détail du lot › « Rejeter le lot » (avant import) ou « Annuler l'import » (après import ou validation) (`/rh/presence/imports`).
+**Où la trouver** — Ressources Humaines › Présence › « Plus d'actions » › « Imports d'archives » › détail du lot › « Rejeter le lot » (avant import) ou « Annuler l'import » (après import ou validation) (`/rh/presence/imports`).
 
 **À quoi ça sert** — Écarter un fichier faux ou incomplet avant import, ou retirer de la grille des présences importées par erreur.
 
@@ -746,7 +744,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.18** · durée estimée 4 min (avec la fiche 2.18) · Public : SUPER_ADMIN (ou rôle autorisé à importer)
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Imports de présences › détail du lot › « Joindre une pièce » (`/rh/presence/imports`).
+**Où la trouver** — Ressources Humaines › Présence › « Plus d'actions » › « Imports d'archives » › détail du lot › « Joindre une pièce » (`/rh/presence/imports`).
 
 **À quoi ça sert** — Conserver avec le lot la preuve de la source : photo ou scan du registre papier, courrier d'envoi, etc.
 
@@ -770,7 +768,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.20** · durée estimée 2 min · Public : SUPER_ADMIN
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Imports de présences › onglet « Politique de validation » (`/rh/presence/imports`).
+**Où la trouver** — Ressources Humaines › Présence › « Plus d'actions » › « Imports d'archives » › onglet « Politique de validation » (`/rh/presence/imports`).
 
 **À quoi ça sert** — Décider si la personne qui a déposé un lot peut aussi le valider. Par défaut, tant qu'aucune décision n'a été prise, l'auteur ne peut pas valider son propre lot (séparation des tâches).
 
