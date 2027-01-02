@@ -14,6 +14,8 @@ describe("exact payslip amounts", () => {
     expect(formatExactDailyRate(935.05, 31)).toBe("30,16");
     expect(formatExactDailyRate(40000, 30)).toBe("1 333,33");
     expect(formatExactAmount(5000 * 20 / 31)).toBe("3 225,80");
+    expect(formatExactAmount(2463.85 * 3 / 31)).toBe("238,43");
+    expect(formatExactAmount(8469.01225806454)).toBe("8 469,01");
     expect(formatExactAmount(21000)).toBe("21 000,00");
   });
 });

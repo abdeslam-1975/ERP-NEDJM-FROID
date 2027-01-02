@@ -83,8 +83,7 @@ export function formatExactAmount(n: number) {
   const sign = cleaned < 0 ? "-" : "";
   const abs = Math.abs(cleaned);
   const places = terminatingPlaces(abs);
-  const fraction = formatFraction(abs);
-  if (places != null && (places <= 6 || !fraction)) return `${sign}${formatTerminating(abs, places)}`;
+  if (places != null && places <= 6) return `${sign}${formatTerminating(abs, places)}`;
   return `${sign}${formatTruncated(abs)}`;
 }
 
@@ -104,8 +103,8 @@ export function displayedPayslipAmount(n: number) {
   const cleaned = exactAmount(n);
   const abs = Math.abs(cleaned);
   const places = terminatingPlaces(abs);
+  if (places != null && places <= 6) return cleaned;
   const fraction = formatFraction(abs);
-  if (places != null && (places <= 6 || !fraction)) return cleaned;
   const cut = fraction ? truncateQuotient(fraction.num, fraction.den, 2) : truncateAbs(abs, 2);
   return cleaned < 0 ? -cut : cut;
 }
