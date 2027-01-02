@@ -129,9 +129,9 @@ describe("CaisseDesk — démarrage des demandes d'achat", () => {
     });
   }
 
-  async function renderAt(now: string) {
+  async function renderAt(now: string, today = dashboard.today) {
     vi.setSystemTime(new Date(now));
-    await act(async () => root.render(<CaisseDesk initial={dashboard} />));
+    await act(async () => root.render(<CaisseDesk initial={{ ...dashboard, today }} />));
   }
 
   async function fillLargePurchase() {
@@ -159,7 +159,7 @@ describe("CaisseDesk — démarrage des demandes d'achat", () => {
   });
 
   it("active les demandes d'achat à partir du 1er janvier 2027", async () => {
-    await renderAt("2026-12-31T23:00:00Z");
+    await renderAt("2026-12-31T23:00:00Z", "2027-01-01");
     expect(container.textContent).toContain("demande d'achat acceptée obligatoire");
     await click("DEMANDES");
     expect(container.textContent).toContain("Envoyer la demande");
@@ -169,6 +169,18 @@ describe("CaisseDesk — démarrage des demandes d'achat", () => {
     expect(container.querySelector(".purchase-request-box")).not.toBeNull();
     await click("ENREGISTRER");
     expect(container.textContent).toContain("Ce montant exige une demande d'achat acceptée");
+  });
+
+  it("n'exige pas de demande pour un achat daté de 2026 saisi en 2027", async () => {
+    await renderAt("2027-01-02T10:00:00Z", "2027-01-02");
+    await fillLargePurchase();
+    expect(container.querySelector(".purchase-request-box")).not.toBeNull();
+
+    await fill(container.querySelector<HTMLInputElement>('.modal input[type="date"]')!, "2026-12-02");
+    expect(container.querySelector(".purchase-request-box")).toBeNull();
+    await click("ENREGISTRER");
+    expect(container.textContent).not.toContain("Ce montant exige une demande d'achat acceptée");
+    expect(container.textContent).toContain("Ajoutez au moins un bon");
   });
 });
 

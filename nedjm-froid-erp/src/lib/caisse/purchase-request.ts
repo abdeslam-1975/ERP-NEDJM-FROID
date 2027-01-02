@@ -1,3 +1,5 @@
+import { algiersToday } from "@/lib/caisse/soldes";
+
 export type PurchaseRequestStatus = "draft" | "sent" | "approved" | "rejected" | "used";
 
 /** Seul compte qui reçoit l'e-mail des demandes d'achat. */
@@ -30,14 +32,18 @@ export function purchaseRuleStartLabel(activeFrom: string): string {
 export function purchaseRequestRequired(input: {
   ready: boolean;
   kind?: string;
-  createdAt?: string | null;
+  /** Date de l'opération (aaaa-mm-jj). C'est elle qui décide, pas la date de saisie. */
+  opDate: string;
   activeFrom?: string | null;
   total: number;
   threshold: number;
 }): boolean {
   if (!input.ready) return false;
   if (input.kind && input.kind !== "ACHAT") return false;
-  if (!purchaseRuleStarted(input.activeFrom, input.createdAt || Date.now())) return false;
+  if (!purchaseRuleStarted(input.activeFrom)) return false;
+  const startDay = algiersToday(new Date(input.activeFrom!));
+  const opDay = (input.opDate || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(opDay) || opDay < startDay) return false;
   return input.total >= input.threshold;
 }
 

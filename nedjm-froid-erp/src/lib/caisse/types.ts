@@ -55,7 +55,6 @@ export type JournalLine = {
   gerantValidatedName?: string | null;
   adminValidatedName?: string | null;
   purchaseRequestId?: string | null;
-  createdAt?: string | null;
 };
 
 export type CloseStatus = {

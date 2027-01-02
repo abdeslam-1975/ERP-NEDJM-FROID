@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   purchaseRequestRequired,
   purchaseRequestStatusLabel,
@@ -11,12 +11,18 @@ import { PURCHASE_REQUEST_EMAIL } from "./purchase-request";
 describe("demande d'achat caisse", () => {
   const activeFrom = "2026-12-24T09:00:00.000Z";
 
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-02T10:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it("exige la demande à partir du seuil, achats seulement", () => {
     expect(
       purchaseRequestRequired({
         ready: true,
         kind: "ACHAT",
-        createdAt: "2026-12-24T10:00:00.000Z",
+        opDate: "2026-12-24",
         activeFrom,
         total: 5000,
         threshold: 5000,
@@ -26,7 +32,7 @@ describe("demande d'achat caisse", () => {
       purchaseRequestRequired({
         ready: true,
         kind: "ACHAT",
-        createdAt: "2026-12-24T10:00:00.000Z",
+        opDate: "2026-12-24",
         activeFrom,
         total: 4999.99,
         threshold: 5000,
@@ -36,7 +42,7 @@ describe("demande d'achat caisse", () => {
       purchaseRequestRequired({
         ready: true,
         kind: "AVANCE",
-        createdAt: "2026-12-24T10:00:00.000Z",
+        opDate: "2026-12-24",
         activeFrom,
         total: 20000,
         threshold: 5000,
@@ -44,12 +50,12 @@ describe("demande d'achat caisse", () => {
     ).toBe(false);
   });
 
-  it("laisse les opérations créées avant l'activation", () => {
+  it("laisse les opérations datées d'avant l'activation", () => {
     expect(
       purchaseRequestRequired({
         ready: true,
         kind: "ACHAT",
-        createdAt: "2026-12-20T10:00:00.000Z",
+        opDate: "2026-12-20",
         activeFrom,
         total: 18000,
         threshold: 5000,
@@ -64,9 +70,9 @@ describe("demande d'achat caisse", () => {
     expect(purchaseRuleStarted(start, "2026-12-31T23:00:00.000Z")).toBe(true);
     expect(purchaseRuleStarted(start, "2027-01-01T00:30:00+02:00")).toBe(false);
     expect(purchaseRuleStarted(null, "2027-01-02T00:00:00.000Z")).toBe(false);
-    expect(purchaseRequestRequired({ ...rule, createdAt: "2026-12-28T10:00:00.000Z" })).toBe(false);
-    expect(purchaseRequestRequired({ ...rule, createdAt: "2027-01-01T07:00:00.123456+00:00" })).toBe(true);
-    expect(purchaseRequestRequired({ ...rule, activeFrom: "2999-01-01T00:00:00Z" })).toBe(false);
+    expect(purchaseRequestRequired({ ...rule, opDate: "2026-12-31" })).toBe(false);
+    expect(purchaseRequestRequired({ ...rule, opDate: "2027-01-01" })).toBe(true);
+    expect(purchaseRequestRequired({ ...rule, opDate: "2999-01-02", activeFrom: "2999-01-01T00:00:00Z" })).toBe(false);
     expect(purchaseRuleStartLabel(start)).toBe("01/01/2027");
   });
 

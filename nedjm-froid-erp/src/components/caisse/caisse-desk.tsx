@@ -127,7 +127,6 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
   const [requestsOpen, setRequestsOpen] = useState(false);
   const [purchaseRequestId, setPurchaseRequestId] = useState("");
   const [purchaseRequests, setPurchaseRequests] = useState<PurchaseRequestRow[]>([]);
-  const [editCreatedAt, setEditCreatedAt] = useState<string | null>(null);
   const [editId, setEditId] = useState("");
   const [editOp, setEditOp] = useState<number | null>(null);
   const [opDate, setOpDate] = useState("");
@@ -368,7 +367,6 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
     setBuyer(flags.userName);
     setItems([emptyItem(data.units[0] || "U")]);
     setPurchaseRequestId("");
-    setEditCreatedAt(null);
     setOpOpen(true);
     void loadPurchaseRequests();
   }
@@ -440,7 +438,6 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
     setMatricule(line.matricule);
     setBuyer(line.buyer);
     setPurchaseRequestId(line.purchaseRequestId || "");
-    setEditCreatedAt(line.createdAt || null);
     void loadPurchaseRequests();
     const opHasPhoto = lines.some((row) => row.hasPhoto);
     const opMatch = lines.find((row) => row.bonMatchStatus)?.bonMatchStatus ?? null;
@@ -500,7 +497,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
       purchaseRequestRequired({
         ready: !!data.purchaseRuleReady,
         kind: "ACHAT",
-        createdAt: editId ? editCreatedAt : new Date().toISOString(),
+        opDate,
         activeFrom: data.purchaseRuleActiveFrom,
         total: purchaseTotal,
         threshold: data.purchaseThreshold,
@@ -1637,7 +1634,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
       {data?.purchaseRuleReady && data.purchaseRuleActiveFrom ? (
         <p className="hint">
           {purchaseRuleStarted(data.purchaseRuleActiveFrom)
-            ? `Achats à partir de ${formatDa(data.purchaseThreshold)} DA : demande d'achat acceptée obligatoire.`
+            ? `Achats datés du ${purchaseRuleStartLabel(data.purchaseRuleActiveFrom)} ou après, à partir de ${formatDa(data.purchaseThreshold)} DA : demande d'achat acceptée obligatoire.`
             : `Demandes d'achat : démarrage le ${purchaseRuleStartLabel(data.purchaseRuleActiveFrom)} pour les achats à partir de ${formatDa(data.purchaseThreshold)} DA.`}
         </p>
       ) : null}
@@ -1874,7 +1871,7 @@ export function CaisseDesk({ initial, loadError }: { initial: CaisseDashboard | 
                 const needed = purchaseRequestRequired({
                   ready: !!data.purchaseRuleReady,
                   kind: "ACHAT",
-                  createdAt: editId ? editCreatedAt : new Date().toISOString(),
+                  opDate,
                   activeFrom: data.purchaseRuleActiveFrom,
                   total,
                   threshold: data.purchaseThreshold,
