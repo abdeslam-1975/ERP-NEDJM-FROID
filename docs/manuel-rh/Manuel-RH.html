@@ -102,7 +102,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 <li class="d2"><a href="#m-2-4-remplir-une-periode-avec-la-carte-du-mois">2.4 Remplir une période avec la carte du mois</a></li>
 <li class="d2"><a href="#m-2-5-valider-le-pointage-du-mois">2.5 Valider le pointage du mois</a></li>
 <li class="d2"><a href="#m-2-6-saisir-le-poste-occupe-le-commentaire-et-les-heures-supplementaires">2.6 Saisir le poste occupé, le commentaire et les heures supplémentaires</a></li>
-<li class="d2"><a href="#m-2-7-importer-un-classeur-excel-dans-la-grille">2.7 Importer un classeur Excel dans la grille</a></li>
+<li class="d2"><a href="#m-2-7-importer-un-classeur-excel-dans-la-grille">2.7 Télécharger le modèle Excel du mois</a></li>
 <li class="d2"><a href="#m-2-8-imprimer-ou-archiver-le-mois">2.8 Imprimer ou archiver le mois</a></li>
 <li class="d2"><a href="#m-2-9-telecharger-le-modele-d-39-archives-une-ligne-par-jour">2.9 Télécharger le modèle d&#39;archives « une ligne par jour »</a></li>
 <li class="d2"><a href="#m-2-10-deposer-un-fichier-d-39-archives-de-presence">2.10 Déposer un fichier d&#39;archives de présence</a></li>
@@ -2097,7 +2097,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <td dir="auto">ADMIN_RH, GERANT, CHEF_CHANTIER</td>
 </tr>
 <tr>
-<td dir="auto">2.7 Importer un classeur Excel dans la grille</td>
+<td dir="auto">2.7 Télécharger le modèle Excel du mois</td>
 <td dir="auto">V2.7</td>
 <td dir="auto">ADMIN_RH, GERANT, CHEF_CHANTIER</td>
 </tr>
@@ -2239,7 +2239,6 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <li dir="auto">la navigation de mois : ◀ « Mois précédent », le bouton du mois affiché (ouvre « Choisir le mois »), ▶ « Mois suivant » ;</li>
 <li dir="auto">la liste « Chantier » (mode Par chantier) ou le champ « Matricule ou nom de l&#39;employé » (mode Par employé) ;</li>
 <li dir="auto">les pastilles d&#39;état (voir plus bas) ;</li>
-<li dir="auto">le bouton « Importer » (classeur Excel rapide, fiche 2.7) ;</li>
 <li dir="auto">le bouton « Légende des codes », qui ouvre une fenêtre avec les codes et leur signification ;</li>
 <li dir="auto">le menu « … » « Plus d&#39;actions » : « Modèle Excel », « Imprimer / archiver le mois », interrupteur « Totaux par code », liens « Fiche employé », « Imports d&#39;archives », « Paramètres » ;</li>
 <li dir="auto">le bouton principal « Valider ». Un point orange sur ce bouton signale des modifications non encore validées.</li>
@@ -2589,20 +2588,14 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 </ul>
 <p dir="auto" class="label"><strong>Voir aussi</strong> — 2.5 Valider le pointage du mois · 2.31 Configurer les colonnes et les droits de la feuille de présence · 3 Paie</p>
 <hr>
-<h2 id="m-2-7-importer-un-classeur-excel-dans-la-grille" dir="auto">2.7 Importer un classeur Excel dans la grille</h2>
+<h2 id="m-2-7-importer-un-classeur-excel-dans-la-grille" dir="auto">2.7 Télécharger le modèle Excel du mois</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.7</strong> · durée estimée 4 min (avec la fiche 2.8) · Public : ADMIN_RH, GERANT, CHEF_CHANTIER</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Présence :</p>
-<ul>
-<li dir="auto">modèle : « Plus d&#39;actions » › « Modèle Excel » ;</li>
-<li dir="auto">import : bouton « Importer » (infobulle « Classeur Excel : Matricule + jours 1..31 (+ HS50 / HS75 / HS100) ») (<code>/rh/presence</code>).</li>
-</ul>
-<p dir="auto" class="label"><strong>À quoi ça sert</strong> — Pré-remplir la grille du mois affiché à partir d&#39;un classeur (pointeuse, tableau du chef de chantier), au lieu de tout saisir à la main. C&#39;est un outil rapide, pour le mois en cours. Pour reprendre des archives avec traçabilité, utilisez plutôt les imports d&#39;archives (fiches 2.9 à 2.20).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Présence › « Plus d&#39;actions » › « Modèle Excel » (<code>/rh/presence</code>).</p>
+<p dir="auto" class="label"><strong>À quoi ça sert</strong> — Télécharger le classeur du chantier et du mois affichés. Pour importer un fichier de présences, utilisez « Importer pointeuse » (fiches 2.9 à 2.20).</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
 <li dir="auto"><input disabled="" type="checkbox"> Un chantier et un mois sont choisis dans la grille.</li>
-<li dir="auto"><input disabled="" type="checkbox"> La paie du mois n&#39;est ni validée ni clôturée.</li>
-<li dir="auto"><input disabled="" type="checkbox"> Vous avez le droit de modifier la grille (sinon « Importer » reste grisé).</li>
 </ul>
 <p dir="auto" class="label"><strong>Étapes</strong></p>
 <ol>
@@ -2611,30 +2604,9 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <li dir="auto">feuille « Codes » : la liste des codes et leur libellé, plus une ligne pour les heures supplémentaires.</li>
 </ul>
 </li>
-<li dir="auto">Remplissez les jours avec les codes, et les heures supplémentaires si besoin. Laissez vide un jour que vous ne voulez pas changer.</li>
-<li dir="auto">Cliquez « Importer » et choisissez le fichier (.xlsx, 2 Mo au plus).</li>
-<li dir="auto">Lisez le message : « Import : N employé(s), N jour(s), N valeur(s) d&#39;heures. Vérifiez puis validez. » et, s&#39;il y en a, « N anomalie(s) : … ».</li>
-<li dir="auto">Contrôlez les cases remplies dans la grille.</li>
-<li dir="auto">Cliquez « Valider » (fiche 2.5).</li>
 </ol>
-<p dir="auto" class="label"><strong>Résultat</strong> — Les jours du classeur apparaissent dans la grille comme saisies manuelles non validées. <strong>Rien n&#39;est enregistré avant « Valider ».</strong></p>
-<p dir="auto" class="label warn"><strong>Attention</strong></p>
-<ul>
-<li dir="auto">Une case vide dans le classeur laisse le jour inchangé dans la grille.</li>
-<li dir="auto">La colonne du matricule peut s&#39;appeler MATRICULE, MAT, MATR ou الرقم التسلسلي. Les zéros en tête du matricule sont ignorés.</li>
-<li dir="auto">Messages possibles :<ul>
-<li dir="auto">« Choisissez un fichier Excel. », « Format attendu : .xlsx », « Fichier trop volumineux (2 Mo max). », « Fichier Excel illisible. », « Classeur sans feuille. » : vérifiez le fichier ;</li>
-<li dir="auto">« Chantier ou période invalide. » : choisissez d&#39;abord le chantier et le mois ;</li>
-<li dir="auto">« Colonne « Matricule » introuvable. » ou « Aucune colonne de jour (1..31)… » : repartez du modèle ;</li>
-<li dir="auto">« Ligne N : matricule X absent de ce chantier pour ce mois. » : l&#39;employé n&#39;a pas de contrat sur ce chantier ce mois-là ;</li>
-<li dir="auto">« … en double, ligne ignorée. » : le même matricule apparaît deux fois ; seule la première ligne compte ;</li>
-<li dir="auto">« Ligne N, jour D : code « X » inconnu. » : utilisez un code de la feuille « Codes » ;</li>
-<li dir="auto">« Ligne N : HS50 « x » invalide. » : les heures doivent être comprises entre 0 et 300.</li>
-</ul>
-</li>
-<li dir="auto">30 anomalies au plus sont listées : corrigez le fichier et recommencez si la liste est longue.</li>
-</ul>
-<p dir="auto" class="label"><strong>Voir aussi</strong> — 2.5 Valider le pointage du mois · 2.10 Déposer un fichier d&#39;archives de présence</p>
+<p dir="auto" class="label"><strong>Résultat</strong> — Le classeur du mois est téléchargé.</p>
+<p dir="auto" class="label"><strong>Voir aussi</strong> — 2.8 Imprimer ou archiver le mois · 2.10 Déposer un fichier d&#39;archives de présence</p>
 <hr>
 <h2 id="m-2-8-imprimer-ou-archiver-le-mois" dir="auto">2.8 Imprimer ou archiver le mois</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.7</strong> · durée estimée 4 min (avec la fiche 2.7) · Public : tous les utilisateurs de la grille</p>

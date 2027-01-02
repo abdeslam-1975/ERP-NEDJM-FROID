@@ -10,7 +10,7 @@
 | 2.4 Remplir une période avec la carte du mois | V2.3 | ADMIN_RH, GERANT, CHEF_CHANTIER |
 | 2.5 Valider le pointage du mois | V2.5 | ADMIN_RH, GERANT, CHEF_CHANTIER |
 | 2.6 Saisir le poste occupé, le commentaire et les heures supplémentaires | V2.6 | ADMIN_RH, GERANT, CHEF_CHANTIER |
-| 2.7 Importer un classeur Excel dans la grille | V2.7 | ADMIN_RH, GERANT, CHEF_CHANTIER |
+| 2.7 Télécharger le modèle Excel du mois | V2.7 | ADMIN_RH, GERANT, CHEF_CHANTIER |
 | 2.8 Imprimer ou archiver le mois | V2.7 | Tous les utilisateurs de la grille |
 | 2.9 Télécharger le modèle d'archives « une ligne par jour » | V2.9 | SUPER_ADMIN (ou rôle autorisé à importer) |
 | 2.10 Déposer un fichier d'archives de présence | V2.9 | SUPER_ADMIN (ou rôle autorisé à importer) |
@@ -55,10 +55,9 @@ De haut en bas :
   2. la navigation de mois : ◀ « Mois précédent », le bouton du mois affiché (ouvre « Choisir le mois »), ▶ « Mois suivant » ;
   3. la liste « Chantier » (mode Par chantier) ou le champ « Matricule ou nom de l'employé » (mode Par employé) ;
   4. les pastilles d'état (voir plus bas) ;
-  5. le bouton « Importer » (classeur Excel rapide, fiche 2.7) ;
-  6. le bouton « Légende des codes », qui ouvre une fenêtre avec les codes et leur signification ;
-  7. le menu « … » « Plus d'actions » : « Modèle Excel », « Imprimer / archiver le mois », interrupteur « Totaux par code », liens « Fiche employé », « Imports d'archives », « Paramètres » ;
-  8. le bouton principal « Valider ». Un point orange sur ce bouton signale des modifications non encore validées.
+  5. le bouton « Légende des codes », qui ouvre une fenêtre avec les codes et leur signification ;
+  6. le menu « … » « Plus d'actions » : « Modèle Excel », « Imprimer / archiver le mois », interrupteur « Totaux par code », liens « Fiche employé », « Imports d'archives », « Paramètres » ;
+  7. le bouton principal « Valider ». Un point orange sur ce bouton signale des modifications non encore validées.
 - **La grille** : une ligne par employé, une colonne par jour, puis les totaux. La colonne NOM reste visible quand vous faites défiler vers la droite. Une ligne « Total » termine le tableau.
 
 **Colonnes possibles** (selon les droits de votre rôle, fiche 2.31) : N°, MAT, NOM, PRÉNOM, POSTE OCCUPE, AFFECTATION, Début contrat, COMMENTAIRE, VALIDATION, HS 50 % (h), HS 75 % (h), HS 100 % (h), les jours du mois, une colonne par code utilisé (« Totaux par code »), NJ (nombre de jours du mois) et Coef (somme des coefficients, c'est-à-dire les jours qui seront payés, fiche 2.28).
@@ -353,47 +352,25 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 ---
 
-## 2.7 Importer un classeur Excel dans la grille
+## 2.7 Télécharger le modèle Excel du mois
 
 > **Vidéo V2.7** · durée estimée 4 min (avec la fiche 2.8) · Public : ADMIN_RH, GERANT, CHEF_CHANTIER
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Présence :
-- modèle : « Plus d'actions » › « Modèle Excel » ;
-- import : bouton « Importer » (infobulle « Classeur Excel : Matricule + jours 1..31 (+ HS50 / HS75 / HS100) ») (`/rh/presence`).
+**Où la trouver** — Ressources Humaines › Temps & présence › Présence › « Plus d'actions » › « Modèle Excel » (`/rh/presence`).
 
-**À quoi ça sert** — Pré-remplir la grille du mois affiché à partir d'un classeur (pointeuse, tableau du chef de chantier), au lieu de tout saisir à la main. C'est un outil rapide, pour le mois en cours. Pour reprendre des archives avec traçabilité, utilisez plutôt les imports d'archives (fiches 2.9 à 2.20).
+**À quoi ça sert** — Télécharger le classeur du chantier et du mois affichés. Pour importer un fichier de présences, utilisez « Importer pointeuse » (fiches 2.9 à 2.20).
 
 **Avant de commencer**
 - [ ] Un chantier et un mois sont choisis dans la grille.
-- [ ] La paie du mois n'est ni validée ni clôturée.
-- [ ] Vous avez le droit de modifier la grille (sinon « Importer » reste grisé).
 
 **Étapes**
 1. Ouvrez « Plus d'actions » et cliquez « Modèle Excel ». Le fichier « pointage_AAAA_MM.xlsx » se télécharge :
    - feuille « Pointage » : ligne de titre « POINTAGE MM/AAAA » et nom du chantier ; colonnes Matricule, Nom, Prénom, 1 … 31, HS50, HS75, HS100 ; les codes déjà pointés sont pré-remplis ;
    - feuille « Codes » : la liste des codes et leur libellé, plus une ligne pour les heures supplémentaires.
-2. Remplissez les jours avec les codes, et les heures supplémentaires si besoin. Laissez vide un jour que vous ne voulez pas changer.
-3. Cliquez « Importer » et choisissez le fichier (.xlsx, 2 Mo au plus).
-4. Lisez le message : « Import : N employé(s), N jour(s), N valeur(s) d'heures. Vérifiez puis validez. » et, s'il y en a, « N anomalie(s) : … ».
-5. Contrôlez les cases remplies dans la grille.
-6. Cliquez « Valider » (fiche 2.5).
 
-**Résultat** — Les jours du classeur apparaissent dans la grille comme saisies manuelles non validées. **Rien n'est enregistré avant « Valider ».**
+**Résultat** — Le classeur du mois est téléchargé.
 
-**Attention**
-- Une case vide dans le classeur laisse le jour inchangé dans la grille.
-- La colonne du matricule peut s'appeler MATRICULE, MAT, MATR ou الرقم التسلسلي. Les zéros en tête du matricule sont ignorés.
-- Messages possibles :
-  - « Choisissez un fichier Excel. », « Format attendu : .xlsx », « Fichier trop volumineux (2 Mo max). », « Fichier Excel illisible. », « Classeur sans feuille. » : vérifiez le fichier ;
-  - « Chantier ou période invalide. » : choisissez d'abord le chantier et le mois ;
-  - « Colonne « Matricule » introuvable. » ou « Aucune colonne de jour (1..31)… » : repartez du modèle ;
-  - « Ligne N : matricule X absent de ce chantier pour ce mois. » : l'employé n'a pas de contrat sur ce chantier ce mois-là ;
-  - « … en double, ligne ignorée. » : le même matricule apparaît deux fois ; seule la première ligne compte ;
-  - « Ligne N, jour D : code « X » inconnu. » : utilisez un code de la feuille « Codes » ;
-  - « Ligne N : HS50 « x » invalide. » : les heures doivent être comprises entre 0 et 300.
-- 30 anomalies au plus sont listées : corrigez le fichier et recommencez si la liste est longue.
-
-**Voir aussi** — 2.5 Valider le pointage du mois · 2.10 Déposer un fichier d'archives de présence
+**Voir aussi** — 2.8 Imprimer ou archiver le mois · 2.10 Déposer un fichier d'archives de présence
 
 ---
 
