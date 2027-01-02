@@ -402,6 +402,102 @@ function focusMonth(focus?: AttendanceFocus) {
   return month >= 1 && month <= 12 ? { year: Number(match[1]), month } : null;
 }
 
+function LegendGroups({
+  legends,
+  proposedCode,
+  showHeading = true,
+}: {
+  legends: LegendRow[];
+  proposedCode: string;
+  showHeading?: boolean;
+}) {
+  return (
+    <>
+      {showHeading ? (
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <h3>Légende des codes</h3>
+          <span>{legends.length}</span>
+        </div>
+      ) : null}
+      <div className="attendance-legend-groups">
+        {legendColorGroups(legends).map((group) => (
+          <div key={group.key} className="attendance-legend-group">
+            <span className="attendance-legend-swatch" style={{ background: group.color }} />
+            <ul>
+              {group.items.map((legend) => (
+                <li key={legend.id} title={legend.label_fr}>
+                  <span className="attendance-legend-code" style={softTone(legend.color_bg) ?? undefined}>
+                    {legend.code}
+                  </span>
+                  <span className="attendance-legend-label">{legend.label_fr}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <div className="attendance-legend-group">
+          <span className="attendance-legend-swatch" style={{ background: "var(--border)" }} />
+          <ul>
+            <li>
+              <span className={`attendance-legend-code ${PROPOSED_CLS}`}>{proposedCode}</span>
+              <span className="attendance-legend-label">Proposé par ordre de mission</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function LegendDialog({
+  legends,
+  proposedCode,
+  onClose,
+}: {
+  legends: LegendRow[];
+  proposedCode: string;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm print:hidden"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="attendance-legend-title"
+        className="attendance-legend flex max-h-[min(40rem,90dvh)] w-full max-w-3xl flex-col overflow-hidden"
+      >
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h3 id="attendance-legend-title">Légende des codes</h3>
+          <button
+            type="button"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/70 text-foreground/60 transition hover:bg-surface-muted hover:text-foreground"
+            onClick={onClose}
+            aria-label="Fermer"
+          >
+            <Icon d={ICONS.close} />
+          </button>
+        </div>
+        <div className="min-h-0 overflow-y-auto pr-1">
+          <LegendGroups legends={legends} proposedCode={proposedCode} showHeading={false} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AttendanceManager({
   sites,
   contracts,
@@ -461,6 +557,7 @@ export function AttendanceManager({
   const [netRules, setNetRules] = useState<PointageNetRule[] | null>(null);
   const [error, setError] = useState<string | null>(loadError ?? null);
   const [info, setInfo] = useState<string | null>(null);
+  const [legendOpen, setLegendOpen] = useState(false);
   const [pending, start] = useTransition();
   const contractsKey = contracts.map((row) => `${row.employee_id}|${row.site_id}|${row.start_date}`).join("\n");
   const [rosterKey, setRosterKey] = useState(contractsKey);
@@ -1909,40 +2006,14 @@ export function AttendanceManager({
             />
           </label>
 
-          <Popover
-            title="Légende des codes"
-            buttonClass={`${GHOST_BTN} w-9 justify-center px-0`}
-            trigger={<Icon d={ICONS.swatch} />}
+          <button
+            type="button"
+            className={GHOST_BTN}
+            onClick={() => setLegendOpen(true)}
           >
-            {() => (
-              <div className="max-h-80 w-72 overflow-auto p-1.5">
-                <p className="px-1.5 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground/45">
-                  Légende
-                </p>
-                <div className="space-y-0.5">
-                  {activeLegends.map((l) => (
-                    <div key={l.id} className="flex items-center gap-2.5 rounded-lg px-1.5 py-1">
-                      <span
-                        className="inline-flex h-6 min-w-[2.25rem] items-center justify-center rounded-md px-1.5 text-[11px] font-semibold"
-                        style={softTone(l.color_bg) ?? undefined}
-                      >
-                        {l.code}
-                      </span>
-                      <span className="truncate text-sm text-foreground/75">{l.label_fr}</span>
-                    </div>
-                  ))}
-                  <div className="flex items-center gap-2.5 rounded-lg px-1.5 py-1">
-                    <span
-                      className={`inline-flex h-6 min-w-[2.25rem] items-center justify-center rounded-md px-1.5 text-[11px] font-semibold ${PROPOSED_CLS}`}
-                    >
-                      {totauxCode || "MS"}
-                    </span>
-                    <span className="text-sm text-foreground/75">Proposé par ordre de mission</span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </Popover>
+            <Icon d={ICONS.swatch} />
+            Légende des codes
+          </button>
 
           <Popover
             title="Plus d'actions"
@@ -2162,29 +2233,17 @@ export function AttendanceManager({
       </div>
 
       {activeLegends.length > 0 ? (
-        <section className="attendance-legend print:break-inside-avoid" aria-label="Légende des codes">
-          <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h3>Légende des codes</h3>
-            <span>{activeLegends.length}</span>
-          </div>
-          <div className="attendance-legend-groups">
-            {legendColorGroups(activeLegends).map((group) => (
-              <div key={group.key} className="attendance-legend-group">
-                <span className="attendance-legend-swatch" style={{ background: group.color }} />
-                <ul>
-                  {group.items.map((legend) => (
-                    <li key={legend.id} title={legend.label_ar ?? legend.label_fr}>
-                      <span className="attendance-legend-code" style={softTone(legend.color_bg) ?? undefined}>
-                        {legend.code}
-                      </span>
-                      <span className="attendance-legend-label">{legend.label_fr}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+        <section className="attendance-legend hidden print:block print:break-inside-avoid" aria-label="Légende des codes">
+          <LegendGroups legends={activeLegends} proposedCode={totauxCode || "MS"} />
         </section>
+      ) : null}
+
+      {legendOpen ? (
+        <LegendDialog
+          legends={activeLegends}
+          proposedCode={totauxCode || "MS"}
+          onClose={() => setLegendOpen(false)}
+        />
       ) : null}
 
       {info ? (

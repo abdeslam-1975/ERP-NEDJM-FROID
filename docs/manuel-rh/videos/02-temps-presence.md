@@ -49,7 +49,7 @@ Scripts des tutoriels vidéo du chapitre 2. Narration en arabe simple ; libellé
 | 6 | Survol des lignes : une ligne par employé ; en-têtes des jours, week-end ombré, jour courant mis en évidence | كل سطر يمثل عاملًا له عقد في هذه الورشة خلال الشهر. وكل عمود يمثل يومًا. يوما الجمعة والسبت مظللان، واليوم الحالي مميز. | 1:35–1:55 |
 | 7 | Survol d'une case P de Karim (texte normal) puis d'une case MS de Samir (italique gris) avec infobulles | الخانة المكتوبة بخط عادي هي قيمة معتمدة تأخذها الأجرة بعين الاعتبار. أما الخانة بخط مائل رمادي فهي قيمة مقترحة، مثل أيام أمر المهمة، ولا تُحسب في الأجرة قبل اعتمادها. نمرر الفأرة على الخانة لنعرف مصدرها. | 1:55–2:25 |
 | 8 | Zoom sur les pastilles « N proposé(s) OM », « N à valider », « N importée(s) » | هذه الشارات تلخص ما بقي للعمل: الأيام المقترحة من أوامر المهمة والعطل، والإدخالات اليدوية غير المعتمدة، والأيام المستوردة من الأرشيف. | 2:25–2:45 |
-| 9 | Clic sur la pastille « Légende des codes » ; popover avec codes et couleurs | زر « Légende des codes » يعرض قائمة الرموز المستعملة، بألوانها ومعانيها. | 2:45–3:00 |
+| 9 | Clic sur le bouton « Légende des codes » ; fenêtre avec les codes, leurs couleurs et leur signification | زر « Légende des codes » يفتح نافذة فيها الرموز المستعملة، بألوانها ومعانيها. | 2:45–3:00 |
 | 10 | Défilement à droite : colonnes « Totaux par code », « NJ », « Coef » ; ligne « Total » en bas | في نهاية كل سطر نجد عدد الأيام لكل رمز، ثم « NJ » وهو عدد أيام الشهر، ثم « Coef » وهو مجموع المعاملات، أي عدد الأيام التي ستُدفع. وفي الأسفل سطر « Total ». | 3:00–3:25 |
 | 11 | « Plus d'actions » › interrupteur « Totaux par code » désactivé puis réactivé | لتخفيف الشاشة يمكن إخفاء أعمدة المجاميع من قائمة « Plus d'actions ». | 3:25–3:40 |
 | 12 | Vue d'ensemble de la grille ; incrustation du titre de la vidéo suivante | هكذا نقرأ جدول الحضور لورشة كاملة. في الفيديو التالي سنرى كيف نعمل على عامل واحد فقط. | 3:40–4:00 |
@@ -501,7 +501,7 @@ Scripts des tutoriels vidéo du chapitre 2. Narration en arabe simple ; libellé
 
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
-| 1 | Grille, pastille « Légende des codes » ouverte | كل رمز نكتبه في جدول الحضور يحدد ما سيتقاضاه العامل. في هذا الفيديو نشرح القواعد بأمثلة بسيطة. | 0:00–0:20 |
+| 1 | Grille, fenêtre « Légende des codes » ouverte | كل رمز نكتبه في جدول الحضور يحدد ما سيتقاضاه العامل. في هذا الفيديو نشرح القواعد بأمثلة بسيطة. | 0:00–0:20 |
 | 2 | Diapositive : tableau des codes et coefficients | لكل رمز معامل: « P » و« MS » و« CRP » و« CA » و« AOP » و« JF » معاملها واحد، و« P/2 » نصف، و« AN » و« AJ » و« CM » و« CSS » و« W » و« AP » معاملها صفر. | 0:20–0:50 |
 | 3 | Diapositive : « Seules les cases validées comptent » | القاعدة الأولى: الأجرة لا تقرأ إلا الخانات المعتمدة. الخانة المائلة الرمادية لا تُحسب. | 0:50–1:05 |
 | 4 | Zoom sur la colonne « Coef » | القاعدة الثانية: الأيام المدفوعة هي مجموع المعاملات، وهي ما يظهر في عمود « Coef ». | 1:05–1:20 |
