@@ -2224,18 +2224,18 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 </tbody></table>
 <hr>
 <h2 id="m-2-0-l-39-ecran-en-un-coup-d-39-il" dir="auto">2.0 L&#39;écran en un coup d&#39;œil</h2>
-<p dir="auto">La section « Temps &amp; présence » de la barre RH contient trois onglets : « Présence », « Imports de présences » et « Congés ». Vous y accédez aussi par la recherche globale (« Présence / pointage · الحضور », « Congés · العطل ») et par les raccourcis « Pointage » et « Congé » du tableau de bord RH. Votre administrateur peut avoir renommé, masqué ou réordonné ces onglets : les libellés ci-dessous sont ceux d&#39;origine.</p>
-<h3 id="m-la-page-temps-amp-presence-onglet-presence-rh-presence" dir="auto">La page « Temps &amp; présence » (onglet « Présence », <code>/rh/presence</code>)</h3>
+<p dir="auto">La section « Présence » de la barre RH ouvre la grille de pointage. Sous cette barre restent les onglets « Congés » et « Imports de présences ». Vous y accédez aussi par la recherche globale (« Présence / pointage · الحضور », « Congés · العطل ») et par les raccourcis « Pointage » et « Congé » du tableau de bord RH. Votre administrateur peut avoir renommé, masqué ou réordonné ces onglets : les libellés ci-dessous sont ceux d&#39;origine.</p>
+<h3 id="m-la-page-temps-amp-presence-onglet-presence-rh-presence" dir="auto">La page de pointage (<code>/rh/presence</code>)</h3>
 <p dir="auto">De haut en bas :</p>
 <ul>
-<li dir="auto"><strong>En-tête</strong> : sur-titre « Pointage des équipes », titre « Temps &amp; présence ». À droite, deux boutons :<ul>
+<li dir="auto"><strong>En-tête</strong> : à droite, deux boutons :<ul>
 <li dir="auto">« Importer pointeuse » : ouvre la page des imports d&#39;archives (fiches 2.9 à 2.20) ;</li>
 <li dir="auto">« Nouveau congé » : ouvre la page des congés (fiche 2.21).</li>
 </ul>
 </li>
 <li dir="auto"><strong>Quatre indicateurs</strong> : « Présents », « Absents », « En congé », « En mission ». Ils portent sur le dernier jour pointé des 30 derniers jours, rappelé sous les cartes (« Dernier jour pointé : … »). S&#39;il n&#39;y a rien : « Aucun pointage enregistré ces 30 derniers jours ».</li>
 <li dir="auto"><strong>Barre d&#39;outils de la grille</strong>, de gauche à droite :<ol>
-<li dir="auto">les onglets « Par chantier » et « Par employé » ;</li>
+<li dir="auto">le bouton « Par employé » ; la grille du chantier reste l&#39;affichage par défaut, et un second clic sur « Par employé » y revient ;</li>
 <li dir="auto">la navigation de mois : ◀ « Mois précédent », le bouton du mois affiché (ouvre « Choisir le mois »), ▶ « Mois suivant » ;</li>
 <li dir="auto">la liste « Chantier » (mode Par chantier) ou le champ « Matricule ou nom de l&#39;employé » (mode Par employé) ;</li>
 <li dir="auto">les pastilles d&#39;état (voir plus bas) ;</li>
@@ -2366,7 +2366,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 <h2 id="m-2-1-consulter-la-grille-d-39-un-chantier" dir="auto">2.1 Consulter la grille d&#39;un chantier</h2>
 <blockquote class="video"><p dir="auto"><strong>Vidéo V2.1</strong> · durée estimée 4 min · Public : ADMIN_RH, GERANT, CHEF_CHANTIER, lecteurs autorisés</p>
 </blockquote>
-<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Temps &amp; présence › Présence › onglet « Par chantier » (<code>/rh/presence</code>).</p>
+<p dir="auto" class="label"><strong>Où la trouver</strong> — Ressources Humaines › Présence (<code>/rh/presence</code>). La grille du chantier s&#39;ouvre directement.</p>
 <p dir="auto" class="label"><strong>À quoi ça sert</strong> — Voir le pointage mensuel de tous les employés d&#39;un chantier, repérer ce qui reste à valider et contrôler les totaux avant la paie.</p>
 <p dir="auto" class="label"><strong>Avant de commencer</strong></p>
 <ul>
@@ -2376,7 +2376,7 @@ Un montant négatif est une retenue. « Retirer » supprime une ligne. Le total 
 </ul>
 <p dir="auto" class="label"><strong>Étapes</strong></p>
 <ol>
-<li dir="auto">Cliquez sur l&#39;onglet « Par chantier ».</li>
+<li dir="auto">Ouvrez « Présence ». La grille du chantier est déjà affichée.</li>
 <li dir="auto">Choisissez le chantier dans la liste « Chantier ».</li>
 <li dir="auto">Choisissez le mois :<ul>
 <li dir="auto">◀ « Mois précédent » ou ▶ « Mois suivant » pour avancer d&#39;un mois ;</li>
@@ -8577,7 +8577,7 @@ Le demandeur reçoit la notification « Décision prise : {type} ».</li>
 <p dir="auto"><strong>Qui</strong> — CHEF_CHANTIER pour son chantier, ou ADMIN_RH.</p>
 <p dir="auto"><strong>À faire</strong></p>
 <ul>
-<li dir="auto"><input disabled="" type="checkbox"> Ouvrir Temps &amp; présence › Présence, onglet « Par chantier », choisir le chantier et le mois.</li>
+<li dir="auto"><input disabled="" type="checkbox"> Ouvrir Présence, choisir le chantier et le mois.</li>
 <li dir="auto"><input disabled="" type="checkbox"> Saisir les codes de chaque jour (au clavier ou avec la carte du mois). Contrôler les jours proposés (congés, missions) et les heures supplémentaires.</li>
 <li dir="auto"><input disabled="" type="checkbox"> Cliquer sur « Valider » (le point orange signale des modifications non enregistrées). Message attendu : « N valeurs validées ».</li>
 <li dir="auto"><input disabled="" type="checkbox"> Vérifier qu&#39;il ne reste ni pastille « N à valider » ni pastille « N proposé(s) OM » : la pastille « Tout est validé » doit s&#39;afficher.</li>

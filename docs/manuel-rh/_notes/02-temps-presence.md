@@ -15,7 +15,7 @@ Section « temps » du module RH (registre d'interface `src/lib/ui/registry.ts`)
 
 | Onglet RH | Route |
 |---|---|
-| Présence | `/rh/presence` |
+| Présence (bouton de section, sans onglet « Présence ») | `/rh/presence` |
 | Imports de présences | `/rh/presence/imports` |
 | Congés | `/rh/conges` |
 
@@ -66,7 +66,7 @@ fuseau Africa/Algiers.
 
 ### 1.1 Page « Temps & présence » — `/rh/presence`
 
-- **Titre de la barre RH** : « Pointage ». **Sur-titre** : « Pointage des équipes ». **Titre de la page** : « Temps & présence ».
+- **En-tête** : sans sur-titre ni titre. Les boutons « Importer pointeuse » et « Nouveau congé » restent à droite.
 - **Boutons d'en-tête** :
   - « Importer pointeuse » : lien vers `/rh/presence/imports` (imports d'archives) ;
   - « Nouveau congé » (bouton principal) : lien vers `/rh/conges`.
@@ -80,7 +80,7 @@ fuseau Africa/Algiers.
     - code comptant comme présence → présent.
   - ⚠ À vérifier : les KPI comptent toutes les présences (proposées comprises). Elles ne sont filtrées que par le paramètre d'URL `site`, pas par le chantier choisi dans la grille.
 - **Barre d'outils de la grille** (de gauche à droite) :
-  1. Onglets « **Par chantier** » / « **Par employé** ».
+  1. Bouton « **Par employé** ». La grille du chantier est l'affichage par défaut ; un second clic sur « Par employé » y revient.
   2. Navigation de mois :
      - ◀ « Mois précédent » ;
      - bouton du mois en cours (ouvre « Choisir le mois » : flèches « Année précédente » / « Année suivante » et grille Janv. … Déc. ; le mois courant est entouré) ;
@@ -181,8 +181,8 @@ fuseau Africa/Algiers.
 
 ### 2.1 Consulter la grille d'un chantier pour un mois
 
-- **Titre** : Par chantier · (pas de libellé arabe dans l'onglet).
-- **Où** : RH → Présence → onglet « Par chantier » → liste « Chantier » + navigation de mois.
+- **Titre** : grille du chantier, sans onglet « Par chantier ».
+- **Où** : RH → Présence → liste « Chantier » + navigation de mois.
 - **À quoi ça sert** : voir et saisir le pointage mensuel de tous les employés d'un chantier.
 - **Prérequis** :
   - droit écran « Présence » (`hr_attendance`, lecture) sur le chantier ;

@@ -142,7 +142,7 @@ export function RhPageHeader({
   actionsTabset,
 }: {
   eyebrow?: string;
-  title: string;
+  title?: string;
   description?: ReactNode;
   actions?: ReactNode;
   /** Level E list of the interface catalogue: the ToolbarSlot buttons of `actions` follow its order. */
@@ -152,9 +152,11 @@ export function RhPageHeader({
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0 space-y-1">
         {eyebrow ? <p className="text-sm font-medium text-foreground/50">{eyebrow}</p> : null}
-        <h2 className="font-display text-[1.65rem] leading-tight font-semibold tracking-tight text-foreground sm:text-[1.9rem]">
-          {title}
-        </h2>
+        {title ? (
+          <h2 className="font-display text-[1.65rem] leading-tight font-semibold tracking-tight text-foreground sm:text-[1.9rem]">
+            {title}
+          </h2>
+        ) : null}
         {description ? (
           <div className="max-w-2xl text-sm leading-relaxed text-foreground/60">{description}</div>
         ) : null}

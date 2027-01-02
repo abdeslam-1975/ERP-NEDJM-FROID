@@ -84,7 +84,7 @@
 **Qui** — CHEF_CHANTIER pour son chantier, ou ADMIN_RH.
 
 **À faire**
-- [ ] Ouvrir Temps & présence › Présence, onglet « Par chantier », choisir le chantier et le mois.
+- [ ] Ouvrir Présence, choisir le chantier et le mois.
 - [ ] Saisir les codes de chaque jour (au clavier ou avec la carte du mois). Contrôler les jours proposés (congés, missions) et les heures supplémentaires.
 - [ ] Cliquer sur « Valider » (le point orange signale des modifications non enregistrées). Message attendu : « N valeurs validées ».
 - [ ] Vérifier qu'il ne reste ni pastille « N à valider » ni pastille « N proposé(s) OM » : la pastille « Tout est validé » doit s'afficher.

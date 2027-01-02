@@ -41,10 +41,10 @@ Scripts des tutoriels vidéo du chapitre 2. Narration en arabe simple ; libellé
 
 | # | À l'écran (action) | Voix off (arabe) | Durée |
 |---|---|---|---|
-| 1 | Écran d'accueil, clic sur « Ressources Humaines », puis section « Temps & présence », onglet « Présence » | في هذا الفيديو سنتعلم كيف نفتح جدول الحضور الشهري لورشة، وكيف نقرأه. نفتح « Ressources Humaines » ثم قسم « Temps & présence » ثم تبويب « Présence ». | 0:00–0:20 |
+| 1 | Écran d'accueil, clic sur « Ressources Humaines », puis section « Présence » | في هذا الفيديو سنتعلم كيف نفتح جدول الحضور الشهري لورشة، وكيف نقرأه. نفتح « Ressources Humaines » ثم قسم « Présence ». | 0:00–0:20 |
 | 2 | Survol de l'en-tête « Temps & présence » et des boutons « Importer pointeuse » et « Nouveau congé » | في أعلى الصفحة نجد زرين: « Importer pointeuse » لاستيراد أرشيف الحضور، و« Nouveau congé » لتسجيل عطلة. سنشرحهما في فيديوهات لاحقة. | 0:20–0:35 |
 | 3 | Zoom sur les quatre cartes « Présents », « Absents », « En congé », « En mission » et la ligne « Dernier jour pointé » | هذه البطاقات الأربع تعطي صورة سريعة عن آخر يوم تم تسجيله: عدد الحاضرين، والغائبين، ومن هم في عطلة، ومن هم في مهمة. | 0:35–0:55 |
-| 4 | Clic sur l'onglet « Par chantier », choix de « Chantier Démo HMD » dans la liste « Chantier » | نختار تبويب « Par chantier »، ثم نختار الورشة من القائمة « Chantier ». | 0:55–1:10 |
+| 4 | Grille du chantier déjà ouverte, choix de « Chantier Démo HMD » dans la liste « Chantier » | الشبكة مفتوحة مباشرة، ثم نختار الورشة من القائمة « Chantier ». | 0:55–1:10 |
 | 5 | Clic sur ◀ « Mois précédent » puis ▶ « Mois suivant » ; clic sur le mois, fenêtre « Choisir le mois », changement d'année, clic sur un mois | للتنقل بين الأشهر نستعمل السهمين. ويمكن الضغط على اسم الشهر لفتح نافذة « Choisir le mois » واختيار السنة ثم الشهر مباشرة. | 1:10–1:35 |
 | 6 | Survol des lignes : une ligne par employé ; en-têtes des jours, week-end ombré, jour courant mis en évidence | كل سطر يمثل عاملًا له عقد في هذه الورشة خلال الشهر. وكل عمود يمثل يومًا. يوما الجمعة والسبت مظللان، واليوم الحالي مميز. | 1:35–1:55 |
 | 7 | Survol d'une case P de Karim (texte normal) puis d'une case MS de Samir (italique gris) avec infobulles | الخانة المكتوبة بخط عادي هي قيمة معتمدة تأخذها الأجرة بعين الاعتبار. أما الخانة بخط مائل رمادي فهي قيمة مقترحة، مثل أيام أمر المهمة، ولا تُحسب في الأجرة قبل اعتمادها. نمرر الفأرة على الخانة لنعرف مصدرها. | 1:55–2:25 |
@@ -54,7 +54,7 @@ Scripts des tutoriels vidéo du chapitre 2. Narration en arabe simple ; libellé
 | 11 | « Plus d'actions » › interrupteur « Totaux par code » désactivé puis réactivé | لتخفيف الشاشة يمكن إخفاء أعمدة المجاميع من قائمة « Plus d'actions ». | 3:25–3:40 |
 | 12 | Vue d'ensemble de la grille ; incrustation du titre de la vidéo suivante | هكذا نقرأ جدول الحضور لورشة كاملة. في الفيديو التالي سنرى كيف نعمل على عامل واحد فقط. | 3:40–4:00 |
 
-- **Texte à l'écran (incrustations)** : « Présence › Par chantier » · « Italique gris = proposé » · « Texte normal = validé » · « Coef = jours payés ».
+- **Texte à l'écran (incrustations)** : « Présence » · « Italique gris = proposé » · « Texte normal = validé » · « Coef = jours payés ».
 - **Résultat montré** : la grille du chantier pour le mois, avec ses pastilles d'état et ses totaux.
 - **Erreurs à montrer (optionnel)** : choisir un chantier sans contrat ce mois-là : « Aucun contrat sur ce chantier pour ce mois. ».
 

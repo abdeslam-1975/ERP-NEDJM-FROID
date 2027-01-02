@@ -40,18 +40,18 @@
 
 ## 2.0 L'écran en un coup d'œil
 
-La section « Temps & présence » de la barre RH contient trois onglets : « Présence », « Imports de présences » et « Congés ». Vous y accédez aussi par la recherche globale (« Présence / pointage · الحضور », « Congés · العطل ») et par les raccourcis « Pointage » et « Congé » du tableau de bord RH. Votre administrateur peut avoir renommé, masqué ou réordonné ces onglets : les libellés ci-dessous sont ceux d'origine.
+La section « Présence » de la barre RH ouvre la grille de pointage. Sous cette barre restent les onglets « Congés » et « Imports de présences ». Vous y accédez aussi par la recherche globale (« Présence / pointage · الحضور », « Congés · العطل ») et par les raccourcis « Pointage » et « Congé » du tableau de bord RH. Votre administrateur peut avoir renommé, masqué ou réordonné ces onglets : les libellés ci-dessous sont ceux d'origine.
 
-### La page « Temps & présence » (onglet « Présence », `/rh/presence`)
+### La page de pointage (`/rh/presence`)
 
 De haut en bas :
 
-- **En-tête** : sur-titre « Pointage des équipes », titre « Temps & présence ». À droite, deux boutons :
+- **En-tête** : à droite, deux boutons :
   - « Importer pointeuse » : ouvre la page des imports d'archives (fiches 2.9 à 2.20) ;
   - « Nouveau congé » : ouvre la page des congés (fiche 2.21).
 - **Quatre indicateurs** : « Présents », « Absents », « En congé », « En mission ». Ils portent sur le dernier jour pointé des 30 derniers jours, rappelé sous les cartes (« Dernier jour pointé : … »). S'il n'y a rien : « Aucun pointage enregistré ces 30 derniers jours ».
 - **Barre d'outils de la grille**, de gauche à droite :
-  1. les onglets « Par chantier » et « Par employé » ;
+  1. le bouton « Par employé » ; la grille du chantier reste l'affichage par défaut, et un second clic sur « Par employé » y revient ;
   2. la navigation de mois : ◀ « Mois précédent », le bouton du mois affiché (ouvre « Choisir le mois »), ▶ « Mois suivant » ;
   3. la liste « Chantier » (mode Par chantier) ou le champ « Matricule ou nom de l'employé » (mode Par employé) ;
   4. les pastilles d'état (voir plus bas) ;
@@ -134,7 +134,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 
 > **Vidéo V2.1** · durée estimée 4 min · Public : ADMIN_RH, GERANT, CHEF_CHANTIER, lecteurs autorisés
 
-**Où la trouver** — Ressources Humaines › Temps & présence › Présence › onglet « Par chantier » (`/rh/presence`).
+**Où la trouver** — Ressources Humaines › Présence (`/rh/presence`). La grille du chantier s'ouvre directement.
 
 **À quoi ça sert** — Voir le pointage mensuel de tous les employés d'un chantier, repérer ce qui reste à valider et contrôler les totaux avant la paie.
 
@@ -144,7 +144,7 @@ Vous pouvez joindre une pièce justificative à tout lot qui n'est ni rejeté ni
 - [ ] Des contrats couvrent le mois sur ce chantier (chapitre 1).
 
 **Étapes**
-1. Cliquez sur l'onglet « Par chantier ».
+1. Ouvrez « Présence ». La grille du chantier est déjà affichée.
 2. Choisissez le chantier dans la liste « Chantier ».
 3. Choisissez le mois :
    - ◀ « Mois précédent » ou ▶ « Mois suivant » pour avancer d'un mois ;

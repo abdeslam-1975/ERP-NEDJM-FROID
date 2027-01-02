@@ -393,7 +393,6 @@ export const UI_TABSETS: UiTabsetDef[] = [
     titleAr: "الحضور",
     whereFr: "RH → Présence",
     items: [
-      { id: "site", labelFr: "Par chantier" },
       { id: "employee", labelFr: "Par employé" },
     ],
   },
