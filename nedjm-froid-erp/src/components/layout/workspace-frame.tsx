@@ -8,10 +8,12 @@ import { ShellTitleProvider, useShellTitle } from "@/components/layout/shell-tit
 import { Sidebar, type SidebarUser } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { UiLayoutProvider, useUiLayout } from "@/components/layout/ui-layout-context";
+import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { ViewAsBanner } from "@/components/layout/view-as-banner";
 import { HrAssistant } from "@/components/rh/hr-assistant";
 import { RhSectionTabs, RhSubTabs } from "@/components/rh/rh-module-nav";
 import { SettingsFrame } from "@/components/settings/settings-frame";
+import type { ImpersonationView } from "@/lib/auth/impersonation-cookie";
 import type { WorkspaceSite, WorkspaceViewAs } from "@/lib/auth/types";
 import type { NotificationRow } from "@/lib/actions/decisions";
 import type { UiLayoutData } from "@/lib/ui/resolve";
@@ -42,6 +44,7 @@ const TITLES: Record<string, string> = {
   "/parametres/accueil": "Accueil",
   "/parametres/interface": "Interface",
   "/parametres/acces": "Accès par compte",
+  "/parametres/connexion-en-tant-que": "Se connecter en tant que",
   "/parametres/achats": "Paramètres achats & facturation",
   "/referentiels/clients": "Clients",
   "/referentiels/clients/nouveau": "Nouveau client",
@@ -72,6 +75,7 @@ export function WorkspaceFrame({
   sites,
   activeSiteId,
   viewAs,
+  impersonation,
   isSuperAdmin,
   roleCodes,
   css,
@@ -83,6 +87,7 @@ export function WorkspaceFrame({
   sites: WorkspaceSite[];
   activeSiteId: string | null;
   viewAs: WorkspaceViewAs | null;
+  impersonation: ImpersonationView | null;
   isSuperAdmin: boolean;
   roleCodes: string[];
   css: string;
@@ -98,6 +103,7 @@ export function WorkspaceFrame({
         userMode={layout.prefs.mode}
         defaultMode={layout.design?.default_mode ?? null}
       >
+        {impersonation ? <ImpersonationBanner preview={impersonation} /> : null}
         <ShellTitleProvider>
           <FrameBody
             user={user}

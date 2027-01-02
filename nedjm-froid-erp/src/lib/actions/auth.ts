@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ACTIVE_SITE_COOKIE } from "@/lib/auth/get-workspace";
+import { clearImpersonationCookie, currentImpersonation } from "@/lib/auth/impersonation";
 import { safeInternalPath } from "@/lib/auth/safe-path";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -112,6 +113,8 @@ export async function loginAction(
     };
   }
 
+  await clearImpersonationCookie();
+
   // Touch last_login only — never clear must_reset_password here (F2 fix)
   // Do not block login on audit/touch slowness (Gateway Timeout).
   const touchResult = await ignoreSlow<{ error: { message: string } | null }>(
@@ -166,6 +169,13 @@ export async function changePasswordAction(
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Données invalides",
+    };
+  }
+
+  if (await currentImpersonation()) {
+    return {
+      ok: false,
+      error: "Le mot de passe ne peut pas être modifié pendant un aperçu de compte.",
     };
   }
 
@@ -255,10 +265,13 @@ async function clearMustResetFlag(userId: string): Promise<boolean> {
 
 export async function logoutAction(): Promise<void> {
   const supabase = await createClient();
+  const preview = await currentImpersonation();
   await ignoreSlow(supabase.rpc("fin_work_end", { p_reason: "logout" }));
-  await supabase.auth.signOut();
+  // During a preview, end only this browser session so the previewed account stays signed in elsewhere.
+  await supabase.auth.signOut(preview ? { scope: "local" } : undefined);
   const cookieStore = await cookies();
   cookieStore.delete(ACTIVE_SITE_COOKIE);
+  await clearImpersonationCookie();
   redirect("/login");
 }
 

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { readImpersonation } from "@/lib/auth/impersonation-cookie";
 
 const PASSWORD_RESET_PATH = "/compte/changer-mot-de-passe";
 
@@ -109,8 +110,22 @@ export async function updateSession(request: NextRequest) {
       return supabaseResponse;
     }
 
-    const mustReset = Boolean(profile?.must_reset_password);
+    const preview = readImpersonation({
+      get(name) {
+        const value = request.cookies.get(name)?.value;
+        return value ? { value } : undefined;
+      },
+    });
+    const impersonating = Boolean(preview && preview.targetId === user.id);
+    const mustReset = Boolean(profile?.must_reset_password) && !impersonating;
     const inactive = profile != null && profile.status !== "ACTIVE";
+
+    if (impersonating && inactive && !isLogin) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/impersonation/retour";
+      redirectUrl.search = "";
+      return NextResponse.redirect(redirectUrl);
+    }
 
     if (inactive && !isLogin) {
       await supabase.auth.signOut();
@@ -136,6 +151,13 @@ export async function updateSession(request: NextRequest) {
     if (isLogin) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = mustReset ? PASSWORD_RESET_PATH : "/";
+      redirectUrl.search = "";
+      return NextResponse.redirect(redirectUrl);
+    }
+
+    if (impersonating && isPasswordReset) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/";
       redirectUrl.search = "";
       return NextResponse.redirect(redirectUrl);
     }
